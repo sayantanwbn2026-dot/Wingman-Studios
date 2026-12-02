@@ -290,11 +290,11 @@ function buildW1() {
   ];
   const guideEls = GUIDES.map(() => sv('line', cons));
   const polys = [0, 1, 2, 3].map(() => sv('polygon', cam));
-  const consLabL = roller(w.content, ['', '(W) The wing', ''], LLEFT, LTOP - 58, C.bone);
-  const consLabR = roller(w.content, ['', '3 planes · one direction', ''], RX, LTOP - 58, C.stone, { align: 'right' });
+  const consLabL = roller(w.content, ['', '(W) The wing', ''], LLEFT, LTOP - 112, C.bone);
+  const consLabR = roller(w.content, ['', '3 planes · one direction', ''], RX, LTOP - 112, C.stone, { align: 'right' });
   const WQ = [LQ[0], LQ[1], LQ[2], LQ[2]];
   const WCOL = [C.bone, C.bone, C.bone, C.bone];
-  const WANG = [-3.5, 0, 3.5, 3.5];
+  const WANG = [3.2, 0, -3.2, -3.2];
   const FR = { l: 400, t: 220, r: 1520, b: 860, e: 4, chrome: 44 };
   const FQ = [
     [[FR.l, FR.t], [FR.r, FR.t], [FR.r, FR.t + FR.chrome], [FR.l, FR.t + FR.chrome]],
@@ -472,7 +472,7 @@ function buildW2() {
   const chips = CHIPS.map(c => el('div', chipRow, `${MICRO};height:44px;line-height:42px;padding:0 18px;border:1px solid ${C.stone};color:${C.ink}`, c));
   const cursor = el('div', w.content, `position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:${C.ink}`);
   const curFx = blurFx();
-  const curPos = t => { const e = eInOut(inv(9.0, 9.44, t)); return [lerp(2000, BTN.x + BTN.w / 2, e), lerp(1010, BTN.y + BTN.h / 2, e)]; };
+  const curPos = t => { const e = eInOut(inv(9.0, 9.44, t)); return [lerp(2700, BTN.x + BTN.w / 2, e), lerp(1300, BTN.y + BTN.h / 2, e)]; };
 
   w.update = t => {
     FROM.forEach((f, i) => {
@@ -515,6 +515,7 @@ function buildW2() {
     });
     const [cx0, cy0] = curPos(t), [cxp, cyp] = curPos(t - DT);
     const click = 1 - 0.42 * seg(t, 9.5, 0.06) + 0.42 * seg(t, 9.56, 0.12);
+    cursor.style.display = t >= 9.0 ? 'block' : 'none';
     cursor.style.transform = `translate3d(${px(cx0 - 8)},${px(cy0 - 8)},0) scale(${click.toFixed(4)})`;
     setBlur(cursor, curFx, (cx0 - cxp) / DT, (cy0 - cyp) / DT);
     w.hud.update(t);

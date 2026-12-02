@@ -8,6 +8,7 @@ import {
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ParallaxMedia } from "../motion/primitives";
 import { RollingText } from "./RollingText";
+import { Showreel } from "./Showreel";
 
 interface ProjectPlateProps {
   project: ProjectItem;
@@ -191,6 +192,9 @@ export const SelectedWorks: React.FC = () => {
           <ProjectPresentation key={project.id} project={project} index={idx} />
         ))}
       </div>
+
+      {/* Showreel, right before the archive link */}
+      <Showreel />
 
       {/* Works Archive Link Row */}
       <div className="w-full bg-[#F5F3EF] border-b border-[#DEDAD3]">

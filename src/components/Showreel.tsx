@@ -1,0 +1,174 @@
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Magnetic } from "@/components/ui/magnetic";
+import { useReducedMotion } from "../hooks/useStudioUtils";
+import { Reveal } from "../motion/primitives";
+
+const SRC = "/reel/wingman-studio-reel.mp4";
+const POSTER = "/reel/wingman-studio-reel-poster.jpg";
+
+/* Showreel: the 15-second "One Line." reel, between the selected works and the
+   archive link. The frame opens from a narrow slot as it scrolls in; the video
+   only plays while it's on screen, muted until the visitor asks for sound. */
+export const Showreel: React.FC = () => {
+  const reducedMotion = useReducedMotion();
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const [muted, setMuted] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [userPaused, setUserPaused] = useState(false);
+  const arrivedRef = useRef(false);
+
+  const { scrollYProgress } = useScroll({ target: frameRef, offset: ["start end", "start 0.3"] });
+  const p = useSpring(scrollYProgress, { stiffness: 220, damping: 40, mass: 0.4 });
+  const inset = useTransform(p, [0, 1], [8, 0]);
+  const clipPath = useTransform(inset, (v) => `inset(0 ${v}% 0 ${v}%)`);
+  const scale = useTransform(p, [0, 1], [0.97, 1]);
+
+  /* Play only while visible (and not paused by the visitor). */
+  useEffect(() => {
+    const video = videoRef.current;
+    const frame = frameRef.current;
+    if (!video || !frame) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !userPaused && !reducedMotion) {
+          /* first arrival starts from the hook, not mid-loop */
+          if (!arrivedRef.current) {
+            arrivedRef.current = true;
+            video.currentTime = 0;
+          }
+          video.play().catch(() => undefined);
+        } else {
+          video.pause();
+        }
+      },
+      { threshold: 0.5 }
+    );
+    io.observe(frame);
+    return () => io.disconnect();
+  }, [userPaused, reducedMotion]);
+
+  /* Progress hairline follows the video clock; written to the DOM, not state. */
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const v = videoRef.current;
+      if (v && barRef.current && v.duration) {
+        barRef.current.style.transform = `scaleX(${(v.currentTime / v.duration).toFixed(4)})`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    if (playing) raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+
+  const togglePlay = useCallback(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) {
+      setUserPaused(false);
+      v.play().catch(() => undefined);
+    } else {
+      setUserPaused(true);
+      v.pause();
+    }
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = !v.muted;
+    setMuted(v.muted);
+    if (!v.muted && v.paused) {
+      setUserPaused(false);
+      v.play().catch(() => undefined);
+    }
+  }, []);
+
+  return (
+    <section id="showreel" aria-labelledby="showreel-heading" className="section-py w-full bg-[#F5F3EF]">
+      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
+        <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
+          <p className="type-micro text-[#6E6B64]">(Showreel)</p>
+          <div className="flex items-baseline gap-2.5 pt-1">
+            <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
+              15s
+            </span>
+            <span className="type-micro text-[#8A867E]">120 BPM, one line</span>
+          </div>
+        </Reveal>
+        <Reveal delay={0.06} className="min-[810px]:col-span-8">
+          <h2 id="showreel-heading" className="type-lead max-w-[30ch] text-[#2A2926]">
+            One line, four disciplines.{" "}
+            <span className="text-[#6E6B64]">
+              Web development, branding, marketing and design systems, drawn from a single hairline.
+            </span>
+          </h2>
+        </Reveal>
+      </div>
+
+      <div className="editorial-gutter flex justify-center">
+        <motion.div
+          ref={frameRef}
+          className="parallax-layer group relative aspect-[16/9] overflow-hidden bg-[#1C1B19]"
+          style={{
+            /* fit the viewport: as wide as the gutter allows, but never taller than the screen */
+            width: "min(100%, calc((100svh - 2 * var(--fit-pad, 40px)) * 16 / 9))",
+            ...(reducedMotion ? {} : { clipPath, scale }),
+          }}
+        >
+          <video
+            ref={videoRef}
+            src={SRC}
+            poster={POSTER}
+            muted
+            loop
+            playsInline
+            autoPlay={!reducedMotion}
+            preload="auto"
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onClick={togglePlay}
+            data-cursor-label={playing ? "Pause" : "Play"}
+            aria-label="Wingman Studio showreel: One Line"
+            className="absolute inset-0 h-full w-full cursor-pointer object-cover"
+          />
+
+          {/* Controls */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-4 min-[810px]:p-6">
+            <Magnetic strength={0.25} className="pointer-events-auto">
+              <button
+                type="button"
+                onClick={togglePlay}
+                aria-label={playing ? "Pause showreel" : "Play showreel"}
+                className="grid h-11 w-11 cursor-pointer place-items-center bg-[#1C1B19] text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
+              >
+                {playing ? <Pause className="h-4 w-4" strokeWidth={1.5} /> : <Play className="h-4 w-4" strokeWidth={1.5} />}
+              </button>
+            </Magnetic>
+            <Magnetic strength={0.25} className="pointer-events-auto">
+              <button
+                type="button"
+                onClick={toggleSound}
+                aria-pressed={!muted}
+                aria-label={muted ? "Turn sound on" : "Turn sound off"}
+                className="type-micro flex h-11 cursor-pointer items-center gap-2.5 bg-[#1C1B19] px-4 text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
+              >
+                {muted ? <VolumeX className="h-4 w-4" strokeWidth={1.5} /> : <Volume2 className="h-4 w-4" strokeWidth={1.5} />}
+                {muted ? "Sound on" : "Sound off"}
+              </button>
+            </Magnetic>
+          </div>
+
+          {/* Progress hairline */}
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F5F3EF]/15">
+            <div ref={barRef} className="h-full w-full origin-left bg-[#F5F3EF]" style={{ transform: "scaleX(0)" }} />
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
+};
