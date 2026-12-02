@@ -19,7 +19,7 @@ export const Results: React.FC = () => {
           </h2>
         </Reveal>
         <Reveal delay={0.06} className="min-[810px]:col-span-8">
-          <p className="type-lead max-w-[26ch] text-[#2A2926]">
+          <p className="type-lead max-w-[46ch] text-[#2A2926]">
             We measure the work.{" "}
             <span className="text-[#6E6B64]">These are the numbers we are proudest of, and where each one came from.</span>
           </p>

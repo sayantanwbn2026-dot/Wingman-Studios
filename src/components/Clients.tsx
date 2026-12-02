@@ -11,7 +11,7 @@ export const Clients: React.FC = () => {
       id="selected-clients"
       ref={ref}
       aria-labelledby="clients-heading"
-      className="section-pb editorial-gutter w-full bg-[#F5F3EF]"
+      className="section-py editorial-gutter w-full bg-[#F5F3EF]"
     >
       <div className="flex flex-col gap-8 w-full">
         <Reveal as="h2" y={8} duration={0.6}>

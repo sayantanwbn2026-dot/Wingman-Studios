@@ -10,7 +10,7 @@ export const Faq: React.FC = () => {
   const reducedMotion = useReducedMotion();
 
   return (
-    <section id="faq" aria-labelledby="faq-heading" className="section-py editorial-gutter w-full bg-[#F5F3EF]">
+    <section id="faq" aria-labelledby="faq-heading" className="section-pb editorial-gutter w-full bg-[#F5F3EF]">
       <div className="grid grid-cols-1 gap-10 min-[810px]:grid-cols-12 min-[810px]:gap-3">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-6 min-[810px]:sticky min-[810px]:top-28 min-[810px]:self-start">
           <h2 id="faq-heading" className="type-micro text-[#6E6B64]">

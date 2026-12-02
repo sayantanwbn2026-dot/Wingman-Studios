@@ -101,7 +101,7 @@ export const Showreel: React.FC = () => {
           </div>
         </Reveal>
         <Reveal delay={0.06} className="min-[810px]:col-span-8">
-          <h2 id="showreel-heading" className="type-lead max-w-[30ch] text-[#2A2926]">
+          <h2 id="showreel-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
             One line, four disciplines.{" "}
             <span className="text-[#6E6B64]">
               Web development, branding, marketing and design systems, drawn from a single hairline.

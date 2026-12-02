@@ -25,7 +25,7 @@ export const Services: React.FC = () => {
     <section
       id="services"
       aria-labelledby="services-heading"
-      className="section-py w-full bg-[#F5F3EF]"
+      className="section-pb w-full bg-[#F5F3EF]"
     >
       <ServicesHeader />
       {wide ? <PinnedShowcase /> : <StackedCards />}
@@ -50,7 +50,7 @@ const ServicesHeader: React.FC = () => {
       </Reveal>
       <div className="min-[810px]:col-span-8 flex flex-col items-start gap-7">
         <Reveal delay={0.06}>
-          <p className="type-lead max-w-[26ch] text-[#2A2926]">
+          <p className="type-lead max-w-[46ch] text-[#2A2926]">
             Four disciplines, one team that ships all of them.{" "}
             <span className="text-[#6E6B64]">
               No hand-offs between agencies, no brand that the website quietly ignores.

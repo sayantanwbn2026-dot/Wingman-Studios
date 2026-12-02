@@ -56,7 +56,7 @@ export const Statement: React.FC = () => {
         >
           <h2
             id="statement-heading"
-            className="type-lead max-w-[31ch] text-[#2A2926]"
+            className="type-lead max-w-[46ch] text-[#2A2926]"
           >
             <span className="text-[#2A2926]">
               Websites, brands and campaigns that do their job — and look like they meant to.

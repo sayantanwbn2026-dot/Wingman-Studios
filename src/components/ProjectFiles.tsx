@@ -36,7 +36,7 @@ export const ProjectFiles: React.FC = () => {
     <section
       id="project-files"
       aria-labelledby="project-files-heading"
-      className="wm-files relative w-full bg-[#F5F3EF] section-pb"
+      className="wm-files relative w-full bg-[#F5F3EF] section-py"
     >
       {/* Heading row */}
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
@@ -54,7 +54,7 @@ export const ProjectFiles: React.FC = () => {
 
         <div className="min-[810px]:col-span-8 flex flex-col gap-7">
           <Reveal delay={0.06}>
-            <h2 id="project-files-heading" className="type-lead max-w-[24ch] text-[#2A2926]">
+            <h2 id="project-files-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
               Open a file.{" "}
               <span className="text-[#6E6B64]">
                 Every sheet inside is shipped work, sorted by discipline.
