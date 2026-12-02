@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wingman Studio — One Line</title>
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500&display=block" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #F5F3EF; }
+  body {
+    font-family: "Switzer", "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+    font-kerning: normal;
+  }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #F5F3EF; }
+  .world { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<svg width="0" height="0" style="position:absolute"><defs id="fx"></defs></svg>
+<script>
+'use strict';
+/* =====================================================================
+   WINGMAN STUDIO — "ONE LINE."  15 s · 120 BPM · 30 beats · 1920×1080
+   Every style below is a pure function of t, computed inside seek(t).
+   No CSS animation, no timers, nothing carried from one frame to the next.
+   ===================================================================== */
+
+const W = 1920, H = 1080, G = 96, DUR = 15, DT = 1 / 240;
+/* Compact stage: every scene sits in a 0.72 content scale around frame centre; reveals map through PX/PY. */
+const S = 0.72, PX = x => 960 + (x - 960) * S, PY = y => 540 + (y - 540) * S;
+const C = { bone: '#F5F3EF', ink: '#1C1B19', sage: '#8E9A8B', stone: '#DEDAD3', ash: '#6E6B64' };
+const FONT = 'Switzer';
+const stage = document.getElementById('stage');
+const fxDefs = document.getElementById('fx');
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+/* ---------- time maths ---------- */
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, t) => a + (b - a) * t;
+const inv = (a, b, x) => clamp((x - a) / (b - a));
+const KN = 1 - Math.pow(2, -10);
+const eOut = x => (x <= 0 ? 0 : x >= 1 ? 1 : (1 - Math.pow(2, -10 * x)) / KN);
+const eIn = x => (x <= 0 ? 0 : x >= 1 ? 1 : (Math.pow(2, 10 * x - 10) - Math.pow(2, -10)) / KN);
+const eInOut = x => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? eIn(2 * x) / 2 : 0.5 + eOut(2 * x - 1) / 2);
+/* Damped spring, dt seconds after its trigger. z ≥ 0.86 keeps overshoot under 1% — weight, not bounce. */
+function spring(dt, w = 16, z = 0.86) {
+  if (dt <= 0) return 0;
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * dt) * (Math.cos(wd * dt) + ((z * w) / wd) * Math.sin(wd * dt));
+}
+const seg = (t, t0, d, f = eOut) => f(inv(t0, t0 + d, t));
+const hex = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], clamp(t)))).join(',')})`; };
+const px = v => `${v.toFixed(2)}px`;
+
+/* ---------- directional motion blur: σ follows speed on each axis ---------- */
+let fxN = 0;
+function blurFx() {
+  const id = `mb${fxN++}`;
+  const f = document.createElementNS(SVGNS, 'filter');
+  f.setAttribute('id', id);
+  f.setAttribute('x', '-40%'); f.setAttribute('y', '-40%');
+  f.setAttribute('width', '180%'); f.setAttribute('height', '180%');
+  f.setAttribute('color-interpolation-filters', 'sRGB');
+  const g = document.createElementNS(SVGNS, 'feGaussianBlur');
+  g.setAttribute('stdDeviation', '0 0');
+  f.appendChild(g); fxDefs.appendChild(f);
+  return { id, g };
+}
+const SIG = v => clamp((Math.abs(v) - 650) * 0.0052, 0, 22);
+function setBlur(node, fx, vx, vy) {
+  const sx = SIG(vx), sy = SIG(vy);
+  if (sx < 0.35 && sy < 0.35) { node.style.filter = 'none'; return; }
+  fx.g.setAttribute('stdDeviation', `${sx.toFixed(2)} ${sy.toFixed(2)}`);
+  node.style.filter = `url(#${fx.id})`;
+}
+
+/* ---------- DOM helpers ---------- */
+function el(tag, parent, css, text) {
+  const e = document.createElement(tag);
+  if (css) e.style.cssText = css;
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function sv(tag, parent, attrs = {}) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function svgLayer(parent) {
+  const s = sv('svg', parent, { width: W, height: H, viewBox: `0 0 ${W} ${H}` });
+  s.style.cssText = 'position:absolute;left:0;top:0;overflow:visible';
+  return s;
+}
+const MICRO = 'font-size:18px;font-weight:500;letter-spacing:0.07em;text-transform:uppercase;white-space:nowrap';
+const HUDM = 'font-size:14px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;white-space:nowrap';
+/* A masked column of labels that rolls between entries — the site's RollingText, driven by t. */
+function roller(parent, items, x, y, color, opt = {}) {
+  const { align = 'left', lh = 22, css = MICRO } = opt;
+  const shift = align === 'right' ? 'transform:translateX(-100%);text-align:right;' : align === 'center' ? 'transform:translateX(-50%);text-align:center;' : '';
+  const m = el('div', parent, `position:absolute;left:${x}px;top:${y}px;height:${lh}px;overflow:hidden;white-space:nowrap;${shift}`);
+  const col = el('div', m, 'position:relative');
+  items.forEach(s => el('div', col, `height:${lh}px;line-height:${lh}px;${css};color:${color}`, s || ' '));
+  return { set(i) { col.style.transform = `translate3d(0,${px(-i * lh)},0)`; } };
+}
+
+/* ---------- type measurement (kerned, per letter) ---------- */
+const c2d = document.createElement('canvas').getContext('2d');
+function capH(fs, wt = 400) { c2d.font = `${wt} ${fs}px ${FONT}`; return c2d.measureText('H').actualBoundingBoxAscent; }
+function layout(text, fs, wt = 400, ls = 0) {
+  const sp = el('span', stage, `position:absolute;left:0;top:0;white-space:pre;font-family:${FONT};font-weight:${wt};font-size:${fs}px;letter-spacing:${ls}em;line-height:1;visibility:hidden`, text);
+  const probe = el('span', sp, 'display:inline-block;width:0;height:0;vertical-align:baseline');
+  const node = sp.firstChild, r0 = sp.getBoundingClientRect();
+  const xs = [], ws = [];
+  for (let i = 0; i < text.length; i++) {
+    const r = document.createRange(); r.setStart(node, i); r.setEnd(node, i + 1);
+    const b = r.getBoundingClientRect(); xs.push(b.left - r0.left); ws.push(b.width);
+  }
+  const res = { xs, ws, total: r0.width, base: probe.offsetTop };
+  sp.remove();
+  return res;
+}
+/* Font size at which `text` spans exactly `width` (trailing negative tracking removed). */
+function fitSize(text, width, wt = 400, ls = -0.045) {
+  const L = layout(text, 100, wt, ls);
+  return (100 * width) / (L.total + ls * -100);
+}
+
+/* ---------- HUD: the site's header/footer chrome, one copy per world ---------- */
+const CHAPTERS = ['(00) One line', '(01) Four disciplines', '(02) Branding', '(03) Web development', '(04) Design systems', '(05) Marketing & growth', '(06) All four, at once', '(07) Wingman Studio', '(00) One line'];
+function chapterIdx(t) { let v = 0; for (let k = 1; k <= 7; k++) v += spring(t - 2 * k, 20, 0.9); return v + spring(t - 14.5, 20, 0.9); }
+const RAIL = 220;
+function makeHud(parent, fg, track) {
+  roller(parent, ['Wingman Studio®'], G, 44, fg, { css: HUDM, lh: 20 }).set(0);
+  roller(parent, ['Showreel — 2026'], W - G, 44, fg, { align: 'right', css: HUDM, lh: 20 }).set(0);
+  const ch = roller(parent, CHAPTERS, G, 1015, fg, { css: HUDM, lh: 20 });
+  el('div', parent, `position:absolute;left:${W - G - RAIL}px;top:1024px;width:${RAIL}px;height:2px;background:${track}`);
+  const fill = el('div', parent, `position:absolute;left:${W - G - RAIL}px;top:1024px;width:${RAIL}px;height:2px;background:${fg};transform-origin:0 0`);
+  return {
+    update(t) {
+      ch.set(chapterIdx(t));
+      const a = t < 14.5 ? 0 : eInOut(inv(14.5, 15, t));
+      const b = t < 14.5 ? t / 14.5 : 1;
+      fill.style.transform = `translate3d(${px(a * RAIL)},0,0) scaleX(${Math.max(0, b - a).toFixed(4)})`;
+    },
+  };
+}
+function makeWorld(bg, fg, track, z) {
+  const root = el('div', stage, `background:${bg};z-index:${z}`);
+  root.className = 'world';
+  const content = el('div', root, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform:scale(${S});transform-origin:960px 540px`);
+  const svg = svgLayer(content);
+  const hudLayer = el('div', root, `position:absolute;left:0;top:0;width:${W}px;height:${H}px`);
+  return { root, content, svg, hud: makeHud(hudLayer, fg, track) };
+}
+function show(w, on, clip) {
+  w.root.style.display = on ? 'block' : 'none';
+  if (on) w.root.style.clipPath = clip;
+}
+const quadPts = q => q.map(p => `${p[0].toFixed(2)},${p[1].toFixed(2)}`).join(' ');
+const lerpQ = (a, b, t) => a.map((p, i) => [lerp(p[0], b[i][0], t), lerp(p[1], b[i][1], t)]);
+const rotQ = (q, cx, cy, deg) => {
+  const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  return q.map(([x, y]) => [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]);
+};
+
+/* Wingman wing: three quads measured from the brand file's alpha (px), TL TR BR BL. */
+const WING_RAW = [
+  [[230, 261], [1374, 261], [1374, 378], [493, 527]],
+  [[641, 536], [1374, 413], [1374, 520], [860, 759]],
+  [[976, 743], [1374, 558], [1374, 665], [1157, 919]],
+];
+const wingQuads = (x0, y0, k) => WING_RAW.map(q => q.map(([x, y]) => [x0 + (x - 230) * k, y0 + (y - 261) * k]));
+
+/* =====================================================================
+   SHARED GEOMETRY
+   ===================================================================== */
+const HOOK = { y0: 540, y1: 600 };
+const hookLineY = t => lerp(HOOK.y0, HOOK.y1, spring(t - 0.5, 15, 0.9));
+const hookLineW = t => lerp(160, 1100, seg(t, 0, 0.42));
+
+/* Data chart (bar 6) — shared with the sage flood in bar 7's reveal */
+const AX = 900, BARH = [80, 104, 128, 160, 196, 240, 296, 364, 446, 540], BW = 120, BG = 52, BX0 = 126;
+const barRise = (i, t) => spring(t - (10.0 + 0.04 * i), 13, 0.88);
+const chartPts = t => BARH.map((h, i) => [BX0 + i * (BW + BG) + BW / 2, AX - h * barRise(i, t)]);
+const EXT_END = [1790, -300];
+const extHead = t => { const p = chartPts(t)[9], e = eIn(inv(11.5, 11.86, t)); return [lerp(p[0], EXT_END[0], e), lerp(p[1], EXT_END[1], e)]; };
+
+/* Climax wordmark (bar 7) — shared with the end title */
+const YC = 640, CAM4 = { ox: 960, oy: 540 };
+const cam4 = t => 1 + 0.05 * inv(12, 14, t);
+let FS1 = 0, FS2 = 0;
+
+/* =====================================================================
+   W0 · BONE — BAR 1 · HOOK: "ONE LINE."
+   ===================================================================== */
+function buildW0() {
+  const w = makeWorld(C.bone, C.ink, C.stone, 1);
+  const line = el('div', w.content, `position:absolute;left:0;top:0;height:3px;background:${C.ink}`);
+  const lfx = blurFx();
+  const fs = fitSize('ONE LINE.', 820), HX = 960 - 410;
+  const L = layout('ONE LINE.', fs, 400, -0.045);
+  const mh = fs * 1.15;
+  const mask = el('div', w.content, `position:absolute;left:0;top:0;width:${W}px;height:${px(mh)};overflow:hidden`);
+  const letters = [];
+  [...'ONE LINE.'].forEach((ch, i) => {
+    if (ch === ' ') return;
+    const e = el('span', mask, `position:absolute;left:${px(HX + L.xs[i])};top:${px(mh - L.base)};font-size:${px(fs)};font-weight:400;line-height:1;white-space:pre;color:${C.ink}`, ch);
+    letters.push({ e, i, k: letters.length, fx: blurFx() });
+  });
+  const dy = (lt, t) => {
+    const st = lt.i < 3 ? 0.5 + 0.035 * lt.i : 1.0 + 0.035 * (lt.i - 4);
+    const up = spring(t - st, 15, 0.88);
+    const dn = eIn(inv(1.5 + 0.018 * lt.k, 1.72 + 0.018 * lt.k, t));
+    return (1 - up + dn) * fs * 0.95;
+  };
+  w.update = t => {
+    const y = hookLineY(t), wd = hookLineW(t), yp = hookLineY(t - DT), wp = hookLineW(t - DT);
+    line.style.width = px(wd);
+    line.style.transform = `translate3d(${px(960 - wd / 2)},${px(y)},0)`;
+    setBlur(line, lfx, (wd - wp) / DT / 2, (y - yp) / DT);
+    mask.style.transform = `translate3d(0,${px(y - mh)},0)`;
+    letters.forEach(lt => {
+      const d = dy(lt, t), dp = dy(lt, t - DT);
+      lt.e.style.transform = `translate3d(0,${px(d)},0)`;
+      setBlur(lt.e, lt.fx, 0, (d - dp) / DT);
+    });
+    w.hud.update(t);
+  };
+  return w;
+}
+const clipW1 = t => {
+  const yc = PY(hookLineY(t) + 1.5);
+  const hh = lerp(1, 700, eIn(inv(1.56, 2.0, t)));
+  return `inset(${px(Math.max(0, yc - hh))} 0px ${px(Math.max(0, H - (yc + hh)))} 0px)`;
+};
+
+/* =====================================================================
+   W1 · INK — BAR 2 kinetic type · BAR 3 shape morph · BAR 4 2D→3D
+   ===================================================================== */
+function buildW1() {
+  const w = makeWorld(C.ink, C.bone, C.ash, 2);
+
+  /* ---- BAR 2: the services ticker, rising from the line ---- */
+  const SV = ['Web development', 'Branding', 'Marketing', 'Design systems'];
+  const DS = ['Next.js · Headless CMS · Commerce', 'Naming · Identity · Guidelines', 'Positioning · Paid · Lifecycle', 'Components · Tokens · Docs'];
+  const FA = 124, FS = 76, LINE = 590, X0 = 460, TCOL = 1000;
+  const base = layout('Hg', FA, 400, 0).base;
+  const YA = LINE - 0.25 * FA;
+  const STACK = [380, 470, 560, 650];
+  const aOf = t => { let a = -1; for (let k = 0; k < 4; k++) a += spring(t - (2.0 + 0.5 * k), 17, 0.86); return a; };
+  const mOf = t => eInOut(inv(3.7, 3.98, t));
+
+  const tMask = el('div', w.content, `position:absolute;left:0;top:240px;width:${W}px;height:350px;overflow:hidden`);
+  const items = SV.map((s, i) => ({
+    e: el('div', tMask, `position:absolute;left:0;top:0;font-size:${FA}px;font-weight:400;line-height:1;white-space:pre;transform-origin:0 ${px(base)};color:${C.bone}`, s),
+    i, fx: blurFx(),
+  }));
+  function itemState(i, t) {
+    const s = i - aOf(t), m = mOf(t);
+    let y, size, tr, col;
+    if (s >= 0) { y = YA + s * FA * 1.18; size = FA; tr = lerp(-0.035, 0.12, clamp(s)); col = 0; }
+    else { const q = clamp(-s); y = YA + s * 175; size = lerp(FA, 44, q); tr = lerp(-0.035, 0, q); col = q; }
+    return { y: lerp(y, STACK[i], m), size: lerp(size, FS, m), tr: lerp(tr, -0.03, m), col: lerp(col, 0, m) };
+  }
+  const tLine = el('div', w.content, `position:absolute;left:0;top:${LINE}px;height:3px;background:${C.ash}`);
+  const idxR = roller(w.content, ['', '(01)', '(02)', '(03)', '(04)', ''], X0, LINE + 20, C.bone);
+  const dscR = roller(w.content, ['', ...DS, ''], X0 + TCOL, LINE + 20, C.stone, { align: 'right' });
+
+  /* ---- BAR 3: redaction bars → W mark → browser frame ---- */
+  const capS = capH(FS), descS = 0.25 * FS;
+  const wordW = SV.map(s => layout(s, FS, 400, -0.03).total + 0.03 * FS);
+  const svgT = svgLayer(w.content);
+  const cam = sv('g', svgT);
+  const cons = sv('g', cam, { fill: 'none', stroke: C.ash, 'stroke-width': 2 });
+  /* The Wingman wing: three planes measured from the brand file, sharing one right edge. */
+  const LQ = wingQuads(960 - 430, 520 - (658 * (860 / 1144)) / 2, 860 / 1144);
+  const RX = LQ[0][1][0], LTOP = LQ[0][0][1], LBOT = LQ[2][3][1], LLEFT = LQ[0][0][0];
+  const GUIDES = [
+    [RX, LTOP - 70, RX, LBOT + 70],
+    [LLEFT - 70, LTOP, RX + 70, LTOP],
+    ...LQ.map(q => { const dx = q[3][0] - q[0][0], dy = q[3][1] - q[0][1], n = Math.hypot(dx, dy); return [q[0][0] - (dx / n) * 60, q[0][1] - (dy / n) * 60, q[3][0] + (dx / n) * 60, q[3][1] + (dy / n) * 60]; }),
+  ];
+  const guideEls = GUIDES.map(() => sv('line', cons));
+  const polys = [0, 1, 2, 3].map(() => sv('polygon', cam));
+  const consLabL = roller(w.content, ['', '(W) The wing', ''], LLEFT, LTOP - 58, C.bone);
+  const consLabR = roller(w.content, ['', '3 planes · one direction', ''], RX, LTOP - 58, C.stone, { align: 'right' });
+  const WQ = [LQ[0], LQ[1], LQ[2], LQ[2]];
+  const WCOL = [C.bone, C.bone, C.bone, C.bone];
+  const WANG = [-3.5, 0, 3.5, 3.5];
+  const FR = { l: 400, t: 220, r: 1520, b: 860, e: 4, chrome: 44 };
+  const FQ = [
+    [[FR.l, FR.t], [FR.r, FR.t], [FR.r, FR.t + FR.chrome], [FR.l, FR.t + FR.chrome]],
+    [[FR.l, FR.t], [FR.l + FR.e, FR.t], [FR.l + FR.e, FR.b], [FR.l, FR.b]],
+    [[FR.l, FR.b - FR.e], [FR.r, FR.b - FR.e], [FR.r, FR.b], [FR.l, FR.b]],
+    [[FR.r - FR.e, FR.t], [FR.r, FR.t], [FR.r, FR.b], [FR.r - FR.e, FR.b]],
+  ];
+  const barQ = (i, g) => {
+    const x0 = X0 - 8, x1 = X0 + (wordW[i] + 16) * g - 8, yt = STACK[i] - capS - 10, yb = STACK[i] + descS + 4;
+    return [[x0, yt], [x1, yt], [x1, yb], [x0, yb]];
+  };
+  const barOn = i => 4.0 + 0.05 * i;
+
+  /* ---- BAR 4: the page, in 3D ---- */
+  const cam3 = el('div', w.content, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;perspective:2400px;perspective-origin:960px 540px`);
+  const page = el('div', cam3, 'position:absolute;left:400px;top:220px;width:1120px;height:640px;transform-style:preserve-3d;transform-origin:560px 320px');
+  const layer = () => el('div', page, 'position:absolute;left:0;top:0;width:1120px;height:640px');
+  const Lb = layer(), Lg = layer(), Lc = layer(), Lt = layer();
+  const LAYERS = [Lb, Lg, Lc, Lt], LZ = [0, 120, 240, 360];
+  const flood = el('div', Lb, `position:absolute;left:4px;top:44px;width:1112px;height:0;background:${C.bone}`);
+  el('div', Lb, `position:absolute;left:0;top:0;width:1120px;height:640px;border:4px solid ${C.bone}`);
+  el('div', Lb, `position:absolute;left:0;top:0;width:1120px;height:44px;background:${C.bone}`);
+  const chromeRule = el('div', Lb, `position:absolute;left:4px;top:44px;width:1112px;height:1px;background:${C.stone};transform-origin:0 0`);
+  const urlR = roller(Lb, ['', 'wingman.studio'], 24, 11, C.ink);
+  const COLW = (1040 - 11 * 24) / 12;
+  const cols = Array.from({ length: 12 }, (_, c) => el('div', Lg, `position:absolute;left:${px(40 + c * (COLW + 24))};top:60px;width:${px(COLW)};height:560px;border:1px solid ${C.sage};transform-origin:0 0`));
+  const CARDC = [C.stone, C.sage, C.ink];
+  const cards = CARDC.map((c, i) => el('div', Lc, `position:absolute;left:${40 + i * 352}px;top:340px;width:328px;height:240px;background:${c};transform-origin:0 100%;${c === C.ink ? `box-shadow:inset 0 0 0 1px ${C.ash}` : ''}`));
+  const logoR = roller(Lt, ['', 'Wingman Studio®'], 40, 62, 'var(--fg)');
+  const navR = roller(Lt, ['', 'Work  Services  Studio  Contact'], 1080, 62, C.ash, { align: 'right' });
+  const hdrRule = el('div', Lt, `position:absolute;left:40px;top:100px;width:1040px;height:1px;background:${C.stone};transform-origin:0 0`);
+  const HB = layout('Websites that ship.', 72, 400, -0.03).base;
+  const hero = el('div', Lt, `position:absolute;left:40px;top:${px(196 - HB)};font-size:72px;font-weight:400;letter-spacing:-0.03em;line-height:1;white-space:pre;color:var(--fg)`, 'Websites that ship.');
+  const cta = el('div', Lt, `position:absolute;left:40px;top:232px;width:200px;height:44px;background:var(--fg);transform-origin:0 0`);
+  roller(cta, ['Start ↗'], 18, 11, 'var(--bgc)').set(0);
+  const LABELS = ['01 Layout', '02 Grid', '03 Components', '04 Content'];
+  const layR = LAYERS.map((L, l) => roller(L, ['', LABELS[l], ''], 1150, 6 + l * 0, C.bone));
+
+  w.update = t => {
+    /* bar 2 ticker */
+    const tickerOn = t < 4.4;
+    tMask.style.display = tickerOn ? 'block' : 'none';
+    if (tickerOn) {
+      const m = mOf(t);
+      tMask.style.height = px(lerp(350, 440, m));
+      items.forEach(it => {
+        const s = itemState(it.i, t), sp = itemState(it.i, t - DT);
+        const hidden = t >= barOn(it.i) + 0.28;
+        it.e.style.display = hidden ? 'none' : 'block';
+        it.e.style.letterSpacing = `${s.tr.toFixed(4)}em`;
+        it.e.style.color = mix(C.bone, C.ash, s.col);
+        it.e.style.transform = `translate3d(${px(X0)},${px(s.y - 240 - base)},0) scale(${(s.size / FA).toFixed(4)})`;
+        setBlur(it.e, it.fx, 0, (s.y - sp.y) / DT);
+      });
+    }
+    const ld = seg(t, 2.0, 0.4), lr = eIn(inv(3.66, 3.92, t));
+    tLine.style.display = t >= 2.0 && t < 4.0 ? 'block' : 'none';
+    tLine.style.left = px(X0 + TCOL * lr);
+    tLine.style.width = px(Math.max(0, TCOL * (ld - lr)));
+    const r = aOf(t) + 1 + mOf(t);
+    idxR.set(r); dscR.set(r);
+
+    /* bar 3 morph */
+    const morphOn = t >= 4.0 && t < 6.0;
+    svgT.style.display = morphOn || t < 4.0 ? 'block' : 'none';
+    const cp = lerp(1 + 0.06 * seg(t, 5.0, 0.5), 1, eOut(inv(5.5, 5.98, t)));
+    cam.setAttribute('transform', `translate(960 530) scale(${cp.toFixed(4)}) translate(-960 -530)`);
+    const ang = spring(t - 5.0, 12, 0.88);
+    polys.forEach((pg, i) => {
+      if (t < barOn(i)) { pg.setAttribute('points', ''); return; }
+      const g = seg(t, barOn(i), 0.28);
+      let q = barQ(i, g);
+      const p = spring(t - (4.5 + 0.045 * i), 12, 0.9);
+      const wq = rotQ(WQ[i], RX, (WQ[i][1][1] + WQ[i][2][1]) / 2, WANG[i] * ang);
+      q = lerpQ(q, wq, p);
+      const f = eOut(inv(5.5 + 0.04 * i, 5.86 + 0.04 * i, t));
+      q = lerpQ(q, FQ[i], f);
+      pg.setAttribute('points', t >= 6.0 ? '' : quadPts(q));
+      pg.setAttribute('fill', f > 0 ? mix(WCOL[i], C.bone, f) : mix(C.bone, WCOL[i], p));
+    });
+    GUIDES.forEach((g, k) => {
+      const d = clamp(seg(t, 5.0 + 0.04 * k, 0.4, eInOut) - eIn(inv(5.5, 5.72, t)));
+      const ln = guideEls[k];
+      ln.setAttribute('x1', g[0].toFixed(2)); ln.setAttribute('y1', g[1].toFixed(2));
+      ln.setAttribute('x2', lerp(g[0], g[2], d).toFixed(2)); ln.setAttribute('y2', lerp(g[1], g[3], d).toFixed(2));
+    });
+    const labI = spring(t - 5.06, 18, 0.9) + spring(t - 5.5, 18, 0.9);
+    consLabL.set(labI); consLabR.set(labI);
+
+    /* bar 4 page in 3D */
+    const pageOn = t >= 6.0 && t < 8.0;
+    cam3.style.display = pageOn ? 'block' : 'none';
+    if (pageOn) {
+      flood.style.height = px(592 * seg(t, 6.0, 0.28));
+      chromeRule.style.transform = `scaleX(${seg(t, 6.04, 0.35).toFixed(4)})`;
+      urlR.set(spring(t - 6.04, 18, 0.9));
+      logoR.set(spring(t - 6.1, 18, 0.9));
+      navR.set(spring(t - 6.16, 18, 0.9));
+      hdrRule.style.transform = `scaleX(${seg(t, 6.08, 0.35).toFixed(4)})`;
+      hero.style.clipPath = `inset(0 ${(100 * (1 - seg(t, 6.14, 0.4))).toFixed(2)}% 0 0)`;
+      cta.style.transform = `scaleX(${seg(t, 6.24, 0.3).toFixed(4)})`;
+      cards.forEach((c, i) => { c.style.transform = `scaleY(${seg(t, 6.16 + 0.05 * i, 0.32).toFixed(4)})`; });
+      const back = eOut(inv(7.5, 7.76, t));
+      const tilt = spring(t - 6.5, 11, 0.9) * (1 - back);
+      const orbit = spring(t - 7.0, 10, 0.9) * (1 - back);
+      page.style.transform = `translate3d(0,${px(60 * tilt)},0) rotateX(${(56 * tilt).toFixed(3)}deg) rotateZ(${(-32 * tilt - 10 * orbit).toFixed(3)}deg) scale(${(1 - 0.2 * tilt).toFixed(4)})`;
+      const zback = eOut(inv(7.5, 7.72, t));
+      LAYERS.forEach((L, l) => {
+        L.style.transform = `translateZ(${(LZ[l] * spring(t - (7.0 + 0.045 * l), 12, 0.88) * (1 - zback)).toFixed(2)}px)`;
+        layR[l].set(spring(t - (7.06 + 0.04 * l), 18, 0.9) + spring(t - 7.48, 18, 0.9));
+      });
+      const lift = spring(t - (7.0 + 0.045 * 3), 12, 0.88) * (1 - zback);
+      Lt.style.setProperty('--fg', mix(C.ink, C.bone, lift));
+      Lt.style.setProperty('--bgc', mix(C.bone, C.ink, lift));
+      const clear = eIn(inv(7.56, 7.74, t));
+      cols.forEach((c, k) => { c.style.transform = `scaleY(${(seg(t, 7.0 + 0.015 * k, 0.3) * (1 - clear)).toFixed(4)})`; });
+      Lt.style.clipPath = clear > 0 ? `inset(0 0 ${(100 * clear).toFixed(2)}% 0)` : 'none';
+    }
+    w.hud.update(t);
+  };
+  return w;
+}
+
+/* =====================================================================
+   W2 · BONE — BAR 5 · UI: the design system assembles
+   ===================================================================== */
+const PAGE_IN = { l: 404, t: 264, r: 1516, b: 856 };
+const clipW2 = t => {
+  const p = eIn(inv(7.78, 8.0, t));
+  return `inset(${px(PY(PAGE_IN.t) * (1 - p))} ${px((W - PX(PAGE_IN.r)) * (1 - p))} ${px((H - PY(PAGE_IN.b)) * (1 - p))} ${px(PX(PAGE_IN.l) * (1 - p))})`;
+};
+const BTN = { x: 96, y: 680, w: 380, h: 88 };
+function buildW2() {
+  const w = makeWorld(C.bone, C.ink, C.stone, 3);
+  const FROM = [[440, 560, 328, 240], [792, 560, 328, 240], [1144, 560, 328, 240]];
+  const SW = 168, SY = 320, SX = [96, 288, 480, 672];
+  const TOK = [['Stone', '#DEDAD3', C.stone], ['Sage', '#8E9A8B', C.sage], ['Ink', '#1C1B19', C.ink], ['Bone', '#F5F3EF', C.bone]];
+  const cards = FROM.map((f, i) => el('div', w.content, `position:absolute;left:0;top:0;background:${TOK[i][2]};${i === 2 ? `box-shadow:inset 0 0 0 1px ${C.ash}` : ''}`));
+  const boneSw = el('div', w.content, `position:absolute;left:${SX[3]}px;top:${SY}px;width:${SW}px;height:${SW}px;border:2px solid ${C.stone};background:${C.bone};transform-origin:50% 50%`);
+  const nameR = TOK.map((tk, i) => roller(w.content, ['', tk[0]], SX[i], SY + SW + 16, C.ink));
+  const hexR = TOK.map((tk, i) => roller(w.content, ['', tk[1]], SX[i], SY + SW + 40, C.ash));
+  const tokL = roller(w.content, ['', '(Tokens)'], G, 270, C.ash);
+  const divider = el('div', w.content, `position:absolute;left:${G}px;top:590px;height:2px;width:1728px;background:${C.stone};transform-origin:0 0`);
+
+  /* type specimen */
+  const AFS = 230, AB = layout('Aa', AFS, 300, -0.02).base;
+  const aMask = el('div', w.content, `position:absolute;left:1000px;top:${px(488 - AFS * 1.1)};width:400px;height:${px(AFS * 1.1)};overflow:hidden`);
+  const aa = el('div', aMask, `position:absolute;left:0;top:${px(AFS * 1.1 - AB)};font-size:${AFS}px;font-weight:300;letter-spacing:-0.02em;line-height:1;color:${C.ink}`, 'Aa');
+  const aFx = blurFx();
+  const typeL = roller(w.content, ['', '(Type)'], 1000, 270, C.ash);
+  const ROWS = [['Display', '96 / −4.5%'], ['Lead', '40 / −2%'], ['Body', '18 / 0%'], ['Micro', '12 / +7%']];
+  const rows = ROWS.map((r, i) => ({
+    a: roller(w.content, ['', r[0]], 1400, 326 + i * 42, C.ink),
+    b: roller(w.content, ['', r[1]], W - G, 326 + i * 42, C.ash, { align: 'right' }),
+    rule: el('div', w.content, `position:absolute;left:1400px;top:${356 + i * 42}px;width:424px;height:1px;background:${C.stone};transform-origin:0 0`),
+  }));
+
+  /* components */
+  const compL = roller(w.content, ['', '(Components)'], G, 632, C.ash);
+  const bMask = el('div', w.content, `position:absolute;left:${BTN.x}px;top:${BTN.y}px;width:${BTN.w}px;height:${BTN.h}px;overflow:hidden`);
+  const btn = el('div', bMask, `position:absolute;left:0;top:0;width:${BTN.w}px;height:${BTN.h}px;background:${C.ink}`);
+  const btnR = roller(btn, ['Start a project ↗', 'Start a project ↗'], 32, 33, C.bone);
+  const tMask = el('div', w.content, 'position:absolute;left:520px;top:702px;width:120px;height:44px;overflow:hidden');
+  const track = el('div', tMask, 'position:absolute;left:0;top:0;width:120px;height:44px');
+  const knob = el('div', track, `position:absolute;left:4px;top:4px;width:36px;height:36px;background:${C.ink}`);
+  const emailL = roller(w.content, ['', 'Email'], 700, 676, C.ash);
+  const EMAIL = 'hello@wingman.studio';
+  const EL = layout(EMAIL, 26, 400, 0);
+  const typed = el('div', w.content, `position:absolute;left:700px;top:${px(746 - EL.base)};font-size:26px;font-weight:400;line-height:1;white-space:pre;color:${C.ink}`);
+  const caret = el('div', w.content, `position:absolute;left:0;top:720px;width:2px;height:32px;background:${C.ink}`);
+  const uline = el('div', w.content, `position:absolute;left:700px;top:764px;width:560px;height:2px;background:${C.ink};transform-origin:0 0`);
+  const cMask = el('div', w.content, 'position:absolute;left:1320px;top:702px;width:504px;height:46px;overflow:hidden');
+  const CHIPS = ['Web', 'Brand', 'Growth'];
+  const chipRow = el('div', cMask, 'position:absolute;left:0;top:0;display:flex;gap:10px');
+  const chips = CHIPS.map(c => el('div', chipRow, `${MICRO};height:44px;line-height:42px;padding:0 18px;border:1px solid ${C.stone};color:${C.ink}`, c));
+  const cursor = el('div', w.content, `position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50%;background:${C.ink}`);
+  const curFx = blurFx();
+  const curPos = t => { const e = eInOut(inv(9.0, 9.44, t)); return [lerp(2000, BTN.x + BTN.w / 2, e), lerp(1010, BTN.y + BTN.h / 2, e)]; };
+
+  w.update = t => {
+    FROM.forEach((f, i) => {
+      const p = spring(t - (8.0 + 0.05 * i), 13, 0.9);
+      const x = lerp(f[0], SX[i], p), y = lerp(f[1], SY, p), ww = lerp(f[2], SW, p), hh = lerp(f[3], SW, p);
+      Object.assign(cards[i].style, { left: px(x), top: px(y), width: px(ww), height: px(hh) });
+    });
+    boneSw.style.transform = `scale(${spring(t - 8.14, 13, 0.88).toFixed(4)})`;
+    TOK.forEach((_, i) => { const k = spring(t - (8.18 + 0.04 * i), 18, 0.9); nameR[i].set(k); hexR[i].set(spring(t - (8.22 + 0.04 * i), 18, 0.9)); });
+    tokL.set(spring(t - 8.04, 18, 0.9));
+    divider.style.transform = `scaleX(${seg(t, 8.0, 0.4).toFixed(4)})`;
+
+    const ad = (1 - spring(t - 8.5, 15, 0.88)) * AFS * 0.9, adp = (1 - spring(t - DT - 8.5, 15, 0.88)) * AFS * 0.9;
+    aa.style.transform = `translate3d(0,${px(ad)},0)`;
+    setBlur(aa, aFx, 0, (ad - adp) / DT);
+    typeL.set(spring(t - 8.5, 18, 0.9));
+    rows.forEach((r, i) => {
+      const k = spring(t - (8.56 + 0.05 * i), 18, 0.9);
+      r.a.set(k); r.b.set(spring(t - (8.6 + 0.05 * i), 18, 0.9));
+      r.rule.style.transform = `scaleX(${seg(t, 8.56 + 0.05 * i, 0.35).toFixed(4)})`;
+    });
+
+    compL.set(spring(t - 9.0, 18, 0.9));
+    btn.style.transform = `translate3d(0,${px((1 - spring(t - 9.0, 15, 0.88)) * BTN.h)},0)`;
+    btnR.set(spring(t - 9.4, 18, 0.9));
+    track.style.transform = `translate3d(0,${px((1 - spring(t - 9.05, 15, 0.88)) * 44)},0)`;
+    const tg = seg(t, 9.25, 0.22);
+    track.style.background = mix(C.stone, C.sage, tg);
+    knob.style.transform = `translate3d(${px(76 * tg)},0,0)`;
+    emailL.set(spring(t - 9.06, 18, 0.9));
+    const n = Math.floor(EMAIL.length * clamp((t - 9.08) / 0.34));
+    typed.textContent = EMAIL.slice(0, n);
+    const cx = 700 + (n >= EMAIL.length ? EL.total : EL.xs[n]) + 3;
+    caret.style.transform = `translate3d(${px(cx)},0,0)`;
+    caret.style.display = t >= 9.08 && (t < 9.44 || Math.floor((t - 9.44) / 0.25) % 2 === 1) ? 'block' : 'none';
+    uline.style.transform = `scaleX(${seg(t, 9.05, 0.35).toFixed(4)})`;
+    chips.forEach((c, i) => {
+      c.style.transform = `translate3d(0,${px((1 - spring(t - (9.1 + 0.05 * i), 15, 0.88)) * 46)},0)`;
+      if (i === 2) { const s = seg(t, 9.3, 0.2); c.style.background = mix(C.bone, C.sage, s); c.style.borderColor = mix(C.stone, C.sage, s); }
+    });
+    const [cx0, cy0] = curPos(t), [cxp, cyp] = curPos(t - DT);
+    const click = 1 - 0.42 * seg(t, 9.5, 0.06) + 0.42 * seg(t, 9.56, 0.12);
+    cursor.style.transform = `translate3d(${px(cx0 - 8)},${px(cy0 - 8)},0) scale(${click.toFixed(4)})`;
+    setBlur(cursor, curFx, (cx0 - cxp) / DT, (cy0 - cyp) / DT);
+    w.hud.update(t);
+  };
+  return w;
+}
+
+/* =====================================================================
+   W3 · INK — BAR 6 · DATA: marketing & growth
+   ===================================================================== */
+const clipW3 = t => {
+  const p = eIn(inv(9.62, 10.0, t));
+  return `inset(${px(PY(BTN.y) * (1 - p))} ${px((W - PX(BTN.x + BTN.w)) * (1 - p))} ${px((H - PY(BTN.y + BTN.h)) * (1 - p))} ${px(PX(BTN.x) * (1 - p))})`;
+};
+function buildW3() {
+  const w = makeWorld(C.ink, C.bone, C.ash, 4);
+  const axis = sv('line', w.svg, { y1: AX + 1, y2: AX + 1, stroke: C.ash, 'stroke-width': 2 });
+  const bars = BARH.map((h, i) => sv('rect', w.svg, { x: BX0 + i * (BW + BG), width: BW, fill: i >= 7 ? C.sage : C.ash }));
+  const line = sv('polyline', w.svg, { fill: 'none', stroke: C.bone, 'stroke-width': 3, 'stroke-linejoin': 'miter', 'stroke-miterlimit': 8 });
+  const ext = sv('line', w.svg, { stroke: C.bone, 'stroke-width': 3 });
+  const extFx = blurFx();
+  const head = sv('rect', w.svg, { width: 14, height: 14, fill: C.bone });
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'];
+  const monR = MONTHS.map((m, i) => roller(w.content, ['', m], BX0 + i * (BW + BG) + BW / 2, AX + 16, C.ash, { align: 'center' }));
+  const chartL = roller(w.content, ['', '(Qualified leads / month)'], G, 200, C.stone);
+  const KFS = 150, KB = layout('−54%', KFS, 300, -0.03).base;
+  const kMask = el('div', w.content, `position:absolute;left:${G}px;top:${px(420 - KFS * 1.1)};width:900px;height:${px(KFS * 1.1)};overflow:hidden`);
+  const kpi = el('div', kMask, `position:absolute;left:0;top:${px(KFS * 1.1 - KB)};font-size:${KFS}px;font-weight:300;letter-spacing:-0.03em;line-height:1;white-space:pre;color:${C.bone}`);
+  const kFx = blurFx();
+  const kpiL = roller(w.content, ['', 'Cost per lead · Lett Health, two quarters'], G, 446, C.stone);
+  const polyLen = pts => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; };
+  const along = (pts, d) => {
+    for (let i = 1; i < pts.length; i++) {
+      const s = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      if (d <= s) { const k = s ? d / s : 0; return [lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]; }
+      d -= s;
+    }
+    return pts[pts.length - 1];
+  };
+  w.update = t => {
+    const ax = seg(t, 10.0, 0.35);
+    axis.setAttribute('x1', G); axis.setAttribute('x2', (G + 1728 * ax).toFixed(2));
+    BARH.forEach((h, i) => { const hh = h * barRise(i, t); bars[i].setAttribute('y', (AX - hh).toFixed(2)); bars[i].setAttribute('height', Math.max(0, hh).toFixed(2)); });
+    monR.forEach((r, i) => r.set(spring(t - (10.06 + 0.02 * i), 18, 0.9)));
+    chartL.set(spring(t - 10.02, 18, 0.9));
+    const pts = chartPts(t), L = polyLen(pts);
+    const dr = seg(t, 10.5, 0.36, eInOut);
+    line.setAttribute('points', quadPts(pts));
+    line.setAttribute('stroke-dasharray', `${(L * dr).toFixed(2)} ${(L + 10).toFixed(2)}`);
+    line.style.display = t >= 10.5 ? 'block' : 'none';
+    let hp = along(pts, L * dr);
+    if (t >= 11.5) {
+      const e = extHead(t), ep = extHead(t - DT);
+      ext.setAttribute('x1', pts[9][0]); ext.setAttribute('y1', pts[9][1]);
+      ext.setAttribute('x2', e[0].toFixed(2)); ext.setAttribute('y2', e[1].toFixed(2));
+      ext.style.display = 'block';
+      setBlur(ext, extFx, 0, (e[1] - ep[1]) / DT);
+      hp = e;
+    } else ext.style.display = 'none';
+    head.setAttribute('x', (hp[0] - 7).toFixed(2)); head.setAttribute('y', (hp[1] - 7).toFixed(2));
+    head.style.display = t >= 10.5 ? 'block' : 'none';
+    const v = Math.round(54 * seg(t, 11.0, 0.42));
+    kpi.textContent = v === 0 ? '0%' : `−${v}%`;
+    const kd = (1 - spring(t - 11.0, 15, 0.88)) * KFS * 0.95, kdp = (1 - spring(t - DT - 11.0, 15, 0.88)) * KFS * 0.95;
+    kpi.style.transform = `translate3d(0,${px(kd)},0)`;
+    setBlur(kpi, kFx, 0, (kd - kdp) / DT);
+    kpiL.set(spring(t - 11.06, 18, 0.9));
+    w.hud.update(t);
+  };
+  return w;
+}
+
+/* =====================================================================
+   W4 · SAGE — BAR 7 · STRONGEST: WINGMAN, built four ways
+   ===================================================================== */
+const X4 = 360, W4W = 1200;
+const clipW4 = t => {
+  const f1 = eOut(inv(11.5, 11.72, t)), k = eIn(inv(11.6, 12.0, t)) * 1500;
+  const AXs = PY(AX), yl = lerp(AXs, H, f1), up = y => lerp(AXs, PY(y), f1) - k;
+  const pts = chartPts(t), e = t >= 11.5 ? extHead(t) : pts[9];
+  const poly = [[0, yl], [0, up(pts[0][1])], ...pts.map(p => [PX(p[0]), up(p[1])]), [PX(e[0]), up(e[1])], [W, up(e[1])], [W, yl]];
+  return `polygon(${poly.map(p => `${px(p[0])} ${px(p[1])}`).join(',')})`;
+};
+function buildW4() {
+  const w = makeWorld(C.sage, C.ink, C.stone, 5);
+  FS1 = fitSize('WINGMAN', W4W);
+  const L = layout('WINGMAN', FS1, 400, -0.045), ch = capH(FS1), base = L.base;
+  const RIGHT = X4 + L.total + 0.045 * FS1;
+  const RISE = [40, 85, 62, 120, 100, 160, 196];
+  const cam = el('div', w.content, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:${CAM4.ox}px ${CAM4.oy}px`);
+  const svg = svgLayer(cam);
+  const guides = sv('g', svg, { stroke: C.ash, 'stroke-width': 2 });
+  const capL = sv('line', guides), midL = sv('line', guides);
+  const edgeX = [...L.xs.map(x => X4 + x), RIGHT];
+  const edges = edgeX.map(() => sv('line', guides));
+  const stems = L.xs.map(() => sv('line', svg, { stroke: C.ink, 'stroke-width': 2.5 }));
+  const marks = L.xs.map(() => sv('rect', svg, { fill: C.ink }));
+  const tiles = L.xs.map(() => sv('rect', svg, { fill: 'none', stroke: C.ink, 'stroke-width': 2 }));
+  const MH = FS1 * 1.15 + 240;
+  const mask = el('div', cam, `position:absolute;left:0;top:${px(YC - MH)};width:${W}px;height:${px(MH)};overflow:hidden`);
+  const letters = [...'WINGMAN'].map((c, i) => ({
+    e: el('span', mask, `position:absolute;left:${px(X4 + L.xs[i])};top:${px(MH - base)};font-size:${px(FS1)};font-weight:400;line-height:1;white-space:pre;color:transparent;-webkit-text-stroke:2.5px ${C.ink};-webkit-background-clip:text;background-clip:text`, c),
+    i, fx: blurFx(),
+  }));
+  const baseline = el('div', cam, `position:absolute;left:${X4}px;top:${YC}px;height:3px;width:${W4W}px;background:${C.ink};transform-origin:0 0`);
+  const centers = L.xs.map((x, i) => X4 + x + L.ws[i] / 2 - 0.0225 * FS1);
+  const qR = centers.map((cx, i) => roller(cam, ['', `Q${i + 1}`], cx, YC + 20, C.ink, { align: 'center' }));
+  const tileX = i => [X4 + L.xs[i], i < 6 ? X4 + L.xs[i + 1] : RIGHT];
+  const tR = L.xs.map((x, i) => roller(cam, ['', `0${i + 1}`], tileX(i)[0] + 10, YC - ch - 34, C.ink));
+  const TREAT = ['', '01 Web — wireframe', '02 Brand — identity', '03 Marketing — data', '04 Systems — components', ''];
+  const treatR = roller(w.content, TREAT, X4, YC + 110, C.ink);
+  const sideR = roller(w.content, ['', 'Wingman, built four ways', ''], RIGHT, YC + 110, C.ink, { align: 'right' });
+
+  const rise = (i, t) => RISE[i] * (spring(t - (13.0 + 0.035 * i), 13, 0.88) - spring(t - (13.5 + 0.012 * i), 19, 0.9));
+  const dyIn = (i, t) => (1 - spring(t - (12.0 + 0.03 * i), 15, 0.88)) * FS1 * 0.95;
+
+  w.update = t => {
+    cam.style.transform = `scale(${cam4(t).toFixed(5)})`;
+    baseline.style.transform = `scaleX(${seg(t, 12.0, 0.3).toFixed(4)})`;
+    /* wireframe guides */
+    const gd = clamp(seg(t, 12.05, 0.3) - eIn(inv(12.6, 12.85, t)));
+    const ytop = YC - ch, ymid = YC - ch / 2;
+    [[capL, ytop], [midL, ymid]].forEach(([ln, y]) => {
+      ln.setAttribute('x1', X4); ln.setAttribute('x2', (X4 + W4W * gd).toFixed(2)); ln.setAttribute('y1', y); ln.setAttribute('y2', y);
+    });
+    edges.forEach((ln, i) => {
+      const x = edgeX[i];
+      const k = clamp(seg(t, 12.08 + 0.02 * i, 0.28) - eIn(inv(12.6, 12.85, t)));
+      ln.setAttribute('x1', x); ln.setAttribute('x2', x); ln.setAttribute('y1', YC); ln.setAttribute('y2', (YC - ch * k).toFixed(2));
+    });
+    letters.forEach(lt => {
+      const i = lt.i;
+      const d = dyIn(i, t) - rise(i, t), dp = dyIn(i, t - DT) - rise(i, t - DT);
+      lt.e.style.transform = `translate3d(0,${px(d)},0)`;
+      setBlur(lt.e, lt.fx, 0, (d - dp) / DT);
+      const f = seg(t, 12.5 + 0.035 * i, 0.3);
+      const p = ((FS1 - base + f * ch * 1.04) / FS1) * 100;
+      lt.e.style.backgroundImage = `linear-gradient(to top, ${C.ink} ${p.toFixed(2)}%, rgba(0,0,0,0) ${p.toFixed(2)}%)`;
+      /* data stems */
+      const r = rise(i, t);
+      stems[i].setAttribute('x1', centers[i]); stems[i].setAttribute('x2', centers[i]);
+      stems[i].setAttribute('y1', YC); stems[i].setAttribute('y2', (YC - Math.max(0, r)).toFixed(2));
+      const ms = 12 * clamp(r / 30);
+      marks[i].setAttribute('x', (centers[i] - ms / 2).toFixed(2)); marks[i].setAttribute('y', (YC - ms / 2 + 1.5).toFixed(2));
+      marks[i].setAttribute('width', ms.toFixed(2)); marks[i].setAttribute('height', ms.toFixed(2));
+      qR[i].set(spring(t - (13.04 + 0.03 * i), 18, 0.9) - spring(t - (13.5 + 0.03 * i), 18, 0.9));
+      /* system tiles */
+      const [x0, x1] = tileX(i);
+      const c = eIn(inv(13.78, 13.96, t));
+      const y0 = lerp(YC - ch - 42, YC, c), y1 = lerp(YC + 26, YC, c);
+      const per = 2 * ((x1 - x0) + (y1 - y0));
+      const dr = seg(t, 13.56 + 0.025 * i, 0.24, eInOut);
+      Object.entries({ x: x0, y: y0, width: x1 - x0, height: Math.max(0, y1 - y0) }).forEach(([k, v]) => tiles[i].setAttribute(k, v.toFixed(2)));
+      tiles[i].setAttribute('stroke-dasharray', `${(per * dr).toFixed(2)} ${(per + 4).toFixed(2)}`);
+      tiles[i].style.display = t >= 13.56 && t < 13.97 ? 'block' : 'none';
+      tR[i].set(spring(t - (13.56 + 0.03 * i), 18, 0.9) - spring(t - 13.76, 20, 0.9));
+    });
+    let tr = 0; for (let k = 0; k < 4; k++) tr += spring(t - (12.0 + 0.5 * k), 18, 0.9);
+    treatR.set(tr + spring(t - 13.8, 18, 0.9));
+    sideR.set(spring(t - 12.06, 18, 0.9) + spring(t - 13.8, 18, 0.9));
+    w.hud.update(t);
+  };
+  return w;
+}
+
+/* =====================================================================
+   W5 · BONE — END: the wing and the wordmark, then back to the first frame
+   ===================================================================== */
+const lineScreen = c => ({ l: CAM4.ox + (X4 - CAM4.ox) * c, r: CAM4.ox + (X4 + W4W - CAM4.ox) * c, y: CAM4.oy + (YC - CAM4.oy) * c });
+const clipW5 = t => {
+  const e = eIn(inv(13.82, 14.0, t)), yc = PY(lineScreen(cam4(t)).y + 1.5);
+  const bt = lerp(0, yc - 1, e), bb = lerp(H, yc + 1, e);
+  return `polygon(0px 0px,${W}px 0px,${W}px ${px(bt)},0px ${px(bt)},0px ${px(bb)},${W}px ${px(bb)},${W}px ${H}px,0px ${H}px)`;
+};
+function buildW5() {
+  const w = makeWorld(C.bone, C.ink, C.stone, 6);
+  const TXT = 'WINGMAN STUDIO';
+  FS2 = fitSize(TXT, 900);
+  const L = layout(TXT, FS2, 400, -0.045), cap2 = capH(FS2);
+  const YE = 560, MH = FS2 * 1.15;
+  /* lockup: the wing at cap height, then the wordmark */
+  const LK = cap2 / 658, LOGOW = 1144 * LK, GAP = 0.5 * cap2;
+  const TW = L.total + 0.045 * FS2, GW = LOGOW + GAP + TW, GL = 960 - GW / 2, TX = GL + LOGOW + GAP;
+  const group = el('div', w.content, `position:absolute;left:0;top:0;width:${W}px;height:${H}px;transform-origin:${px(TX)} ${YE}px`);
+  const mask = el('div', group, `position:absolute;left:0;top:${px(YE - MH)};width:${W}px;height:${px(MH)};overflow:hidden`);
+  const letters = [];
+  [...TXT].forEach((c, i) => {
+    if (c === ' ') return;
+    letters.push({ e: el('span', mask, `position:absolute;left:${px(TX + L.xs[i])};top:${px(MH - L.base)};font-size:${px(FS2)};font-weight:400;line-height:1;white-space:pre;color:${C.ink}`, c), i, k: letters.length, fx: blurFx() });
+  });
+  const wsvg = svgLayer(w.content);
+  const WQe = wingQuads(GL, YE - cap2, LK);
+  const RXe = WQe[0][1][0];
+  const wing = WQe.map(() => sv('polygon', wsvg, { fill: C.ink }));
+  const line = el('div', w.content, `position:absolute;left:0;top:0;height:3px;background:${C.ink}`);
+  const lfx = blurFx();
+  const svcR = roller(w.content, ['', 'Web development · Branding · Marketing · Design systems', ''], GL, YE + 30, C.ink);
+  const urlR = roller(w.content, ['', 'wingman.studio', ''], GL + GW, YE + 30, C.ink, { align: 'right' });
+
+  const dy = (lt, t) => {
+    const intro = lt.i < 7 ? 0 : 1 - spring(t - (14.04 + 0.024 * (lt.i - 8)), 17, 0.88);
+    const out = eIn(inv(14.5 + 0.018 * lt.k, 14.72 + 0.018 * lt.k, t));
+    return (intro + out) * FS2 * 0.95;
+  };
+  const lineAt = t => {
+    const c = cam4(t), s0 = lineScreen(c), sp = spring(t - 14.0, 17, 0.9);
+    let l = lerp(s0.l, GL, sp), r = lerp(s0.r, GL + GW, sp), y = lerp(s0.y, YE, sp);
+    const e2 = eInOut(inv(14.6, 15.0, t));
+    l = lerp(l, 880, e2); r = lerp(r, 1040, e2); y = lerp(y, HOOK.y0, e2);
+    return { l, r, y };
+  };
+  w.update = t => {
+    const c = cam4(t), sp = spring(t - 14.0, 17, 0.9);
+    const kk = lerp((c * FS1) / FS2, 1, sp);
+    const X = lerp(CAM4.ox + (X4 - CAM4.ox) * c, TX, sp), Y = lerp(CAM4.oy + (YC - CAM4.oy) * c, YE, sp);
+    group.style.transform = `translate3d(${px(X - TX)},${px(Y - YE)},0) scale(${kk.toFixed(5)})`;
+    letters.forEach(lt => {
+      const d = dy(lt, t), dp = dy(lt, t - DT);
+      lt.e.style.transform = `translate3d(0,${px(d)},0)`;
+      setBlur(lt.e, lt.fx, 0, (d - dp) / DT);
+    });
+    /* the wing extends from its right edge, then folds back into it */
+    WQe.forEach((q, i) => {
+      const g = clamp(spring(t - (14.08 + 0.05 * i), 16, 0.9) - eIn(inv(14.5 + 0.03 * i, 14.7 + 0.03 * i, t)));
+      wing[i].setAttribute('points', g < 0.001 ? '' : quadPts(q.map(([x, y]) => [RXe - (RXe - x) * g, y])));
+    });
+    const a = lineAt(t), b = lineAt(t - DT);
+    line.style.width = px(a.r - a.l);
+    line.style.transform = `translate3d(${px(a.l)},${px(a.y)},0)`;
+    setBlur(line, lfx, ((a.r - a.l) - (b.r - b.l)) / DT / 2, (a.y - b.y) / DT);
+    const k = spring(t - 14.12, 18, 0.9) + spring(t - 14.5, 18, 0.9);
+    svcR.set(k); urlR.set(spring(t - 14.16, 18, 0.9) + spring(t - 14.5, 18, 0.9));
+    w.hud.update(t);
+  };
+  return w;
+}
+
+/* =====================================================================
+   SEEK
+   ===================================================================== */
+let WORLDS = null;
+window.seek = function (tt) {
+  if (!WORLDS) return;
+  const t = ((tt % DUR) + DUR) % DUR;
+  const on = [t < 2.0, t >= 1.56 && t < 8.0, t >= 7.78 && t < 10.0, t >= 9.62 && t < 12.0, t >= 11.5 && t < 14.0, t >= 13.82];
+  const clip = [
+    'none',
+    t < 2.0 ? clipW1(t) : 'none',
+    t < 8.0 ? clipW2(t) : 'none',
+    t < 10.0 ? clipW3(t) : 'none',
+    t < 12.0 ? clipW4(t) : 'none',
+    t < 14.0 ? clipW5(t) : 'none',
+  ];
+  WORLDS.forEach((w, i) => { show(w, on[i], clip[i]); if (on[i]) w.update(t); });
+};
+
+(async () => {
+  await Promise.all(['300 100px Switzer', '400 100px Switzer', '500 16px Switzer'].map(f => document.fonts.load(f)));
+  await document.fonts.ready;
+  if (!document.fonts.check('400 100px Switzer')) { document.title = 'FONT FAILED'; throw new Error('Switzer did not load'); }
+  WORLDS = [buildW0(), buildW1(), buildW2(), buildW3(), buildW4(), buildW5()];
+  window.seek(0);
+  window.__ready = true;
+})();
+
+/* =====================================================================
+   SOUNDTRACK — Web Audio, rendered offline. 120 BPM, A minor.
+   Kick on every beat · hit on every scene change · riser into bar 7.
+   ===================================================================== */
+window.renderAudio = async function () {
+  const SR = 48000, LEN = 17;
+  const ctx = new OfflineAudioContext(2, SR * LEN, SR);
+  const lcg = seed => () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff) * 2 - 1;
+  const noiseBuf = ctx.createBuffer(1, SR * 2, SR);
+  { const d = noiseBuf.getChannelData(0), r = lcg(1234567); for (let i = 0; i < d.length; i++) d[i] = r(); }
+  const soft = new Float32Array(2048);
+  for (let i = 0; i < soft.length; i++) { const x = (i / (soft.length - 1)) * 2 - 1; soft[i] = Math.tanh(1.8 * x) / Math.tanh(1.8); }
+
+  const master = ctx.createGain(); master.gain.value = 0.6;
+  const glue = ctx.createDynamicsCompressor();
+  glue.threshold.value = -20; glue.knee.value = 8; glue.ratio.value = 2; glue.attack.value = 0.012; glue.release.value = 0.22;
+  const lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -1.2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.06;
+  master.connect(glue); glue.connect(lim); lim.connect(ctx.destination);
+
+  const ir = ctx.createBuffer(2, Math.floor(SR * 2.4), SR);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c), r = lcg(99 + c * 7); for (let i = 0; i < d.length; i++) d[i] = r() * Math.pow(1 - i / d.length, 3.4) * Math.min(1, i / (SR * 0.008)); }
+  const verb = ctx.createConvolver(); verb.buffer = ir;
+  const verbOut = ctx.createGain(); verbOut.gain.value = 0.42; verb.connect(verbOut); verbOut.connect(master);
+  const send = (node, amt) => { const g = ctx.createGain(); g.gain.value = amt; node.connect(g); g.connect(verb); };
+
+  /* sidechain: bass and pad duck under every kick */
+  const duck = ctx.createGain(); duck.connect(master);
+  duck.gain.setValueAtTime(1, 0);
+  for (let b = 0; b < 30; b++) { const t = b * 0.5; duck.gain.setValueAtTime(1, t); duck.gain.linearRampToValueAtTime(0.16, t + 0.005); duck.gain.linearRampToValueAtTime(1, t + 0.27); }
+
+  const env = (g, t, a, peak, d) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
+  const noise = (t, dur) => { const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(t, (t * 0.731) % 1.5); s.stop(t + dur); return s; };
+  const filt = (type, f, q = 0.7) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+  const pan = v => { const p = ctx.createStereoPanner(); p.pan.value = v; return p; };
+
+  function kick(t, v = 1) {
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(172, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.095); o.frequency.exponentialRampToValueAtTime(41, t + 0.4);
+    const sh = ctx.createWaveShaper(); sh.curve = soft;
+    const g = ctx.createGain(); env(g, t, 0.0015, v, 0.44);
+    o.connect(sh); sh.connect(g); g.connect(master); o.start(t); o.stop(t + 0.5);
+    const n = noise(t, 0.03), hp = filt('highpass', 2600), ng = ctx.createGain(); env(ng, t, 0.0008, 0.2 * v, 0.016);
+    n.connect(hp); hp.connect(ng); ng.connect(master);
+  }
+  function hat(t, v = 0.16, open = false, p = 0.18) {
+    const n = noise(t, open ? 0.32 : 0.08), bp = filt('bandpass', 10000, 0.7), hp = filt('highpass', 7200), g = ctx.createGain(), pn = pan(p);
+    env(g, t, 0.001, v, open ? 0.22 : 0.042);
+    n.connect(bp); bp.connect(hp); hp.connect(g); g.connect(pn); pn.connect(master);
+  }
+  function clap(t, v = 0.42) {
+    const n = noise(t, 0.26), bp = filt('bandpass', 1500, 0.9), g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    [0, 0.011, 0.022].forEach(o => { g.gain.setValueAtTime(v, t + o); g.gain.exponentialRampToValueAtTime(v * 0.14, t + o + 0.009); });
+    g.gain.setValueAtTime(v * 0.75, t + 0.031); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    n.connect(bp); bp.connect(g); g.connect(master); send(g, 0.32);
+  }
+  function snare(t, v = 0.3) {
+    const n = noise(t, 0.14), bp = filt('bandpass', 2100, 0.7), g = ctx.createGain(); env(g, t, 0.001, v, 0.1);
+    n.connect(bp); bp.connect(g); g.connect(master); send(g, 0.18);
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(230, t); o.frequency.exponentialRampToValueAtTime(165, t + 0.06);
+    const og = ctx.createGain(); env(og, t, 0.001, v * 0.5, 0.06); o.connect(og); og.connect(master); o.start(t); o.stop(t + 0.1);
+  }
+  function bass(t0, t1, f) {
+    const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = f;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f;
+    const lp = filt('lowpass', 250, 0.9), g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.3, t0 + 0.02);
+    g.gain.setValueAtTime(0.3, t1 - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t1);
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(duck);
+    o1.start(t0); o2.start(t0); o1.stop(t1 + 0.01); o2.stop(t1 + 0.01);
+  }
+  function pad(t0, t1, notes, v = 0.038, top = 1500) {
+    notes.forEach(f => [-7, 7].forEach(cents => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = cents;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5;
+      lp.frequency.setValueAtTime(650, t0); lp.frequency.linearRampToValueAtTime(top, t1);
+      const g = ctx.createGain(), pn = pan(cents < 0 ? -0.4 : 0.4);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.06);
+      g.gain.setValueAtTime(v, t1 - 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t1 + 0.3);
+      o.connect(lp); lp.connect(g); g.connect(pn); pn.connect(duck); send(g, 0.22);
+      o.start(t0); o.stop(t1 + 0.35);
+    }));
+  }
+  function pluck(t, f, v = 0.14, p = 0) {
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = f;
+    const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = f * 2;
+    const g = ctx.createGain(), g2 = ctx.createGain(), pn = pan(p);
+    env(g, t, 0.003, v, 0.32); env(g2, t, 0.002, v * 0.35, 0.12);
+    o.connect(g); o2.connect(g2); g.connect(pn); g2.connect(pn); pn.connect(master); send(pn, 0.38);
+    o.start(t); o2.start(t); o.stop(t + 0.42); o2.stop(t + 0.42);
+  }
+  function blip(t, f = 1800, v = 0.06, p = 0) {
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const g = ctx.createGain(), pn = pan(p); env(g, t, 0.001, v, 0.034);
+    o.connect(g); g.connect(pn); pn.connect(master); send(pn, 0.14); o.start(t); o.stop(t + 0.06);
+  }
+  function click(t, v = 0.24) {
+    blip(t, 1150, v * 0.55);
+    const n = noise(t, 0.03), hp = filt('highpass', 2200), g = ctx.createGain(); env(g, t, 0.0008, v, 0.012);
+    n.connect(hp); hp.connect(g); g.connect(master);
+  }
+  function whoosh(t, dur, f0, f1, v = 0.16) {
+    const n = noise(t, dur + 0.05), bp = filt('bandpass', f0, 1.6), g = ctx.createGain();
+    bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur * 0.72); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    n.connect(bp); bp.connect(g); g.connect(master); send(g, 0.28);
+  }
+  function hit(t, size = 1, chord = null) {
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(96, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.3);
+    const g = ctx.createGain(); env(g, t, 0.002, 0.62 * size, 0.85 * size); o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.3 * size);
+    const n = noise(t, 0.32), hp = filt('highpass', 1700), ng = ctx.createGain(); env(ng, t, 0.001, 0.26 * size, 0.18);
+    n.connect(hp); hp.connect(ng); ng.connect(master); send(ng, 0.5);
+    if (chord) chord.forEach((f, j) => {
+      const s = ctx.createOscillator(); s.type = 'sawtooth'; s.frequency.value = f; s.detune.value = (j - 1) * 5;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(3800, t); lp.frequency.exponentialRampToValueAtTime(480, t + 0.45);
+      const sg = ctx.createGain(); env(sg, t, 0.003, 0.06 * size, 0.62);
+      s.connect(lp); lp.connect(sg); sg.connect(master); send(sg, 0.5); s.start(t); s.stop(t + 0.8);
+    });
+  }
+  function subDrop(t) {
+    const o = ctx.createOscillator(); o.frequency.setValueAtTime(62, t); o.frequency.exponentialRampToValueAtTime(29, t + 1.4);
+    const g = ctx.createGain(); env(g, t, 0.004, 0.5, 1.5); o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.6);
+  }
+  function riser(t0, t1) {
+    const n = noise(t0, t1 - t0 + 0.05), bp = filt('bandpass', 300, 1.2), g = ctx.createGain();
+    bp.frequency.setValueAtTime(300, t0); bp.frequency.exponentialRampToValueAtTime(9000, t1);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.26, t1 - 0.02); g.gain.linearRampToValueAtTime(0.0001, t1);
+    n.connect(bp); bp.connect(g); g.connect(master); send(g, 0.3);
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t0); o.frequency.exponentialRampToValueAtTime(880, t1);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t0); lp.frequency.exponentialRampToValueAtTime(6000, t1);
+    const og = ctx.createGain(); og.gain.setValueAtTime(0.0001, t0); og.gain.exponentialRampToValueAtTime(0.045, t1 - 0.02); og.gain.linearRampToValueAtTime(0.0001, t1);
+    o.connect(lp); lp.connect(og); og.connect(master); send(og, 0.3); o.start(t0); o.stop(t1 + 0.01);
+  }
+
+  /* harmony: Am – Am – F – C – G – Am – F – Am */
+  const Am = [220, 261.63, 329.63], F = [174.61, 220, 261.63], Cm = [196, 261.63, 329.63], Gm = [196, 246.94, 293.66];
+  const BARS = [[55, Am], [55, Am], [43.65, F], [65.41, Cm], [49, Gm], [55, Am], [87.31, F], [55, Am]];
+
+  for (let b = 0; b < 30; b++) kick(b * 0.5, b < 4 ? 1 : b % 4 === 0 ? 1 : 0.86);
+  hit(0, 0.5);
+  [2, 4, 6, 8, 10].forEach(t => hit(t, 1, BARS[t / 2][1]));
+  hit(12, 1.45, BARS[6][1]); subDrop(12);
+  hit(14, 1.2, BARS[7][1]);
+  const PADV = [0, 0.03, 0.033, 0.032, 0.035, 0.026, 0.056, 0.04], PADTOP = [0, 1300, 1400, 1500, 1600, 1100, 3200, 2000];
+  for (let k = 1; k < 8; k++) {
+    const t0 = k * 2, t1 = k === 5 ? 11.88 : Math.min(15, (k + 1) * 2);
+    bass(t0, t1, BARS[k][0]); pad(t0, t1, BARS[k][1], PADV[k], PADTOP[k]);
+  }
+  for (let t = 2.25; t < 11.9; t += 0.5) hat(t, 0.15);
+  for (let k = 0; k < 32; k++) { const t = 8 + k * 0.125; if (k % 4 !== 2 && t < 11.88) hat(t, k % 2 ? 0.05 : 0.08, false, -0.16); }
+  for (let t = 12.25; t < 14; t += 0.5) hat(t, 0.13, true);
+  [4, 6, 8, 12].forEach(T => { clap(T + 0.5); clap(T + 1.5); });
+
+  /* bar 1 — the line: a tone that swells with it */
+  { const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(110, 0); o.frequency.setValueAtTime(110, 1.5); o.frequency.exponentialRampToValueAtTime(220, 1.98);
+    const lp = filt('lowpass', 900, 0.6); const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, 0); g.gain.exponentialRampToValueAtTime(0.11, 0.3); g.gain.setValueAtTime(0.11, 1.5); g.gain.exponentialRampToValueAtTime(0.2, 1.97); g.gain.linearRampToValueAtTime(0.0001, 2.0);
+    o.connect(lp); lp.connect(g); g.connect(master); send(g, 0.3); o.start(0); o.stop(2.01); }
+  whoosh(0.0, 0.42, 700, 5200, 0.14); pluck(0.5, 220, 0.13); pluck(1.0, 329.63, 0.13, 0.1); whoosh(1.5, 0.5, 280, 6400, 0.2);
+  /* bar 2 — one note per discipline */
+  [[2.0, 440], [2.5, 523.25], [3.0, 659.25], [3.5, 783.99]].forEach(([t, f], i) => pluck(t, f, 0.15, (i - 1.5) * 0.2));
+  whoosh(3.7, 0.3, 1200, 3200, 0.08);
+  /* bar 3 — the mark */
+  whoosh(4.5, 0.36, 800, 3200, 0.11); pluck(5.0, 880, 0.09); pluck(5.0, 1318.51, 0.06, 0.3); whoosh(5.5, 0.38, 3200, 700, 0.11);
+  /* bar 4 — the page in 3D */
+  whoosh(6.5, 0.42, 380, 2400, 0.12); [0, 1, 2, 3].forEach(l => blip(7.0 + 0.045 * l, 880 * Math.pow(1.26, l), 0.055, (l - 1.5) * 0.25)); whoosh(7.5, 0.46, 2400, 300, 0.13);
+  /* bar 5 — the system */
+  [0, 1, 2, 3].forEach(i => blip(8.0 + 0.05 * i, 1320 + i * 220, 0.06, (i - 1.5) * 0.2)); blip(8.5, 990, 0.07); blip(9.0, 1480, 0.06);
+  let lastN = 0; for (let ms = 9080; ms <= 9430; ms++) { const n = Math.floor(20 * Math.min(1, (ms / 1000 - 9.08) / 0.34)); if (n > lastN) { blip(ms / 1000, 2500 + (n % 3) * 140, 0.022, 0.2); lastN = n; } }
+  click(9.25, 0.17); click(9.5, 0.3); whoosh(9.62, 0.38, 500, 4200, 0.15);
+  /* bar 6 — growth, and the build */
+  [440, 523.25, 659.25, 880, 1046.5, 1318.51, 1760, 2093, 2637, 3520].forEach((f, i) => pluck(10.0 + 0.04 * i, f * 0.5, 0.07, (i - 4.5) * 0.08));
+  whoosh(10.5, 0.36, 900, 4200, 0.09);
+  let lastV = 0; for (let ms = 11000; ms <= 11420; ms++) { const x = (ms / 1000 - 11.0) / 0.42; const v = Math.round(54 * (x >= 1 ? 1 : (1 - Math.pow(2, -10 * x)) / KN)); if (v - lastV >= 3) { blip(ms / 1000, 1900 + v * 18, 0.03, -0.2); lastV = v; } }
+  riser(10.0, 11.88);
+  for (let k = 0; k < 8; k++) snare(10.0 + k * 0.125 * 1, 0.14 + k * 0.012);
+  for (let k = 0; k < 8; k++) snare(11.0 + k * 0.0625, 0.24 + k * 0.014);
+  for (let k = 0; k < 12; k++) snare(11.5 + k * 0.03125, 0.34 + k * 0.02);
+  /* bar 7 — four treatments: a stab per beat, the fullest bar of the piece */
+  const stab = (t, notes, v) => notes.forEach((f, j) => [-9, 9].forEach(c => {
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f * 2; o.detune.value = c + (j - 1) * 3;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(5200, t); lp.frequency.exponentialRampToValueAtTime(900, t + 0.3);
+    const g = ctx.createGain(), pn = pan(c < 0 ? -0.3 : 0.3); env(g, t, 0.004, v, 0.34);
+    o.connect(lp); lp.connect(g); g.connect(pn); pn.connect(master); send(g, 0.45); o.start(t); o.stop(t + 0.42);
+  }));
+  [12.0, 12.5, 13.0, 13.5].forEach((t, i) => stab(t, i < 2 ? F : Am, i === 0 ? 0.08 : 0.066));
+  const ARP = [349.23, 440, 523.25, 698.46, 523.25, 440, 349.23, 440, 440, 523.25, 659.25, 880, 659.25, 523.25, 440, 523.25];
+  ARP.forEach((f, k) => pluck(12 + k * 0.125, f, k % 4 === 0 ? 0.1 : 0.07, k % 2 ? 0.25 : -0.25));
+  for (let k = 0; k < 16; k++) { const t = 12 + k * 0.125; if (k % 4 !== 0 && k % 4 !== 2) hat(t, 0.07, false, -0.2); }
+  [12.5, 13.0, 13.5].forEach((t, i) => whoosh(t, 0.22, 1200 + i * 600, 4200, 0.07));
+  /* end — title, then the line closes the loop */
+  whoosh(14.55, 0.45, 300, 2600, 0.08);
+
+  const buf = await ctx.startRendering();
+  const OUT = 15 * SR, chans = [buf.getChannelData(0), buf.getChannelData(1)];
+  /* fold the tail past 15 s back onto the start so the loop is seamless */
+  const out = chans.map(d => { const o = new Float32Array(OUT); o.set(d.subarray(0, OUT)); for (let i = 0; i < SR * 2; i++) o[i] += d[OUT + i]; return o; });
+  let peak = 0; out.forEach(d => { for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i])); });
+  const gain = 0.891 / (peak || 1);
+  /* 24-bit PCM WAV */
+  const bytes = 44 + OUT * 2 * 3, ab = new ArrayBuffer(bytes), dv = new DataView(ab);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); dv.setUint32(4, bytes - 8, true); ws(8, 'WAVE'); ws(12, 'fmt '); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true); dv.setUint16(22, 2, true); dv.setUint32(24, SR, true); dv.setUint32(28, SR * 6, true);
+  dv.setUint16(32, 6, true); dv.setUint16(34, 24, true); ws(36, 'data'); dv.setUint32(40, OUT * 6, true);
+  let o = 44;
+  for (let i = 0; i < OUT; i++) for (let c = 0; c < 2; c++) {
+    let s = Math.round(clamp(out[c][i] * gain, -1, 1) * 8388607);
+    dv.setUint8(o, s & 255); dv.setUint8(o + 1, (s >> 8) & 255); dv.setUint8(o + 2, (s >> 16) & 255); o += 3;
+  }
+  const u8 = new Uint8Array(ab); let bin = '';
+  for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return { wav: btoa(bin), peak, gain };
+};
+</script>
+</body>
+</html>

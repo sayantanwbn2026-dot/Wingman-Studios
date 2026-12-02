@@ -1,0 +1,246 @@
+import React, { useRef, useState } from "react";
+import { ProjectItem, SELECTED_WORKS } from "../data/studioData";
+import {
+  scrollToSection,
+  useInViewReveal,
+  useReducedMotion,
+} from "../hooks/useStudioUtils";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { ParallaxMedia } from "../motion/primitives";
+import { RollingText } from "./RollingText";
+
+interface ProjectPlateProps {
+  project: ProjectItem;
+  index: number;
+}
+
+const ProjectPresentation: React.FC<ProjectPlateProps> = ({
+  project,
+  index,
+}) => {
+  const { ref, visible } = useInViewReveal<HTMLElement>(0.12);
+  const reducedMotion = useReducedMotion();
+  const articleRef = useRef<HTMLElement | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  // The sharp plate rises a little faster than the page, the blurred backdrop
+  // behind it lags — that difference is what reads as depth.
+  const { scrollYProgress } = useScroll({
+    target: articleRef,
+    offset: ["start end", "end start"],
+  });
+  const smooth = useSpring(scrollYProgress, {
+    stiffness: 260,
+    damping: 42,
+    mass: 0.35,
+    restDelta: 0.001,
+  });
+  const plateY = useTransform(smooth, [0, 1], [56, -56]);
+
+  const setRefs = (node: HTMLElement | null) => {
+    ref.current = node;
+    articleRef.current = node;
+  };
+  const [hovered, setHovered] = useState(false);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (reducedMotion || e.pointerType === "touch") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setOffset({ x: nx * 10, y: ny * 10 });
+  };
+
+  // The backdrop is blurred by 56px, so full resolution is wasted decode time
+  // and makes the blur far more expensive to rasterise.
+  const backdropSrc = project.image.includes("framerusercontent.com")
+    ? `${project.image}&scale-down-to=512`
+    : project.image;
+
+  const handlePointerLeave = () => {
+    setHovered(false);
+    setOffset({ x: 0, y: 0 });
+  };
+
+  return (
+    <article
+      ref={setRefs}
+      className="relative w-full h-[88svh] min-h-[580px] min-[810px]:h-[100svh] min-[810px]:min-h-[680px] overflow-hidden bg-[#1C1B19] text-[#F5F3EF]"
+    >
+      <a
+        href={project.slug}
+        data-cursor-label="View →"
+        onPointerEnter={() => setHovered(true)}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        onClick={(e) => {
+          e.preventDefault();
+          // Smoothly focus plate in place on this landing-page-only build
+          e.currentTarget.scrollIntoView({
+            behavior: reducedMotion ? "auto" : "smooth",
+            block: "center",
+          });
+        }}
+        aria-label={`${project.title} (${project.year}) — ${project.category}`}
+        className="group relative flex h-full w-full items-center justify-center outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#F5F3EF]"
+      >
+        {/* Diffuse Blurred Photographic Atmosphere (enlarged so soft edges stay outside frame) */}
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
+          <ParallaxMedia distance={90} className="absolute inset-0">
+            <img
+              src={backdropSrc}
+              alt=""
+              loading={index === 0 ? "eager" : "lazy"}
+              decoding="async"
+              draggable={false}
+              className="h-full w-full select-none object-cover"
+              style={{
+                transform: "scale(1.3)",
+                filter: "blur(56px) brightness(0.68) saturate(1.08)",
+              }}
+            />
+          </ParallaxMedia>
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(to bottom, rgba(13,13,12,0.12) 0%, rgba(13,13,12,0.06) 55%, rgba(13,13,12,0.38) 100%)",
+            }}
+          />
+        </div>
+
+        {/* Central Sharp Portrait Editorial Plate (zero border radius, no shadow, warm placeholder surface) */}
+        <motion.div
+          className="parallax-layer relative z-10 flex items-center justify-center"
+          style={reducedMotion ? undefined : { y: plateY }}
+        >
+        <div
+          data-project-index={index}
+          className="relative z-10 w-[58vw] max-w-[250px] min-[810px]:w-[34vw] min-[810px]:max-w-[340px] min-[1200px]:w-[28vw] min-[1200px]:max-w-[410px] aspect-[3/4] overflow-hidden bg-[#ECE9E3] -translate-y-5 min-[810px]:translate-y-0"
+          style={{
+            opacity: 1,
+            transform: visible
+              ? `translate3d(${offset.x}px, ${offset.y}px, 0)`
+              : "translate3d(0, 14px, 0)",
+            transition: reducedMotion
+              ? "none"
+              : hovered
+              ? "transform 260ms cubic-bezier(0.22, 1, 0.36, 1)"
+              : "transform 850ms cubic-bezier(0.22, 1, 0.36, 1)",
+          }}
+        >
+          <img
+            src={project.image}
+            alt={project.alt}
+            loading={index === 0 ? "eager" : "lazy"}
+            fetchPriority={index === 0 ? "high" : "low"}
+            decoding="async"
+            draggable={false}
+            onLoad={() => setLoaded(true)}
+            className="h-full w-full select-none object-cover"
+            style={{
+              opacity: loaded ? 1 : 0.99,
+              transform:
+                hovered && !reducedMotion ? "scale(1.035)" : "scale(1)",
+              transition: reducedMotion
+                ? "none"
+                : "transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 400ms linear",
+            }}
+          />
+        </div>
+        </motion.div>
+
+        {/* Flanking Title (Left) & Year (Right) */}
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-end min-[810px]:items-center justify-between editorial-gutter pb-[64px] min-[810px]:pb-0">
+          <h3 className="font-normal text-[20px] min-[810px]:text-[24px] min-[1200px]:text-[28px] leading-[1.15] tracking-[-0.02em] text-[#F5F3EF]">
+            {project.title}
+          </h3>
+          <p className="type-micro tabular-nums text-[#F5F3EF]">
+            {project.year}
+          </p>
+        </div>
+
+        {/* Lower Category & Editorial Context */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-3.5 min-[810px]:bottom-5 z-20 editorial-gutter flex flex-wrap items-baseline gap-x-2 gap-y-1">
+          <span className="type-micro text-[#F5F3EF]">{project.category}</span>
+          <span aria-hidden="true" className="type-micro text-[#A9A59D]">
+            /
+          </span>
+          <p className="type-micro text-[#F5F3EF]/85 max-w-[68ch] line-clamp-2 min-[810px]:line-clamp-none">
+            {project.description}
+          </p>
+        </div>
+      </a>
+    </article>
+  );
+};
+
+export const SelectedWorks: React.FC = () => {
+  const reducedMotion = useReducedMotion();
+
+  return (
+    <section
+      id="selected-works"
+      aria-label="Selected works"
+      className="w-full bg-[#F5F3EF]"
+    >
+      {/* Four Vertically Stacked Full-Width Project Presentations */}
+      <div className="flex flex-col w-full">
+        {SELECTED_WORKS.map((project, idx) => (
+          <ProjectPresentation key={project.id} project={project} index={idx} />
+        ))}
+      </div>
+
+      {/* Works Archive Link Row */}
+      <div className="w-full bg-[#F5F3EF] border-b border-[#DEDAD3]">
+        <a
+          href="/works"
+          onClick={(e) => {
+            e.preventDefault();
+            scrollToSection("moving-strip", reducedMotion);
+          }}
+          className="group editorial-gutter flex w-full items-center justify-between py-7 min-[810px]:py-9 text-[#2A2926]"
+        >
+          <div className="flex items-baseline gap-2.5">
+            <span className="font-normal text-[20px] min-[810px]:text-[24px] min-[1200px]:text-[28px] leading-[1.15] tracking-[-0.02em] text-[#2A2926]">
+              <RollingText>See all works</RollingText>
+            </span>
+            <span className="type-small tabular-nums text-[#8A867E]">(8)</span>
+          </div>
+
+          <span
+            aria-hidden="true"
+            className="inline-flex h-6 w-6 items-center justify-center text-[#2A2926] transition-transform duration-300 ease-out group-hover:translate-x-1"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <rect
+                x="1.5"
+                y="1.5"
+                width="17"
+                height="17"
+                rx="1"
+                stroke="currentColor"
+                strokeWidth="1.1"
+                strokeOpacity="0.45"
+              />
+              <path
+                d="M6.25 10H13.75M13.75 10L10.75 7M13.75 10L10.75 13"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+        </a>
+      </div>
+    </section>
+  );
+};

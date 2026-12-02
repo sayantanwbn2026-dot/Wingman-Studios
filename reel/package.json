@@ -1,0 +1,14 @@
+{
+  "name": "wingman-reel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "beats": "node render.mjs beats",
+    "audio": "node render.mjs audio",
+    "render": "node render.mjs full"
+  },
+  "dependencies": {
+    "@ffmpeg-installer/ffmpeg": "^1.1.0",
+    "playwright-core": "^1.55.0"
+  }
+}

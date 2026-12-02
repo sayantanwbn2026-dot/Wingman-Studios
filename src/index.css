@@ -1,0 +1,464 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f5f3ef;
+  --bg-surface: #ece9e3;
+  --border-subtle: #dedad3;
+  --text-primary: #2a2926;
+  --text-secondary: #6e6b64;
+  --text-muted: #8a867e;
+  --text-quiet: #a9a59d;
+  --bg-dark: #1c1b19;
+  --ink-darkest: #0d0d0c;
+  --status-sage: #8e9a8b;
+  --text-on-dark: #f5f3ef;
+}
+
+@layer base {
+  html {
+    font-family: "Switzer", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "kern" 1, "liga" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+    overflow-x: clip;
+  }
+
+  /* Accessible focus ring */
+  :focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: 4px;
+  }
+}
+
+/* =========================================================
+   TYPOGRAPHY SYSTEM (Switzer — Desktop 1200+, Tablet 810-1199, Phone <810)
+   ========================================================= */
+
+/* Giga brand treatment: ~228px desktop, ~138px tablet, ~86px phone */
+.type-giga {
+  font-family: "Switzer", sans-serif;
+  font-weight: 400;
+  font-size: clamp(48px, 14.6vw, 86px);
+  line-height: 0.85;
+  letter-spacing: -0.045em;
+}
+
+@media (min-width: 810px) and (max-width: 1199.98px) {
+  .type-giga {
+    font-size: clamp(108px, 14.8vw, 138px);
+  }
+}
+
+@media (min-width: 1200px) {
+  .type-giga {
+    font-size: clamp(176px, 14.8vw, 228px);
+  }
+}
+
+/* Display typography: 120px desktop, 88px tablet, 56px phone */
+.type-display {
+  font-family: "Switzer", sans-serif;
+  font-weight: 400;
+  font-size: clamp(44px, 13.5vw, 56px);
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+}
+
+@media (min-width: 810px) and (max-width: 1199.98px) {
+  .type-display {
+    font-size: 88px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .type-display {
+    font-size: 120px;
+  }
+}
+
+/* Large light editorial headings: 64px desktop, 52px tablet, 40px phone */
+.type-editorial-lg {
+  font-family: "Switzer", sans-serif;
+  font-weight: 300;
+  font-size: 40px;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+
+@media (min-width: 810px) and (max-width: 1199.98px) {
+  .type-editorial-lg {
+    font-size: 52px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .type-editorial-lg {
+    font-size: 64px;
+  }
+}
+
+/* Lead copy: 32px desktop, 28px tablet, 22px phone */
+.type-lead {
+  font-family: "Switzer", sans-serif;
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 810px) and (max-width: 1199.98px) {
+  .type-lead {
+    font-size: 28px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .type-lead {
+    font-size: 32px;
+  }
+}
+
+/* Body text: 15px, line-height 1.45 */
+.type-body {
+  font-family: "Switzer", sans-serif;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+}
+
+/* Small supporting text: 13px, line-height 1.4 */
+.type-small {
+  font-family: "Switzer", sans-serif;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0em;
+}
+
+/* Micro labels: 11px, medium 500, expanded tracking, uppercase */
+.type-micro {
+  font-family: "Switzer", sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   LAYOUT & SPACING SYSTEM
+   ========================================================= */
+
+/* Standard editorial side gutters: 14px phone (<810), 20px tablet & desktop (810+) */
+.editorial-gutter {
+  padding-left: 14px;
+  padding-right: 14px;
+}
+
+@media (min-width: 810px) {
+  .editorial-gutter {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+/* Major vertical section spacing: 96px phone (<810), 160px tablet & desktop (810+) */
+.section-py {
+  padding-top: 96px;
+  padding-bottom: 96px;
+}
+
+.section-pb {
+  padding-bottom: 96px;
+}
+
+.section-pt {
+  padding-top: 96px;
+}
+
+@media (min-width: 810px) {
+  .section-py {
+    padding-top: 160px;
+    padding-bottom: 160px;
+  }
+
+  .section-pb {
+    padding-bottom: 160px;
+  }
+
+  .section-pt {
+    padding-top: 160px;
+  }
+}
+
+/* =========================================================
+   ROLLING EDITORIAL LINK INTERACTION
+   ========================================================= */
+
+.elin-roll {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  white-space: nowrap;
+  text-decoration: none;
+  padding: 0.14em 0;
+  margin: -0.14em 0;
+  vertical-align: top;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.elin-roll > span {
+  grid-area: 1 / 1;
+  display: block;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms linear;
+  will-change: transform;
+}
+
+.elin-roll > .elin-roll-b {
+  transform: translate3d(0, calc(100% + 0.28em), 0);
+}
+
+@media (hover: hover) {
+  .elin-roll:hover > .elin-roll-a,
+  a:hover .elin-roll > .elin-roll-a,
+  button:hover .elin-roll > .elin-roll-a {
+    transform: translate3d(0, calc(-100% - 0.28em), 0);
+  }
+
+  .elin-roll:hover > .elin-roll-b,
+  a:hover .elin-roll > .elin-roll-b,
+  button:hover .elin-roll > .elin-roll-b {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.elin-roll:focus-visible > .elin-roll-a,
+a:focus-visible .elin-roll > .elin-roll-a,
+button:focus-visible .elin-roll > .elin-roll-a {
+  transform: translate3d(0, calc(-100% - 0.28em), 0);
+}
+
+.elin-roll:focus-visible > .elin-roll-b,
+a:focus-visible .elin-roll > .elin-roll-b,
+button:focus-visible .elin-roll > .elin-roll-b {
+  transform: translate3d(0, 0, 0);
+}
+
+/* Tabular figures for clocks and counters */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle character reveal */
+.char-reveal {
+  display: inline-block;
+  transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1), opacity 650ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+
+  .elin-roll > span {
+    transition: color 160ms linear !important;
+  }
+
+  .elin-roll > .elin-roll-a,
+  .elin-roll > .elin-roll-b {
+    transform: none !important;
+  }
+
+  .elin-roll > .elin-roll-b {
+    visibility: hidden;
+  }
+
+  .char-reveal {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* =========================================================
+   SMOOTH SCROLL (Lenis) — required base styles
+   ========================================================= */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+/* Native smooth-scroll fights Lenis's own interpolation. */
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Scroll-linked transforms are composited; promote the layers that carry them
+   so the main thread never repaints them mid-scroll. */
+.parallax-layer {
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .parallax-layer {
+    will-change: auto;
+    transform: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* =========================================================
+   PROJECT FILES — frosted folder re-toned to the studio palette.
+   The component injects its own teal stylesheet; .wm-files raises
+   specificity so these warm neutrals win without forking it.
+   ========================================================= */
+
+.wm-files .ffl-root {
+  font-family: "Switzer", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  color: #f5f3ef;
+}
+
+.wm-files .ffl-glow {
+  background: radial-gradient(52% 46% at 50% 47%, rgba(142, 154, 139, 0.16), transparent 72%);
+}
+
+.wm-files .ffl-back {
+  border-radius: 0;
+  background: linear-gradient(180deg, #3a3d36, #262622 34%, #1a1a17 70%, #33362f);
+  box-shadow: inset 0 0 0 1px rgba(142, 154, 139, 0.4), 0 40px 80px -30px rgba(0, 0, 0, 0.85);
+}
+
+.wm-files .ffl-tab {
+  border-radius: 0;
+  background: linear-gradient(180deg, #6f786c, #4b5148);
+  box-shadow: inset -1px 0 0 rgba(245, 243, 239, 0.4);
+}
+
+.wm-files .ffl-paper {
+  border-radius: 0;
+  background: linear-gradient(180deg, #ece9e3, #dedad3);
+  box-shadow: 0 0 0 1px rgba(28, 27, 25, 0.1), 0 6px 16px -8px rgba(0, 0, 0, 0.5);
+}
+
+.wm-files .ffl-ruled::after {
+  background: repeating-linear-gradient(180deg, transparent 0 3.2%, rgba(42, 41, 38, 0.1) 3.2% 3.5%);
+}
+
+.wm-files .ffl-in {
+  border-radius: 0;
+  box-shadow: 0 0 0 1px rgba(28, 27, 25, 0.14), 0 10px 24px -10px rgba(0, 0, 0, 0.62);
+}
+
+.wm-files .ffl-photo {
+  background: #2a2926;
+}
+
+.wm-files .ffl-cap {
+  color: #2a2926;
+}
+
+.wm-files .ffl-code,
+.wm-files .ffl-det {
+  color: #8a867e;
+}
+
+.wm-files .ffl-name {
+  font-weight: 500;
+}
+
+.wm-files .ffl-cover {
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, rgba(142, 154, 139, 0.28), transparent 9%, transparent 93%, rgba(142, 154, 139, 0.22)),
+    linear-gradient(180deg, rgba(110, 120, 106, 0.62), rgba(38, 38, 34, 0.92) 18%, rgba(22, 22, 20, 0.96) 56%, rgba(34, 36, 31, 0.92) 80%, rgba(110, 120, 106, 0.62));
+  box-shadow: inset 0 0 0 1px rgba(142, 154, 139, 0.55), inset 0 0 46px rgba(142, 154, 139, 0.16);
+}
+
+.wm-files .ffl-sheen {
+  background:
+    linear-gradient(100deg, transparent 22%, rgba(245, 243, 239, var(--ffl-fl)) 50%, transparent 78%),
+    radial-gradient(60% 46% at var(--ffl-lx) var(--ffl-ly), rgba(245, 243, 239, 0.2), rgba(245, 243, 239, 0.05) 46%, transparent 70%);
+}
+
+.wm-files .ffl-head,
+.wm-files .ffl-foot p {
+  color: rgba(245, 243, 239, 0.78);
+}
+
+.wm-files .ffl-title {
+  color: #f5f3ef;
+}
+
+.wm-files .ffl-spine {
+  border-radius: 0;
+  background: linear-gradient(90deg, rgba(245, 243, 239, 0.9), rgba(214, 216, 208, 0.6) 30%, rgba(236, 233, 227, 0.72) 34%, rgba(170, 178, 166, 0.48) 63%, rgba(230, 228, 222, 0.58) 67%, rgba(142, 154, 139, 0.36));
+  box-shadow: inset 1px 0 0 rgba(245, 243, 239, 0.8), -10px 0 26px -12px rgba(214, 216, 208, 0.35);
+}
+
+.wm-files .ffl-hint {
+  font-family: "Switzer", sans-serif;
+  color: rgba(245, 243, 239, 0.6);
+  letter-spacing: 0.22em;
+}
+
+.wm-files .ffl-hint:hover {
+  color: #f5f3ef;
+}
+
+/* =========================================================
+   ACCORDION (radix) — height animates from the measured content
+   ========================================================= */
+
+.accordion-content[data-state="open"] {
+  animation: accordion-down 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.accordion-content[data-state="closed"] {
+  animation: accordion-up 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes accordion-down {
+  from { height: 0; opacity: 0; }
+  to { height: var(--radix-accordion-content-height); opacity: 1; }
+}
+
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accordion-content[data-state="open"],
+  .accordion-content[data-state="closed"] {
+    animation: none;
+  }
+}

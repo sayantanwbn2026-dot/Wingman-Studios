@@ -1,0 +1,14 @@
+# dependencies
+node_modules/
+reel/node_modules/
+
+# builds and renders (regenerate with `npm run build` / `node reel/render.mjs full`)
+dist/
+reel/out/
+.vite/
+
+# local noise
+*.log
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
