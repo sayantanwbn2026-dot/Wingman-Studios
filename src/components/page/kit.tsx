@@ -33,7 +33,9 @@ export const MaskedTitle: React.FC<{
   className?: string;
   onMount?: boolean;
   delay?: number;
-}> = ({ text, muted, as = "h1", id, className = "", onMount = false, delay = 0 }) => {
+  /** Type size classes; defaults to TYPE.title. */
+  size?: string;
+}> = ({ text, muted, as = "h1", id, className = "", onMount = false, delay = 0, size = TYPE.title }) => {
   const reduced = useReducedMotion();
   const Tag = motion[as];
   const words = [
@@ -44,7 +46,7 @@ export const MaskedTitle: React.FC<{
   return (
     <Tag
       id={id}
-      className={`${TYPE.title} ${className}`}
+      className={`${size} ${className}`}
       initial={reduced ? false : "hidden"}
       {...trigger}
       variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.06, delayChildren: delay } } }}

@@ -486,3 +486,17 @@ html.lenis body {
 @media (prefers-reduced-motion: reduce) {
   .wm-signal { animation: none; display: none; }
 }
+
+/* Services chapters: the drawing is sized from the screen height on wide
+   screens so the whole chapter (drawing + caption) fits one viewport. */
+.svc-fit {
+  width: 100%;
+  max-width: 520px;
+}
+@media (min-width: 1024px) {
+  .svc-fit {
+    width: min(100%, calc((100svh - 160px) * 0.8));
+    max-width: none;
+    margin-left: 0;
+  }
+}

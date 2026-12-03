@@ -295,9 +295,10 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
   const ref = useRef<HTMLElement | null>(null);
   const figRef = useRef<HTMLDivElement | null>(null);
   const wide = useMediaQuery("(min-width: 1024px)");
-  // Wide screens: the graphic is pinned, so the whole chapter plays it.
-  // Phones: it scrolls with the page, so it plays as it crosses the screen.
-  const chapterP = useScrubProgress(ref, ["start 0.55", "end 0.9"]);
+  // Wide screens: each chapter is one screen, and the drawing plays as the
+  // chapter scrolls into place, finishing as it lines up with the viewport.
+  // Phones: it plays as the drawing itself crosses the screen.
+  const chapterP = useScrubProgress(ref, ["start 0.95", "start 0.05"]);
   const figureP = useScrubProgress(figRef, ["start 0.9", "end 0.4"]);
   const finished = useMotionValue(1);
   const progress = reduced ? finished : wide ? chapterP : figureP;
@@ -316,14 +317,14 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
       ref={ref}
       id={anchor(s)}
       aria-labelledby={`${anchor(s)}-title`}
-      className={`section-py editorial-gutter w-full ${dark ? "bg-[#1C1B19]" : "bg-[#F5F3EF]"} ${ink}`}
+      className={`editorial-gutter w-full py-20 min-[810px]:py-28 min-[1024px]:py-0 ${dark ? "bg-[#1C1B19]" : "bg-[#F5F3EF]"} ${ink}`}
     >
-      <div className="grid grid-cols-1 gap-10 min-[1024px]:grid-cols-12 min-[1024px]:gap-3">
+      {/* ≥1024: one screen per chapter — drawing left, sized from the
+          viewport height; everything else in a compact column right. */}
+      <div className="grid grid-cols-1 gap-10 min-[1024px]:min-h-[100svh] min-[1024px]:grid-cols-12 min-[1024px]:items-center min-[1024px]:gap-3 min-[1024px]:pb-10 min-[1024px]:pt-[80px]">
         <div className="min-[1024px]:col-span-5">
-          <div className="min-[1024px]:sticky min-[1024px]:top-[96px]">
-            <div ref={figRef} className="mx-auto w-full max-w-[520px] min-[1024px]:max-w-none">
-              <Graphic progress={progress} tone={dark ? "dark" : "light"} />
-            </div>
+          <div ref={figRef} className="svc-fit mx-auto">
+            <Graphic progress={progress} tone={dark ? "dark" : "light"} />
             <div className="flex items-baseline justify-between pt-3">
               <span className={`type-micro tabular-nums ${faint}`}>({s.number}) / 04</span>
               <span className={`type-micro ${soft}`}>{g.caption}</span>
@@ -331,23 +332,28 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
           </div>
         </div>
 
-        <div className="flex flex-col gap-12 min-[1024px]:col-span-6 min-[1024px]:col-start-7">
-          <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-8 min-[1024px]:col-span-6 min-[1024px]:col-start-7 min-[1024px]:gap-7 min-[1024px]:[@media(max-height:800px)]:gap-5">
+          <div className="flex flex-col gap-4 min-[1024px]:[@media(max-height:800px)]:gap-3">
             <p className={`type-micro ${soft}`}>({s.number}) Service</p>
-            <MaskedTitle as="h2" id={`${anchor(s)}-title`} text={s.title} />
+            <MaskedTitle
+              as="h2"
+              id={`${anchor(s)}-title`}
+              text={s.title}
+              size="text-[clamp(34px,3.4vw,54px)] leading-[1] tracking-[-0.035em]"
+            />
             <Reveal>
-              <p className={`type-lead max-w-[46ch] ${soft}`}>{s.description}</p>
+              <p className={`max-w-[52ch] text-[16px] leading-[1.5] tracking-[-0.005em] min-[1200px]:text-[17px] ${soft}`}>{s.description}</p>
             </Reveal>
           </div>
 
           {/* What you get */}
           <div>
             <Reveal>
-              <p className={`type-micro pb-3 ${soft}`}>What you get</p>
+              <p className={`type-micro pb-2.5 ${soft}`}>What you get</p>
             </Reveal>
             <Stagger step={0.06} className={`border-t ${line}`}>
               {s.deliverables.map((x, i) => (
-                <StaggerItem key={x} y={8} className={`flex items-baseline gap-4 border-b ${line} py-4`}>
+                <StaggerItem key={x} y={8} className={`flex items-baseline gap-4 border-b ${line} py-3 min-[1024px]:[@media(max-height:800px)]:py-2`}>
                   <span className={`type-micro tabular-nums ${faint}`}>{pad2(i + 1)}</span>
                   <span className="type-body">{x}</span>
                 </StaggerItem>
@@ -356,37 +362,41 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
           </div>
 
           {/* Specialisms */}
-          <Reveal className="flex flex-wrap gap-2">
+          <Reveal className="flex flex-wrap gap-1.5">
             {s.disciplines.split(" / ").map((x) => (
-              <span key={x} className={`type-micro inline-flex min-h-[32px] items-center border px-3 ${line}`}>
+              <span key={x} className={`type-micro inline-flex min-h-[28px] items-center border px-2.5 ${line}`}>
                 {x}
               </span>
             ))}
           </Reveal>
 
-          {/* Facts */}
-          <Reveal className={`grid grid-cols-2 border-t ${line}`}>
+          {/* Facts and proof, one row */}
+          <Reveal className={`grid grid-cols-2 border-t ${line} min-[810px]:grid-cols-3`}>
             {[
               { k: "Typical timeline", v: d.timeline },
               { k: "Investment", v: d.from },
             ].map((f, i) => (
-              <div key={f.k} className={`flex flex-col gap-1.5 py-4 ${i === 1 ? `border-l ${line} pl-4` : ""}`}>
+              <div key={f.k} className={`flex flex-col gap-1.5 py-4 pr-4 ${i === 1 ? `border-l ${line} pl-4` : ""}`}>
                 <span className={`type-micro ${faint}`}>{f.k}</span>
                 <span className="type-body">{f.v}</span>
               </div>
             ))}
+            <div className={`col-span-2 flex flex-col gap-1.5 border-t ${line} py-4 min-[810px]:col-span-1 min-[810px]:border-l min-[810px]:border-t-0 min-[810px]:pl-4`}>
+              <span className={`type-micro ${faint}`}>Proof</span>
+              <span className="flex items-baseline gap-2.5">
+                <span className="text-[28px] font-light leading-none tracking-[-0.04em] tabular-nums">{s.outcome.value}</span>
+                <span className={`type-small ${soft}`}>{s.outcome.label}</span>
+              </span>
+            </div>
           </Reveal>
 
-          {/* Proof */}
-          <Reveal className={`flex flex-col gap-3 border-t ${line} pt-6`}>
-            <span className={TYPE.number}>{s.outcome.value}</span>
-            <span className={`type-small max-w-[40ch] ${soft}`}>{s.outcome.label}</span>
-            {cs ? (
-              <a {...linkProps(`/work/${cs.slug}`)} className="type-small inline-flex min-h-[44px] items-center">
+          {cs ? (
+            <Reveal>
+              <a {...linkProps(`/work/${cs.slug}`)} className="type-small -my-2 inline-flex min-h-[44px] w-fit items-center">
                 <RollingText>{`Read the ${cs.title} case study →`}</RollingText>
               </a>
-            ) : null}
-          </Reveal>
+            </Reveal>
+          ) : null}
         </div>
       </div>
     </section>

@@ -355,5 +355,6 @@ The menu numbers pages `01 Home · 02 Work · 03 Services · 04 About · 05 Cont
 - **Performance:** no `will-change` on lists of small elements; scroll-linked values are motion values, not React state; heavy sections are wrapped in `ErrorBoundary` so one failure can't blank a page.
 - **Video:** the reel has two encodes. Phones and anything under 1200px get the 720p file (H.264 Main, ~1 MB); desktop gets 1080p. Nothing but the poster loads until the section is within ~900px of the viewport, and it only plays while visible.
 - **Blur:** never put a large live `filter: blur()` on a full-screen element that moves. Blur a quarter-size copy and scale it up 4× (Selected Works backdrop) — it looks the same and costs a fraction.
+- **Services chapters** are one viewport each at ≥1024px: the drawing is sized from the screen height (`.svc-fit`), the text column is compact (title `clamp(34px,3.4vw,54px)`, body 16–17px), and spacing tightens below 800px tall. Checked at 1024×768, 1280×720, 1366×768, 1440×900 and 1920×1080.
 - **Phones:** no horizontal overflow at 360px; viewport-height sections use `svh` so the browser bar doesn't resize them mid-scroll; pinned sections must fit a 360 × 640 screen.
 - **Checks before pushing:** `npx tsc --noEmit -p . && npm run build`, then look at the changed pages at 360px, 390px and 1440px.
