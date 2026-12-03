@@ -103,7 +103,7 @@ export const LegalPage: React.FC<{ doc: "privacy" | "terms" }> = ({ doc }) => {
                       scrollToSection(`legal-${i}`, reduced);
                     }}
                     className={`type-small flex min-h-[40px] items-center gap-3 transition-colors duration-300 ${
-                      i === active ? "text-[#2A2926]" : "text-[#A9A59D] hover:text-[#6E6B64]"
+                      i === active ? "text-[#2A2926]" : "text-[#6E6B64] hover:text-[#2A2926]"
                     }`}
                   >
                     <span className="type-micro tabular-nums">{pad2(i + 1)}</span>

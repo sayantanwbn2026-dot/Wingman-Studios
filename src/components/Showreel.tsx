@@ -32,7 +32,13 @@ export const Showreel: React.FC = () => {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
-  const [muted, setMuted] = useState(true);
+  /* Sound is on by default. Browsers refuse to start a video with sound
+     until the visitor has clicked, tapped or pressed a key on the page; if
+     that happens the reel starts muted and the sound comes on with their
+     first interaction — unless they've muted it themselves. */
+  const [muted, setMuted] = useState(false);
+  const wantSound = useRef(true);
+  const autoMuted = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const arrivedRef = useRef(false);
@@ -79,7 +85,7 @@ export const Showreel: React.FC = () => {
             arrivedRef.current = true;
             video.currentTime = 0;
           }
-          video.play().catch(() => undefined);
+          startPlay(video);
         } else {
           video.pause();
         }
@@ -89,6 +95,38 @@ export const Showreel: React.FC = () => {
     io.observe(frame);
     return () => io.disconnect();
   }, [userPaused, reducedMotion, near]);
+
+  /* Try with sound; if the browser says no, play muted and wait for the
+     first interaction to bring the sound in. */
+  const startPlay = useCallback((v: HTMLVideoElement) => {
+    v.muted = !wantSound.current;
+    v.play().catch(() => {
+      if (v.muted) return;
+      v.muted = true;
+      autoMuted.current = true;
+      setMuted(true);
+      v.play().catch(() => undefined);
+    });
+  }, []);
+
+  useEffect(() => {
+    const unmute = () => {
+      const v = videoRef.current;
+      if (!autoMuted.current || !wantSound.current || !v) return;
+      autoMuted.current = false;
+      v.muted = false;
+      setMuted(false);
+    };
+    const opts = { capture: true, passive: true } as const;
+    window.addEventListener("pointerdown", unmute, opts);
+    window.addEventListener("keydown", unmute, opts);
+    window.addEventListener("touchend", unmute, opts);
+    return () => {
+      window.removeEventListener("pointerdown", unmute, opts);
+      window.removeEventListener("keydown", unmute, opts);
+      window.removeEventListener("touchend", unmute, opts);
+    };
+  }, []);
 
   /* Progress hairline follows the video clock; written to the DOM, not state. */
   useEffect(() => {
@@ -109,17 +147,19 @@ export const Showreel: React.FC = () => {
     if (!v) return;
     if (v.paused) {
       setUserPaused(false);
-      v.play().catch(() => undefined);
+      startPlay(v);
     } else {
       setUserPaused(true);
       v.pause();
     }
-  }, []);
+  }, [startPlay]);
 
   const toggleSound = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
+    autoMuted.current = false;
     v.muted = !v.muted;
+    wantSound.current = !v.muted;
     setMuted(v.muted);
     if (!v.muted && v.paused) {
       setUserPaused(false);
@@ -191,7 +231,6 @@ export const Showreel: React.FC = () => {
             ref={videoRef}
             src={near ? reel.src : undefined}
             poster={reel.poster}
-            muted
             loop
             playsInline
             disablePictureInPicture

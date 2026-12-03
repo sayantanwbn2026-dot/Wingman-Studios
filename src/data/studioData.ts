@@ -425,7 +425,7 @@ export const PROCESS_STEPS: ProcessStep[] = [
 
 export const STUDIO_STATS: StatItem[] = [
   { value: 97, suffix: "", label: "Median Lighthouse", note: "On launch" },
-  { value: 54, suffix: "%", label: "Lower cost per lead", note: "Lett Health, 2026" },
+  { value: 54, suffix: "%", label: "Lower cost per booking", note: "Lett Health, 2026" },
   { value: 12, suffix: "", label: "Weeks for a full site", note: "Start to launch" },
   { value: 2, suffix: "", label: "Founders on every project", note: "Since day one" },
 ];

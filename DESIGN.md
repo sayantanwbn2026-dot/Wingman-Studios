@@ -172,7 +172,7 @@ Page content starts under the fixed header: `pt-[72px]` phone, `pt-[88px]` table
 
 ### Mastheads
 
-Work, Services and Contact all follow the About cover's structure, each with its own element underneath, instead of the generic `PageCover` (still used by About and the legal pages). Each one proves its title with the page's own material:
+Work, Services and Contact all follow the About cover's structure, each with its own element underneath, and `PageCover` (the legal pages and the 404) uses the same structure: no page opens with display-size type. Each one proves its title with the page's own material:
 
 - **Work** — set like the About cover (statement in lead type on the right two-thirds), then a results board: one headline figure per case study counting in (`CountUp` with `from`/`prefix`), each a link to the study, cover sliding in on hover.
 - **Services** — set like the About cover (statement in lead type on the right two-thirds, no display title), then "one team" drawn as one hairline that branches into the four disciplines (SVG measured from the real column positions), a faint signal travelling down each branch, hover lights a branch; a left-edge trunk with ticks below 1024px.
@@ -277,8 +277,9 @@ Shared rules (`graphics/shared.tsx`):
 - **Tap targets** are at least 40px tall on touch. Small text links grow with padding under `pointer-coarse:` (the footer lists), or with padding and an equal negative margin so the layout doesn't move.
 - **Carousels** always offer every way in: tabs (ARIA arrow/Home/End keys), previous/next buttons named for where they lead, a pager, arrow keys while the pointer is over the stage, and swipe on touch. They wrap round, and content slides in from the side you asked for (Project Files).
 - **Back and forward** return the reader to the exact scroll position they left (saved in `history.state`).
-- **Back to top:** a fixed 44px button bottom-right after two screens of scroll; it steps aside near the footer and while the menu is open.
+- **Back to top:** a fixed 44px button bottom-right after two screens of scroll; it steps aside near the footer and while the menu is open. Below 1024px it shows only while scrolling up, so it never sits over what's being read.
 - **Forms keep their work:** the Contact brief is saved on the device as it's typed (`localStorage`, wrapped in try/catch) and offers "Clear the form".
+- **Showreel sound is on by default.** If the browser refuses autoplay with sound (no interaction yet), the reel plays muted and the sound comes on at the visitor's first click, tap or key press — unless they've muted it with the button, which always wins.
 - **Video** has play/pause, sound, and full screen (button or double-click; Esc exits). Full screen takes the whole frame with its controls; iPhone Safari falls back to the native player.
 - **Copy actions** confirm inline ("Copied") with `aria-live="polite"`.
 
@@ -290,7 +291,8 @@ Shared rules (`graphics/shared.tsx`):
 - Focus ring: 1px `currentColor` outline, 4px offset (`:focus-visible`). Never remove it.
 - Every section is labelled (`aria-labelledby` to its heading, or `aria-label`).
 - Graphics are `role="img"` with an `aria-label` describing what they show; decorative motion is `aria-hidden`.
-- Colour contrast: body text uses `#2A2926` or `#6E6B64` on `#F5F3EF`. `#A9A59D` is for non-essential meta and index numbers only.
+- Colour contrast: body text uses `#2A2926` or `#6E6B64` on `#F5F3EF` (4.9:1). `#A9A59D` (2.2:1) is only for index numbers and figure marks (`01`, `(02)`, `Fig. 05`); anything a reader needs — labels, hints, "Optional", inactive tabs and links — is `#6E6B64` at small sizes. `#8A867E` (3.3:1) is only for text 20px and up (inactive step titles). On dark, small text is at least `#F5F3EF` at 60%.
+- Never start a line with an em dash: join it to the word before with `&nbsp;`.
 - Filters hide non-matching items from assistive tech (`aria-hidden`, `tabIndex={-1}`), not just visually.
 
 ---

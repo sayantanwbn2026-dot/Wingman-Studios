@@ -117,12 +117,12 @@ export const Footer: React.FC = () => {
           {/* Group 2: Pages */}
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col gap-2.5">
             <p className="type-micro text-[#8A867E]">Pages</p>
-            <ul className="flex flex-col gap-1.5 pointer-coarse:gap-0">
+            <ul className="flex flex-col gap-0">
               {MENU_DESTINATIONS.map((dest) => (
                 <li key={dest.label}>
                   <a
                     {...linkProps(dest.page, dest.targetId)}
-                    className="type-small inline-block text-[#2A2926] pointer-coarse:py-[11px]"
+                    className="type-small inline-block text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-[11px]"
                   >
                     <RollingText>{dest.label}</RollingText>
                   </a>
@@ -134,14 +134,14 @@ export const Footer: React.FC = () => {
           {/* Group 3: Social */}
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col gap-2.5">
             <p className="type-micro text-[#8A867E]">Social</p>
-            <ul className="flex flex-col gap-1.5 pointer-coarse:gap-0">
+            <ul className="flex flex-col gap-0">
               {SOCIAL_LINKS.map((soc) => (
                 <li key={soc.label}>
                   <a
                     href={soc.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="type-small inline-block text-[#2A2926] pointer-coarse:py-[11px]"
+                    className="type-small inline-block text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-[11px]"
                   >
                     <RollingText>{soc.label}</RollingText>
                   </a>
@@ -153,12 +153,12 @@ export const Footer: React.FC = () => {
           {/* Group 4: Legal */}
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col gap-2.5">
             <p className="type-micro text-[#8A867E]">Legal</p>
-            <ul className="flex flex-col gap-1.5 pointer-coarse:gap-0">
+            <ul className="flex flex-col gap-0">
               {LEGAL_LINKS.map((leg) => (
                 <li key={leg.label}>
                   <a
                     {...linkProps(leg.href)}
-                    className="type-small inline-block text-[#2A2926] pointer-coarse:py-[11px]"
+                    className="type-small inline-block text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-[11px]"
                   >
                     <RollingText>{leg.label}</RollingText>
                   </a>

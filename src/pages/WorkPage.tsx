@@ -40,7 +40,7 @@ const WorkMasthead: React.FC = () => {
         <div className="flex flex-col gap-5 min-[810px]:col-span-8">
           <Reveal>
             <h1 id="page-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
-              Selected work, measured after launch — websites, identities, campaigns and systems.
+              Selected work, measured after launch&nbsp;— websites, identities, campaigns and systems.
             </h1>
           </Reveal>
           <Reveal delay={0.06}>
@@ -54,7 +54,7 @@ const WorkMasthead: React.FC = () => {
       <div className="editorial-gutter pb-16 min-[810px]:pb-20">
         <div className="mb-4 flex items-baseline justify-between">
           <p className="type-micro text-[#6E6B64]">(The numbers)</p>
-          <p className="type-micro hidden text-[#A9A59D] min-[810px]:block">Each one opens its case study</p>
+          <p className="type-micro hidden text-[#6E6B64] min-[810px]:block">Each one opens its case study</p>
         </div>
         <ol className="grid grid-cols-2 gap-x-3 gap-y-10 min-[1024px]:grid-cols-4">
           {LEDGER.map((l, i) => {
@@ -352,7 +352,7 @@ export const WorkPage: React.FC = () => {
                 <span className="type-small col-span-10 col-start-3 text-[#6E6B64] min-[810px]:col-span-3 min-[810px]:col-start-auto">
                   {p.detail}
                 </span>
-                <span className="type-micro col-span-1 hidden text-right tabular-nums text-[#A9A59D] min-[810px]:block">2026</span>
+                <span className="type-micro col-span-1 hidden text-right tabular-nums text-[#6E6B64] min-[810px]:block">2026</span>
               </div>
             </StaggerItem>
           ))}

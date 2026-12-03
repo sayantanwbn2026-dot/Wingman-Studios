@@ -96,8 +96,10 @@ export const ContextRow: React.FC<{ label: string; context: string[]; dark?: boo
   </div>
 );
 
-/* Page cover: context row, the (Label), a masked title and a lead line, on
-   the same 4/8 grid as every home section. */
+/* Page cover, set like the About cover: the context row, then the title in
+   lead type on the right two-thirds (its second half in grey) and the lead
+   beneath it. No display-size type on any page opener. Used by the legal
+   pages and the 404. */
 export const PageCover: React.FC<{
   label: string;
   context: string[];
@@ -113,12 +115,17 @@ export const PageCover: React.FC<{
     className={`w-full pt-[72px] min-[810px]:pt-[88px] ${dark ? "bg-[#1C1B19] text-[#F5F3EF]" : "bg-[#F5F3EF] text-[#2A2926]"}`}
   >
     <ContextRow label={label} context={context} dark={dark} />
-    <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-20 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-20 min-[810px]:pt-32">
+    <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-12 min-[810px]:pt-16 min-[810px]:[@media(min-height:880px)]:pb-16 min-[810px]:[@media(min-height:880px)]:pt-24">
       <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
-      <div className="flex flex-col gap-8 min-[810px]:col-span-8">
-        <MaskedTitle id="page-heading" text={title} muted={muted} onMount delay={0.1} />
+      <div className="flex flex-col gap-5 min-[810px]:col-span-8">
+        <Reveal>
+          <h1 id="page-heading" className="type-lead max-w-[46ch]">
+            {title}
+            {muted ? <span className={dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}> {muted}</span> : null}
+          </h1>
+        </Reveal>
         {lead ? (
-          <Reveal delay={0.35}>
+          <Reveal delay={0.06}>
             <div className={`type-lead max-w-[46ch] ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{lead}</div>
           </Reveal>
         ) : null}
@@ -205,7 +212,7 @@ export const ExpandingPlate: React.FC<{
               {caption.text}
             </Reveal>
             {caption.aside ? (
-              <Reveal delay={0.1} className="type-micro text-[#A9A59D] min-[810px]:col-span-2 min-[810px]:text-right">
+              <Reveal delay={0.1} className="type-micro text-[#6E6B64] min-[810px]:col-span-2 min-[810px]:text-right">
                 {caption.aside}
               </Reveal>
             ) : null}

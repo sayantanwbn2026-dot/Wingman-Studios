@@ -74,7 +74,7 @@ export const BuildGraphic: React.FC<GraphicProps> = ({ progress: p, tone = "ligh
       <defs>
         <linearGradient id={heroId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#8E9A8B" />
-          <stop offset="1" stopColor="#5E5B55" />
+          <stop offset="1" stopColor="#6E6B64" />
         </linearGradient>
       </defs>
 

@@ -20,7 +20,7 @@ export const AboutCover: React.FC = () => (
       <div className="flex flex-col gap-5 min-[810px]:col-span-8">
         <Reveal>
           <h1 id="about-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
-            Wingman Studio is two founders who design, build and market — one small studio in India.
+            Wingman Studio is two founders who design, build and market&nbsp;— one small studio in India.
           </h1>
         </Reveal>
         <Reveal delay={0.06}>

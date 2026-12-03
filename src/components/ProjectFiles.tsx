@@ -138,7 +138,7 @@ export const ProjectFiles: React.FC = () => {
                     </span>{" "}
                     <span
                       className={`type-small transition-colors duration-300 ${
-                        selected ? "text-[#2A2926]" : "text-[#8A867E] group-hover:text-[#2A2926]"
+                        selected ? "text-[#2A2926]" : "text-[#6E6B64] group-hover:text-[#2A2926]"
                       }`}
                     >
                       {file.label}
@@ -207,7 +207,7 @@ export const ProjectFiles: React.FC = () => {
               {active.title} — {active.subtitle}
             </motion.span>
           </AnimatePresence>
-          <span className="type-micro text-[#F5F3EF]/40">
+          <span className="type-micro text-[#F5F3EF]/60">
             {touch ? (isOpen ? "Swipe right to close" : "Swipe left to open") : isOpen ? "Esc to close · ← → next file" : "Click the folder · ← → to browse"}
           </span>
         </div>
@@ -236,7 +236,7 @@ export const ProjectFiles: React.FC = () => {
                   strokeWidth={1.5}
                 />
               </span>
-              <span className="type-micro flex gap-1.5 text-[#F5F3EF]/40 transition-colors duration-300 group-hover:text-[#F5F3EF]/80">
+              <span className="type-micro flex gap-1.5 text-[#F5F3EF]/60 transition-colors duration-300 group-hover:text-[#F5F3EF]/80">
                 <span className="tabular-nums">0{PROJECT_FILES.indexOf(f) + 1}</span>
                 <span>{f.label}</span>
               </span>

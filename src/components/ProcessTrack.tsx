@@ -69,7 +69,7 @@ const HorizontalTrack: React.FC = () => {
                 How a project moves.{" "}
                 <span className="text-[#F5F3EF]/50">Four stages, about twelve weeks, no black boxes.</span>
               </h2>
-              <p className="type-micro text-[#F5F3EF]/45">Scroll to walk through it →</p>
+              <p className="type-micro text-[#F5F3EF]/60">Scroll to walk through it →</p>
             </div>
           </div>
 

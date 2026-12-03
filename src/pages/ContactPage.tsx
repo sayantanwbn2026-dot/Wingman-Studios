@@ -19,14 +19,6 @@ const NEXT_STEPS = [
   { title: "A written plan", text: "Scope, timeline and a fixed price within a week." },
 ];
 
-/* Studio hours: Monday to Friday, 10:00–19:00 India time. */
-function studioOpen(now = new Date()) {
-  const ist = new Date(now.getTime() + (now.getTimezoneOffset() + 330) * 60_000);
-  const day = ist.getDay();
-  const h = ist.getHours() + ist.getMinutes() / 60;
-  return day >= 1 && day <= 5 && h >= 10 && h < 19;
-}
-
 type Brief = {
   name: string;
   email: string;
@@ -121,7 +113,7 @@ const ContactMasthead: React.FC = () => {
           </Reveal>
           <Reveal delay={0.06}>
             <p className="type-lead max-w-[46ch] text-[#6E6B64]">
-              We reply within one working day, usually with questions — and the first call is always with both founders.
+              We reply within one working day, usually with questions&nbsp;— and the first call is always with both founders.
             </p>
           </Reveal>
         </div>
@@ -133,7 +125,7 @@ const ContactMasthead: React.FC = () => {
           {/* Write */}
           <div className={cell}>
             <p className="type-micro text-[#8A867E]">Write to us</p>
-            <a href={`mailto:${STUDIO_EMAIL}`} data-cursor-label="Write" className={`${value} w-fit`}>
+            <a href={`mailto:${STUDIO_EMAIL}`} data-cursor-label="Write" className={`${value} -my-2.5 inline-flex min-h-[44px] w-fit items-center`}>
               <RollingText>{STUDIO_EMAIL}</RollingText>
             </a>
             <button
@@ -153,7 +145,7 @@ const ContactMasthead: React.FC = () => {
           <div className={cell}>
             <p className="type-micro text-[#8A867E]">In India now</p>
             <p className={`${value} tabular-nums`}>
-              <StudioClock /> <span className="type-micro align-middle text-[#A9A59D]">IST</span>
+              <StudioClock /> <span className="type-micro align-middle text-[#6E6B64]">IST</span>
             </p>
             <p className="type-small flex min-h-[40px] items-center gap-2.5 text-[#6E6B64]" aria-live="polite">
               <span aria-hidden="true" className="relative inline-flex h-1.5 w-1.5 shrink-0">
@@ -173,7 +165,7 @@ const ContactMasthead: React.FC = () => {
                 e.preventDefault();
                 scrollToSection("brief", reduced);
               }}
-              className={`${value} group inline-flex w-fit items-center gap-2`}
+              className={`${value} group -my-2.5 inline-flex min-h-[44px] w-fit items-center gap-2`}
             >
               <RollingText>Write a brief</RollingText>
               <ArrowDown className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" strokeWidth={1.5} />
@@ -482,7 +474,7 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
             <div className="flex items-baseline justify-between">
               <span className="type-micro text-[#6E6B64]">(Project brief)</span>
               <span className="type-micro tabular-nums text-[#2A2926]">
-                {done} of 5 <span className="text-[#A9A59D]">answered</span>
+                {done} of 5 <span className="text-[#6E6B64]">answered</span>
               </span>
             </div>
             <div className="relative h-[2px] w-full overflow-hidden bg-[#DEDAD3]" aria-hidden="true">
@@ -559,11 +551,11 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
                 strokeWidth={1.5}
               />
             </button>
-            <p className="type-small max-w-[46ch] text-[#8A867E]">
+            <p className="type-small max-w-[46ch] text-[#6E6B64]">
               Opens your email app with the brief filled in — nothing is sent until you press send.
             </p>
             {answered(b) > 0 || b.company ? (
-              <p className="type-small flex flex-wrap items-center gap-x-3 text-[#8A867E]">
+              <p className="type-small flex flex-wrap items-center gap-x-3 text-[#6E6B64]">
                 <span className="inline-flex items-center gap-2">
                   <Check className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
                   Draft saved on this device
@@ -591,7 +583,7 @@ const Step: React.FC<{ n: number; title: string; hint?: string; children: React.
         <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(n)}</span>
         <span className="flex flex-col gap-1">
           <span className={`${TYPE.item} text-[#2A2926]`}>{title}</span>
-          {hint ? <span className="type-small text-[#8A867E]">{hint}</span> : null}
+          {hint ? <span className="type-small text-[#6E6B64]">{hint}</span> : null}
         </span>
       </legend>
       {children}
@@ -621,13 +613,13 @@ const Field: React.FC<{
     "aria-invalid": error ? true : undefined,
     "aria-describedby": error ? `${id}-error` : undefined,
     className:
-      "w-full resize-none bg-transparent pb-3 pt-1 text-[20px] leading-[1.3] tracking-[-0.02em] text-[#2A2926] outline-none placeholder:text-[#C9C5BD] min-[810px]:text-[22px]",
+      "w-full resize-none bg-transparent pb-3 pt-1 text-[20px] leading-[1.3] tracking-[-0.02em] text-[#2A2926] outline-none placeholder:text-[#A9A59D] min-[810px]:text-[22px]",
   };
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
       <label htmlFor={id} className="type-micro flex items-baseline justify-between text-[#6E6B64]">
         {label}
-        {optional ? <span className="text-[#A9A59D]">Optional</span> : null}
+        {optional ? <span className="text-[#6E6B64]">Optional</span> : null}
       </label>
       {multiline ? <textarea rows={5} {...common} /> : <input type={type} autoComplete={autoComplete} {...common} />}
       {/* Underline: hairline at rest, draws dark from the left on focus, sage-free red-free error tone */}
@@ -700,74 +692,38 @@ const Chips: React.FC<{
 );
 
 /* The details column: address with a copy button, live studio status, next steps. */
-const Details: React.FC = () => {
-  const [open, setOpen] = useState(() => studioOpen());
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    const t = window.setInterval(() => setOpen(studioOpen()), 60_000);
-    return () => window.clearInterval(t);
-  }, []);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(STUDIO_EMAIL);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  return (
-    <div className="grid grid-cols-1 gap-12 min-[810px]:grid-cols-2 min-[810px]:gap-x-6">
-      <Reveal className="flex flex-col gap-3">
-        <p className="type-micro text-[#6E6B64]">(Write to us)</p>
-        <a href={`mailto:${STUDIO_EMAIL}`} className={`${TYPE.item} w-fit py-2.5 -my-2.5 text-[#2A2926]`}>
-          <RollingText>{STUDIO_EMAIL}</RollingText>
-        </a>
-        <button type="button" onClick={copy} className="type-micro inline-flex min-h-[36px] w-fit cursor-pointer items-center gap-2 text-[#6E6B64] hover:text-[#2A2926]">
-          {copied ? <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />}
-          <span aria-live="polite">{copied ? "Copied" : "Copy address"}</span>
-        </button>
+/* Under the form: what happens after you send, and where else to find us.
+   (The address and the studio's hours live in the masthead.) */
+const Details: React.FC = () => (
+  <div className="grid grid-cols-1 gap-12">
+    <div className="flex flex-col gap-3">
+      <Reveal>
+        <p className="type-micro text-[#6E6B64]">(What happens next)</p>
       </Reveal>
-
-      <Reveal delay={0.05} className="flex flex-col gap-3 border-t border-[#DEDAD3] pt-6 min-[810px]:border-t-0 min-[810px]:pt-0">
-        <p className="type-micro text-[#6E6B64]">(Studio)</p>
-        <div className="flex items-center gap-2.5">
-          <span className="relative inline-flex h-[6px] w-[6px]">
-            <span className={`inline-block h-[6px] w-[6px] rounded-full ${open ? "bg-[#8E9A8B]" : "bg-[#A9A59D]"}`} />
-          </span>
-          <span className="type-small text-[#2A2926]">{open ? "In the studio now" : "Out of hours — we'll reply next working day"}</span>
-        </div>
-        <p className="type-small tabular-nums text-[#6E6B64]">
-          India · <StudioClock withSeconds={false} /> IST · Mon–Fri, 10:00–19:00
-        </p>
-        <ul className="flex flex-wrap gap-x-5 gap-y-1 pt-2">
-          {SOCIAL_LINKS.map((s) => (
-            <li key={s.label}>
-              <a href={s.href} target="_blank" rel="noreferrer" className="type-small inline-flex min-h-[36px] items-center text-[#2A2926]">
-                <RollingText>{s.label}</RollingText>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </Reveal>
-
-      <div className="flex flex-col gap-3 border-t border-[#DEDAD3] pt-6 min-[810px]:col-span-2">
-        <Reveal>
-          <p className="type-micro text-[#6E6B64]">(What happens next)</p>
-        </Reveal>
-        <Stagger step={0.08} className="flex flex-col">
-          {NEXT_STEPS.map((s, i) => (
-            <StaggerItem key={s.title} y={8} className="flex gap-4 border-b border-[#DEDAD3] py-4 last:border-b-0">
-              <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
-              <span className="flex flex-col gap-1">
-                <span className="type-body text-[#2A2926]">{s.title}</span>
-                <span className="type-small text-[#6E6B64]">{s.text}</span>
-              </span>
-            </StaggerItem>
-          ))}
-        </Stagger>
-      </div>
+      <Stagger step={0.08} className="flex flex-col">
+        {NEXT_STEPS.map((s, i) => (
+          <StaggerItem key={s.title} y={8} className="flex gap-4 border-b border-[#DEDAD3] py-4 last:border-b-0">
+            <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
+            <span className="flex flex-col gap-1">
+              <span className="type-body text-[#2A2926]">{s.title}</span>
+              <span className="type-small text-[#6E6B64]">{s.text}</span>
+            </span>
+          </StaggerItem>
+        ))}
+      </Stagger>
     </div>
-  );
-};
+
+    <Reveal className="flex flex-col gap-2 border-t border-[#DEDAD3] pt-6">
+      <p className="type-micro text-[#6E6B64]">(Elsewhere)</p>
+      <ul className="flex flex-wrap gap-x-6">
+        {SOCIAL_LINKS.map((s) => (
+          <li key={s.label}>
+            <a href={s.href} target="_blank" rel="noreferrer" className="type-body inline-flex min-h-[44px] items-center text-[#2A2926]">
+              <RollingText>{s.label}</RollingText>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Reveal>
+  </div>
+);

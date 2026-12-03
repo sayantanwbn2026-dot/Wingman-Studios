@@ -1,19 +1,27 @@
 import { useMotionValueEvent, useScroll } from "framer-motion";
 import { ArrowUp } from "lucide-react";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 
 /* A small way home from deep in a long page. Appears after about two
    screens, steps aside near the footer (which has its own "Back to top"),
-   and hides while the menu is open. Always the same corner, always 44px. */
+   and hides while the menu is open. Always the same corner, always 44px.
+   On phones and tablets it only shows while scrolling up — the moment
+   someone is heading back — so it never sits over what they're reading. */
 export const BackToTop: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
   const reduced = useReducedMotion();
   const { scrollY } = useScroll();
   const [show, setShow] = useState(false);
+  const last = useRef(0);
+  const goingUp = useRef(false);
   useMotionValueEvent(scrollY, "change", (y) => {
     const doc = document.documentElement;
+    const d = y - last.current;
+    if (Math.abs(d) > 6) goingUp.current = d < 0;
+    last.current = y;
     const nearEnd = y + window.innerHeight > doc.scrollHeight - window.innerHeight * 0.9;
-    setShow(y > window.innerHeight * 2 && !nearEnd);
+    const small = window.matchMedia("(max-width: 1023px)").matches;
+    setShow(y > window.innerHeight * 2 && !nearEnd && (!small || goingUp.current));
   });
   const on = show && !hidden;
   return (

@@ -89,7 +89,7 @@ const ServicesMasthead: React.FC = () => {
         <div className="flex flex-col gap-5 min-[810px]:col-span-8">
           <Reveal>
             <h1 id="page-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
-              Four disciplines, one team — web, brand, growth and systems under one roof.
+              Four disciplines, one team&nbsp;— web, brand, growth and systems under one roof.
             </h1>
           </Reveal>
           <Reveal delay={0.06}>
@@ -109,7 +109,7 @@ const ServicesMasthead: React.FC = () => {
               <motion.path
                 d={`M 0 ${LINE_Y} H ${geo.w}`}
                 fill="none"
-                stroke="#C9C4BB"
+                stroke="#DEDAD3"
                 strokeWidth={1}
                 initial={reduced ? false : { pathLength: 0 }}
                 animate={{ pathLength: 1 }}
@@ -133,7 +133,7 @@ const ServicesMasthead: React.FC = () => {
                     <motion.path
                       d={d}
                       fill="none"
-                      stroke={lit ? "#2A2926" : "#C9C4BB"}
+                      stroke={lit ? "#2A2926" : "#DEDAD3"}
                       strokeWidth={1}
                       style={{ transition: "stroke 300ms ease" }}
                       initial={reduced ? false : { pathLength: 0 }}
@@ -175,7 +175,7 @@ const ServicesMasthead: React.FC = () => {
             {/* The line (<1024): down the left edge */}
             <motion.span
               aria-hidden="true"
-              className="absolute bottom-[44px] left-0 top-0 w-px origin-top bg-[#C9C4BB] min-[1024px]:hidden"
+              className="absolute bottom-[44px] left-0 top-0 w-px origin-top bg-[#DEDAD3] min-[1024px]:hidden"
               initial={reduced ? false : { scaleY: 0 }}
               animate={{ scaleY: 1 }}
               transition={{ duration: 1.2, delay: 0.5, ease: [0.65, 0, 0.35, 1] }}
@@ -193,7 +193,7 @@ const ServicesMasthead: React.FC = () => {
               >
                 <motion.span
                   aria-hidden="true"
-                  className="absolute -left-5 top-[44px] h-px w-4 origin-left bg-[#C9C4BB] min-[1024px]:hidden"
+                  className="absolute -left-5 top-[44px] h-px w-4 origin-left bg-[#DEDAD3] min-[1024px]:hidden"
                   initial={reduced ? false : { scaleX: 0 }}
                   animate={{ scaleX: 1 }}
                   transition={{ duration: 0.5, delay: 0.8 + i * 0.22, ease: EASE_EDITORIAL }}
@@ -377,12 +377,12 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
               { k: "Investment", v: d.from },
             ].map((f, i) => (
               <div key={f.k} className={`flex flex-col gap-1.5 py-4 pr-4 ${i === 1 ? `border-l ${line} pl-4` : ""}`}>
-                <span className={`type-micro ${faint}`}>{f.k}</span>
+                <span className={`type-micro ${soft}`}>{f.k}</span>
                 <span className="type-body">{f.v}</span>
               </div>
             ))}
             <div className={`col-span-2 flex flex-col gap-1.5 border-t ${line} py-4 min-[810px]:col-span-1 min-[810px]:border-l min-[810px]:border-t-0 min-[810px]:pl-4`}>
-              <span className={`type-micro ${faint}`}>Proof</span>
+              <span className={`type-micro ${soft}`}>Proof</span>
               <span className="flex items-baseline gap-2.5">
                 <span className="text-[28px] font-light leading-none tracking-[-0.04em] tabular-nums">{s.outcome.value}</span>
                 <span className={`type-small ${soft}`}>{s.outcome.label}</span>

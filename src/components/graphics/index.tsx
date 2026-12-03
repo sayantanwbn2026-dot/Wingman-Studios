@@ -47,7 +47,8 @@ const Step: React.FC<{
   const ink = dark ? "text-[#F5F3EF]" : "text-[#2A2926]";
   const faint = dark ? "text-[#F5F3EF]/40" : "text-[#A9A59D]";
   const soft = dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]";
-  const hover = dark ? "group-hover:text-[#F5F3EF]/70" : "group-hover:text-[#6E6B64]";
+  const hover = dark ? "group-hover:text-[#F5F3EF]/80" : "group-hover:text-[#2A2926]";
+  const dim = dark ? "text-[#F5F3EF]/55" : "text-[#8A867E]";
   return (
     <li className={`relative border-b ${dark ? "border-[#F5F3EF]/12" : "border-[#DEDAD3]"}`}>
       <motion.span
@@ -63,7 +64,7 @@ const Step: React.FC<{
       >
         <span className="flex items-baseline gap-4">
           <span className={`type-micro w-6 shrink-0 tabular-nums transition-colors duration-500 ${active ? ink : faint}`}>{pad2(i + 1)}</span>
-          <span className={`${TYPE.item} transition-colors duration-500 ${active ? ink : `${faint} ${hover}`}`}>{step.title}</span>
+          <span className={`${TYPE.item} transition-colors duration-500 ${active ? ink : `${dim} ${hover}`}`}>{step.title}</span>
         </span>
         <span
           className={`grid transition-[grid-template-rows,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${

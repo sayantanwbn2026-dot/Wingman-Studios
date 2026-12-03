@@ -252,7 +252,7 @@ const ServiceStage: React.FC<{ active: number }> = ({ active }) => {
             </div>
             <span
               className="type-micro truncate transition-colors duration-500"
-              style={{ color: i === active ? "#2A2926" : "#A9A59D" }}
+              style={{ color: i === active ? "#2A2926" : "#6E6B64" }}
             >
               {s.title}
             </span>
