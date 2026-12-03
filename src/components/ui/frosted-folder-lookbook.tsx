@@ -432,6 +432,33 @@ export function FrostedFolderLookbook({
     return () => document.removeEventListener("keydown", onKey)
   }, [open, toggle])
 
+  // Touch: swipe left to open the file, swipe right to close it. The root
+  // claims horizontal drags (touch-action: pan-y) so vertical scrolling stays
+  // native; a swipe swallows the tap that ends it so it can't toggle back.
+  const swipe = React.useRef<{ id: number; x: number; y: number; t: number } | null>(null)
+  const swiped = React.useRef(false)
+  const onSwipeStart = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") return
+    swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() }
+  }
+  const onSwipeEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    const st = swipe.current
+    swipe.current = null
+    if (!st || st.id !== e.pointerId) return
+    const dx = e.clientX - st.x
+    const dy = e.clientY - st.y
+    const fast = Math.abs(dx) / Math.max(1, performance.now() - st.t) > 0.35
+    if (Math.abs(dx) < (fast ? 28 : 56) || Math.abs(dx) < Math.abs(dy) * 1.3) return
+    swiped.current = true
+    window.setTimeout(() => {
+      swiped.current = false
+    }, 350)
+    toggle(dx < 0)
+  }
+  const onSwipeCancel = () => {
+    swipe.current = null
+  }
+
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const s = m.current
     if (e.pointerType !== "mouse" || s.reduced) return
@@ -475,9 +502,19 @@ export function FrostedFolderLookbook({
     <div
       ref={rootRef}
       className={"ffl-root" + (open ? " ffl-open" : "") + (className ? " " + className : "")}
-      style={{ ...vars, height, minHeight: height }}
+      style={{ ...vars, height, minHeight: height, touchAction: "pan-y" }}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
+      onPointerDown={onSwipeStart}
+      onPointerUp={onSwipeEnd}
+      onPointerCancel={onSwipeCancel}
+      onClickCapture={(e) => {
+        if (swiped.current) {
+          swiped.current = false
+          e.stopPropagation()
+          e.preventDefault()
+        }
+      }}
     >
       <style dangerouslySetInnerHTML={{ __html: STYLE }} />
       <div className="ffl-glow" aria-hidden="true" />

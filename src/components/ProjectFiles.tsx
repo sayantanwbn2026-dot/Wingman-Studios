@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useScroll, useSpring, useTransform } from "fra
 import React, { useRef, useState } from "react";
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook";
 import { PROJECT_FILES } from "../data/studioData";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal } from "../motion/primitives";
 
@@ -13,6 +14,7 @@ export const ProjectFiles: React.FC = () => {
   const reducedMotion = useReducedMotion();
   const [activeId, setActiveId] = useState(PROJECT_FILES[0].id);
   const [isOpen, setIsOpen] = useState(false);
+  const touch = useMediaQuery("(hover: none) and (pointer: coarse)");
   const active = PROJECT_FILES.find((f) => f.id === activeId) ?? PROJECT_FILES[0];
   const activeIndex = PROJECT_FILES.findIndex((f) => f.id === active.id);
 
@@ -149,7 +151,7 @@ export const ProjectFiles: React.FC = () => {
             </motion.span>
           </AnimatePresence>
           <span className="type-micro text-[#F5F3EF]/40">
-            {isOpen ? "Esc to close" : "Click the folder"}
+            {touch ? (isOpen ? "Swipe right to close" : "Swipe left to open") : isOpen ? "Esc to close" : "Click the folder"}
           </span>
         </div>
 

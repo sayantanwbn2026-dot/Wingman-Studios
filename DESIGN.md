@@ -1,0 +1,339 @@
+# Wingman Studio — Design System
+
+The rules the website is built on: how it looks, how it moves, and how to add to it without it drifting. If something on the site disagrees with this file, one of them is wrong — fix whichever is, in the same change.
+
+- **Live tokens:** `src/index.css` (colour variables, type classes, spacing, link roll)
+- **Inner-page kit:** `src/components/page/kit.tsx`
+- **Motion primitives:** `src/motion/primitives.tsx`
+- **Scroll graphics:** `src/components/graphics/`
+- **Routes and page metadata:** `src/routes.ts`
+
+---
+
+## 1. Principles
+
+1. **Editorial, not decorative.** The site reads like a well-set printed document: generous space, a strict grid, hairline rules, small uppercase labels. Ornament has to carry information.
+2. **One type scale, everywhere.** Inner pages reuse the home page's sizes exactly. There are no one-off font sizes.
+3. **Warm neutrals, one signal colour.** Everything is a warm grey from paper to near-black. Sage appears only where something is live, current or ready.
+4. **Square corners.** Zero border radius across the site — buttons, cards, images, inputs. (Circles are allowed for dots, rings and status indicators.)
+5. **Motion explains, then gets out of the way.** Things settle into place; they never bounce. Scroll-driven motion shows how the work happened, at the reader's pace.
+6. **Claims are measured.** Figures on the site are results after launch. Copy and graphics never show a number the case studies don't state.
+7. **Reduced motion is a first-class version.** Every animated piece has a finished, still state that looks intentional.
+
+---
+
+## 2. Colour
+
+Defined as CSS variables in `src/index.css`. In components we use the hex values directly through Tailwind arbitrary classes (`bg-[#F5F3EF]`), so search for the hex when changing one.
+
+### Light (default surfaces)
+
+| Role | Token | Hex | Use |
+|---|---|---|---|
+| Canvas | `--bg-canvas` | `#F5F3EF` | Page background, light sections, text on dark |
+| Surface | `--bg-surface` | `#ECE9E3` | Hover fills, image placeholders, graphic plates |
+| Rule | `--border-subtle` | `#DEDAD3` | Hairlines, borders, empty progress tracks |
+| Ink | `--text-primary` | `#2A2926` | Headings, body text, filled buttons |
+| Secondary | `--text-secondary` | `#6E6B64` | Lead paragraphs, `(Labels)`, supporting text |
+| Muted | `--text-muted` | `#8A867E` | Muted half of headings, meta |
+| Quiet | `--text-quiet` | `#A9A59D` | Index numbers, placeholders, inactive items |
+
+### Dark (alternating sections, overlays)
+
+| Role | Token | Hex | Use |
+|---|---|---|---|
+| Dark section | `--bg-dark` | `#1C1B19` | Dark sections, menu overlay |
+| Deepest | `--ink-darkest` | `#0D0D0C` | Preloader, page-change curtain |
+| Text on dark | `--text-on-dark` | `#F5F3EF` | Use with opacity steps: `/60` secondary, `/45` muted, `/12` rules |
+
+### Signal
+
+| Role | Token | Hex | Use |
+|---|---|---|---|
+| Sage | `--status-sage` | `#8E9A8B` | **Only** for live, current or ready: studio open dot, "Ready to send", the passing budget check, a squad that's shipping, the WingMark on the curtain |
+
+### Form errors
+
+`#9A4B3C` — error text and the error underline on form fields. Nowhere else.
+
+**Rules**
+
+- Light and dark sections alternate to pace long pages (Services chapters, case-study process). Never put two dark sections back to back unless one is a full-bleed transition (e.g. Next project).
+- Text on dark uses opacity steps of `#F5F3EF`, not new greys.
+- Don't introduce a new colour for emphasis. Use ink vs. muted weight within the same heading instead (see *Split headings*).
+
+---
+
+## 3. Typography
+
+**Typeface:** [Switzer](https://www.fontshare.com/fonts/switzer) from Fontshare, weights 300 / 400 / 500. Fallback: `-apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif`. Kerning and ligatures on; antialiased.
+
+### Type classes (`src/index.css`)
+
+Breakpoints: phone < 810, tablet 810–1199, desktop ≥ 1200.
+
+| Class | Phone | Tablet | Desktop | Weight | Line height | Tracking | Use |
+|---|---|---|---|---|---|---|---|
+| `type-giga` | ≤ 86px | ≤ 138px | ≤ 228px | 400 | 0.85 | −0.045em | Footer wordmark only |
+| `type-display` | ≤ 56px | 88px | 120px | 400 | 0.92 | −0.035em | Home hero |
+| `type-editorial-lg` | 40px | 52px | 64px | 300 | 1.02 | −0.025em | Large light statements |
+| `type-lead` | 22px | 28px | 32px | 400 | 1.22 | −0.02em | Lead paragraphs, page-cover intros |
+| `type-body` | 15px | 15px | 15px | 400 | 1.45 | −0.005em | Body copy |
+| `type-small` | 13px | 13px | 13px | 400 | 1.4 | 0 | Supporting text, links, captions |
+| `type-micro` | 11px | 11px | 11px | 500 | 1.3 | 0.04em, uppercase | Labels, meta, buttons, chips |
+
+### Inner-page sizes (`TYPE` in `kit.tsx`)
+
+These are the home page's own sizes, named so inner pages can't invent new ones.
+
+| Key | Value | Lifted from | Use |
+|---|---|---|---|
+| `TYPE.title` | `clamp(44px, 5.4vw, 92px)`, lh 0.92, −0.045em | Home Services headings | Page titles (`PageCover`), chapter titles |
+| `TYPE.item` | 20 / 24 / 28px, lh 1.15, −0.02em | Selected works names | Section heads, list items, step titles |
+| `TYPE.quote` | `clamp(26px, 3.3vw, 48px)`, lh 1.12, −0.03em | Voices quotes | Client quotes |
+| `TYPE.number` | `clamp(56px, 7vw, 112px)`, 300, lh 0.85, −0.06em, tabular | Results figures | Big result numbers |
+
+### Patterns
+
+- **Split headings.** A heading is often one thought in two tones: the claim in ink, the qualification in muted. `"Selected work," / "measured after launch."` Use the `muted` prop on `PageCover`, `SectionHead` and `MaskedTitle`; don't change size or weight between the halves.
+- **Labels in brackets.** Section labels are `type-micro` in secondary grey, wrapped in brackets: `(Services)`, `(02 In motion)`. Numbered when the page is a sequence.
+- **Index numbers.** Two digits, tabular, quiet grey: `01`, `02`. Use `pad2()`.
+- **Figures.** Any number that changes or lines up in a column gets `tabular-nums`.
+- **Measure.** Body copy max ~62ch; leads ~46ch; quotes ~24ch.
+- **Never** set body copy below 13px, or use weights other than 300/400/500.
+
+---
+
+## 4. Layout
+
+### Grid
+
+- **12 columns** from 810px up, single column below.
+- The signature split is **4 / 8**: a label or index on the left four columns, content on the right eight. Page covers, section heads, case-study briefs, the legal pages and the 404 all use it.
+- Feature chapters use **5 / 6** with a one-column gap (`col-span-5` + `col-span-6 col-start-7`), with the visual pinned on the left (Services) or right (In motion).
+- Column gap: `gap-3` (12px). Row gaps between blocks: `gap-6` to `gap-16`.
+
+### Breakpoints
+
+| Name | Min width | What changes |
+|---|---|---|
+| Phone | 0 | Single column, 14px gutters, 96px section padding |
+| Tablet | 810px | 12-col grid, 20px gutters, 160px section padding, tablet type |
+| Wide | 1024px | Pinned chapters and sticky columns switch on; contact preview appears |
+| Desktop | 1200px | Desktop type; header shows the full nav |
+
+### Spacing utilities (`src/index.css`)
+
+| Class | Phone | ≥ 810px |
+|---|---|---|
+| `editorial-gutter` | 14px left/right | 20px left/right |
+| `section-py` | 96px top/bottom | 160px top/bottom |
+| `section-pt` / `section-pb` | 96px | 160px |
+
+Page content starts under the fixed header: `pt-[72px]` phone, `pt-[88px]` tablet and up. Sticky columns sit at `top-[96px]`.
+
+### Rules and surfaces
+
+- Sections and lists are divided by 1px hairlines (`border-[#DEDAD3]`, or `border-[#F5F3EF]/12` on dark). No shadows, except the custom cursor and the Project Files folder.
+- Images sit on a `#ECE9E3` plate (`#2A2926` on dark) so space is held before they load.
+- Aspect ratios: **4:5** portrait plates (chapters, graphics), **4:3** founder cards, full-bleed **16:9-ish** gallery images.
+
+### Layers (z-index)
+
+| Layer | z |
+|---|---|
+| Section internals | 3–5 |
+| Header | 40 |
+| Menu overlay | 50 |
+| Work list cursor preview | 60 |
+| Preloader | 9200 |
+| Page-change curtain | 9300 |
+| Custom cursor, scroll progress bar | 9500 |
+| Skip link (focused) | 9600 |
+
+---
+
+## 5. Components
+
+### Global
+
+| Component | File | Notes |
+|---|---|---|
+| Header | `components/Header.tsx` | Fixed, `mix-blend-difference` so it reads on light and dark. Wordmark · IST clock · availability · nav (≥1200) · Menu. Current page underlined with `aria-current`. |
+| Menu overlay | `components/MenuOverlay.tsx` | Full-screen dark list, numbered `01–05`, image preview per item; stops Lenis while open. |
+| Page transition | `components/PageTransition.tsx` | Curtain wipes up (520ms), names the destination with its menu number, lifts off (640ms). Easing `cubic-bezier(0.76, 0, 0.24, 1)`. |
+| Preloader | `components/Preloader.tsx` | Once per session (`sessionStorage` flag `wingman_preloader_seen`). |
+| Custom cursor | `components/CustomCursor.tsx` | Fine pointers only. Any element can set `data-cursor-label="Read"` to show a label. |
+| Scroll progress | `motion/primitives.tsx` → `ScrollProgressBar` | 2px hairline at the very top. |
+| Footer | `components/Footer.tsx` | Contact line, page/social/legal links, local time, `type-giga` wordmark. |
+| RollingText | `components/RollingText.tsx` | The signature link hover: the label rolls up and is replaced by a copy from below (320ms). Use for every text link. |
+| Plate | `components/Plate.tsx` | Image with toned placeholder, fade-in and `srcSet`. Always pass `sizes`. |
+| WingMark | `components/WingMark.tsx` | The wing logo; `unfold` animates it open. |
+
+### Inner-page kit (`components/page/kit.tsx`)
+
+| Component | What it does |
+|---|---|
+| `PageCover` | Context row (label + up to three facts), split title with masked word reveal, lead paragraph, optional children. Every inner page starts with it. |
+| `SectionHead` | `(Label)` on the left four columns, split `TYPE.item` heading on the right eight, optional count. |
+| `MaskedTitle` | Words rise out of their own masks in sequence. `onMount` for covers; otherwise plays on scroll-in. |
+| `ExpandingPlate` | Image that grows from 84% to full width as it scrolls in, with figure number, corner tag and caption row. |
+| `ScrubText` | Paragraph whose words light up from 18% to full opacity as you scroll through it. For approaches and quotes. |
+| `StickyChapters` | Three chapters: photo stack pinned on one side and clip-wiping between images, text on the other; the active chapter gets a sage tick. |
+
+### Scroll graphics (`components/graphics/`)
+
+Product-style motion graphics drawn in SVG and played by scroll. One per discipline and case study:
+
+| Key | Component | Story |
+|---|---|---|
+| `build` | `BuildGraphic` | Northbound: storefront assembles → budget sweep → Lighthouse 97 → build 4h10m → 9 min → deploy toast |
+| `brand` | `BrandGraphic` | Kvartal: construction grid → wordmark onto cap height/baseline → palette → signage type → 60-page book |
+| `growth` | `GrowthGraphic` | Lett Health: positioning typed → cost per booking −54% over two quarters → channels → monthly report |
+| `system` | `SystemGraphic` | Havn: 41 button styles collapse to 3 → tokens → code → one library to four squads |
+
+Shared rules (`graphics/shared.tsx`):
+
+- Every graphic is one **400 × 500 SVG** (the 4:5 plate), driven by a single `MotionValue` from 0 to 1. Nothing re-renders while it plays.
+- Two tones, `light` and `dark`, from `PALETTES` — the site colours, nothing new.
+- Build pieces with `useSeg(progress, start, end)` (eased 0→1 over a slice of the scroll) and `useLerp`. Use `LiveText` for counters and `Panel` for cards that rise in.
+- Each graphic exports its `*_STEPS` (title, text, progress at which it starts). Steps must use the same facts as the case study.
+- `GraphicStory` pins a graphic for ~3.8 screens beside its steps (clickable to jump). `useScrubProgress` plays one as it scrolls past (Services on phones).
+- Register new graphics in `GRAPHICS`, `GRAPHIC_FOR_CASE` and `GRAPHIC_FOR_SERVICE` in `graphics/index.tsx`.
+
+### Buttons, chips, fields
+
+- **Primary button:** ink fill (`#2A2926`), canvas text, `type-micro`, min-height 44px, square, arrow icon `ArrowUpRight`. On dark, inverted.
+- **Secondary button:** 1px border in ink (or `#F5F3EF` on dark), transparent fill.
+- **Chips / filters:** `type-micro`, 1px `#DEDAD3` border, min-height 40px; selected = ink fill. Toggle with `aria-pressed`.
+- **Segmented toggle:** shared sliding pill (`layoutId`), e.g. Work's List / Grid.
+- **Fields:** label above in `type-micro`, borderless input with a 1px bottom rule that draws in ink on focus and `#9A4B3C` on error. Errors are plain sentences linked with `aria-describedby`.
+- **Touch targets:** at least 40px (44px for primary actions).
+
+---
+
+## 6. Motion
+
+### Tokens
+
+| Token | Value | Use |
+|---|---|---|
+| `EASE_EDITORIAL` | `cubic-bezier(0.22, 1, 0.36, 1)` | Default for everything that settles |
+| Curtain ease | `cubic-bezier(0.76, 0, 0.24, 1)` | Page-change curtain, full-screen wipes |
+| Reveal | 0.85s, 14px rise | `Reveal` — blocks settling into view |
+| Stagger | 0.07s step, 0.7s per item | `Stagger` / `StaggerItem` — lists |
+| Link roll | 320ms | `RollingText` |
+| Hover fills | 300–500ms | Background and colour changes |
+| Viewport trigger | once, 18% visible, −8% bottom margin | All scroll-in reveals |
+| Parallax spring | stiffness 260, damping 42, mass 0.35 | `Parallax`, `ParallaxMedia`, `useSectionProgress` |
+| Graphic spring | stiffness 170, damping 32, mass 0.35 | Scroll graphics |
+
+### Scroll
+
+- **Lenis** smooth scrolling (`motion/useSmoothScroll.ts`), `lerp 0.1`, driven from Framer Motion's frame loop so scroll and scroll-linked transforms update in the same tick. Native momentum on touch. Off with reduced motion.
+- Scroll to anchors with `scrollToSection(id, reduced)`; use `window.__lenis.scrollTo()` for programmatic jumps.
+
+### What moves, and how
+
+- **Settle, don't slide.** Rises are 8–16px. Nothing overshoots or bounces.
+- **Masks over fades** for headings: words rise out of a clipped line.
+- **Clip-path wipes** for images arriving (bottom-up) and for page changes.
+- **Parallax** stays under ~90px of travel; images are oversized so no edge ever shows.
+- **Scrubbed motion** (ScrubText, ExpandingPlate, graphics) is tied to scroll position so the reader controls the pace, and it reverses when scrolling back.
+- **Counters** count up once in view (`CountUp`) or follow scroll (`LiveText`).
+- **Pinned sections** must say they're scrollable ("Scroll to play ↓") and show progress (step rails, the figure progress line).
+- Only animate `transform`, `opacity`, `clip-path` and SVG `pathLength`. Never animate layout properties during scroll.
+
+### Reduced motion
+
+`useReducedMotion()` (`hooks/useStudioUtils`) is checked by every animated component:
+
+- Reveals render in place; masks and wipes are skipped.
+- Lenis is off; parallax layers are static.
+- Pinned graphics render finished (`progress = 1`) beside the full list of steps, without pinning.
+- CSS animations are reduced to a single 0.01ms frame globally.
+
+---
+
+## 7. Interaction
+
+- **Cursor labels** on things you can open: `data-cursor-label="Read"`, `"Open file"`, `"Let's talk"`.
+- **Pointer previews** only with a fine pointer at ≥1024px (`(hover: hover) and (pointer: fine)`). Touch devices get a version that doesn't depend on hover (Work defaults to Grid on touch).
+- **Swipe on touch:** where a click opens and closes something, touch adds a horizontal swipe for the same action — Project Files opens on swipe left and closes on swipe right. The element sets `touch-action: pan-y` so vertical scrolling stays native, needs ~56px of mostly horizontal travel (less for a quick flick), and swallows the tap that ends a swipe. Hints change to match the device ("Swipe left to open" vs. "Click the folder").
+- **Hover:** text links roll; rows fill with `#ECE9E3` and nudge their title 8px right; arrows slide in.
+- **Current state:** `aria-current` plus a visible underline or ink weight; sage only for live/ready status.
+- **Forms:** the Contact brief validates on submit, scrolls to the first problem, and composes an email (`mailto:`) — nothing is posted anywhere. The live preview beside it is decorative (`aria-hidden`).
+- **Copy actions** confirm inline ("Copied") with `aria-live="polite"`.
+
+---
+
+## 8. Accessibility
+
+- Skip link to `#main-content` on every page; each page has one `<main id="main-content">` and one `h1`.
+- Focus ring: 1px `currentColor` outline, 4px offset (`:focus-visible`). Never remove it.
+- Every section is labelled (`aria-labelledby` to its heading, or `aria-label`).
+- Graphics are `role="img"` with an `aria-label` describing what they show; decorative motion is `aria-hidden`.
+- Colour contrast: body text uses `#2A2926` or `#6E6B64` on `#F5F3EF`. `#A9A59D` is for non-essential meta and index numbers only.
+- Filters hide non-matching items from assistive tech (`aria-hidden`, `tabIndex={-1}`), not just visually.
+
+---
+
+## 9. Voice and content
+
+- Plain, specific, first person plural ("we"). Short sentences. British spelling (colour, organise).
+- Lead with what changed, then how. Prefer a measured result to an adjective.
+- Labels are nouns in brackets; buttons are verbs with an arrow: "Start a project →", "Read the Northbound case study →".
+- Numbers: figures for anything measured (`54%`, `9 min`, `12 weeks`); words for small counts in prose ("four squads").
+- Location and time: India, IST. Founded 2026.
+- **Source of truth for claims:** `src/data/caseStudies.ts` and `src/data/studioData.ts`. Copy, results and graphics read from or match these.
+
+---
+
+## 10. Pages
+
+| Route | File | Anatomy |
+|---|---|---|
+| `/` | `pages/HomePage.tsx` | Hero → Intro → Clients → Selected works → Statement → Services → Process → Results → Image strip → Voices → Project files → FAQ → Contact CTA |
+| `/work` | `pages/WorkPage.tsx` | Cover → filters + List/Grid → archive → CTA |
+| `/work/<slug>` | `pages/CaseStudyPage.tsx` | Cover + facts + expanding plate → 01 Brief → 02 In motion (graphic) → 03 Process (dark, sticky chapters) → gallery → 04 Results → client quote → Next project |
+| `/services` | `pages/ServicesPage.tsx` | Cover + index → one chapter per discipline (alternating light/dark, graphic pinned) → Process → Three ways in → FAQ → CTA |
+| `/about` | `pages/AboutPage.tsx` | Cover + studio frame → Story (dark) → Founders → CTA |
+| `/contact` | `pages/ContactPage.tsx` | Cover → five-step brief + live email preview → studio details → FAQ |
+| `/privacy-policy`, `/terms` | `pages/LegalPage.tsx` | Cover → sticky contents + sections (template text) |
+| anything else | `pages/NotFoundPage.tsx` | Cover + three ways back |
+
+The menu numbers pages `01 Home · 02 Work · 03 Services · 04 About · 05 Contact`; the page curtain shows the same number.
+
+---
+
+## 11. How to add things
+
+### A new page
+
+1. Add the route to `Route`, `resolve()` and `routeMeta()` in `src/routes.ts` (title, description, menu number, label).
+2. Add it to `STATIC_ROUTES` so the build writes `dist/<route>/index.html`.
+3. Render it in `renderPage()` in `src/App.tsx`.
+4. Start with `PageCover`; build sections from `SectionHead`, the type classes and `TYPE`; end with `ContactCta` or a clear next step.
+5. Link to it with `linkProps("/path")` (from `src/router.ts`) so navigation uses the curtain.
+
+### A new case study
+
+1. Add an entry to `CASE_STUDIES` in `src/data/caseStudies.ts` (brief, approach, three chapters, gallery, three results, optional quote). The route and static file follow automatically.
+2. Optionally map it to a graphic in `GRAPHIC_FOR_CASE`; without one, the In motion chapter is skipped.
+
+### A new scroll graphic
+
+1. Create `graphics/<Name>Graphic.tsx`: a `Canvas` 400 × 500, colours from `PALETTES[tone]`, every moving value from `useSeg` / `useLerp` / `useTransform` on the `progress` prop.
+2. Export `<NAME>_STEPS` with the same facts as its case study.
+3. Register it in `GRAPHICS` (and the case/service maps).
+4. Check it at progress 0, mid-way and 1, in both tones, at 390px and 1440px, and with reduced motion.
+
+---
+
+## 12. Engineering notes
+
+- **Stack:** React 19, Vite 7, Tailwind v4, Framer Motion 12, Lenis, TypeScript (strict, no unused locals).
+- **Single-file build:** `vite-plugin-singlefile` inlines everything into `dist/index.html`; a build plugin copies it per route with the right `<title>` and description, rewriting icon paths for nested folders. Asset references stay relative (`./`).
+- **Images** load from the Framer CDN through `framerImage()` / `srcSetFor()` with explicit `sizes`.
+- **Performance:** no `will-change` on lists of small elements; scroll-linked values are motion values, not React state; heavy sections are wrapped in `ErrorBoundary` so one failure can't blank a page.
+- **Checks before pushing:** `npx tsc --noEmit -p . && npm run build`, then look at the changed pages at 390px and 1440px.
