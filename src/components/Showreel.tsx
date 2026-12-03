@@ -4,13 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Magnetic } from "@/components/ui/magnetic";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal } from "../motion/primitives";
+import { useContent } from "../cms/content";
 
-const REEL = {
-  full: { src: "/reel/wingman-studio-reel.mp4", poster: "/reel/wingman-studio-reel-poster.jpg" },
-  /* 720p60, Main profile: what phones and tablets get — a quarter of the
-     size and a decode level every phone handles in hardware. */
-  light: { src: "/reel/wingman-studio-reel-720.mp4", poster: "/reel/wingman-studio-reel-poster-720.jpg" },
-};
 /* Fullscreen with vendor fallbacks. iPhone Safari can't fullscreen an
    element, only a <video> (its native player), so that's the last resort. */
 type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
@@ -21,8 +16,9 @@ const fsElement = () => {
   return d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
 };
 
-const pickReel = () =>
-  typeof window !== "undefined" && window.matchMedia("(max-width: 1199px), (pointer: coarse)").matches ? REEL.light : REEL.full;
+/* Phones and anything under 1200px get the lighter (720p) file. */
+const wantsLight = () =>
+  typeof window !== "undefined" && window.matchMedia("(max-width: 1199px), (pointer: coarse)").matches;
 
 /* Showreel: the 15-second "One Line." reel, between the selected works and the
    archive link. The frame opens from a narrow slot as it scrolls in; the video
@@ -36,14 +32,18 @@ export const Showreel: React.FC = () => {
      until the visitor has clicked, tapped or pressed a key on the page; if
      that happens the reel starts muted and the sound comes on with their
      first interaction — unless they've muted it themselves. */
-  const [muted, setMuted] = useState(false);
-  const wantSound = useRef(true);
+  const sr = useContent().home.showreel;
+  const [muted, setMuted] = useState(!sr.soundOn);
+  const wantSound = useRef(Boolean(sr.soundOn));
   const autoMuted = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const arrivedRef = useRef(false);
   const [isFull, setIsFull] = useState(false);
-  const [reel] = useState(pickReel);
+  const [light] = useState(wantsLight);
+  const reel = light
+    ? { src: sr.srcMobile || sr.src, poster: sr.posterMobile || sr.poster }
+    : { src: sr.src || sr.srcMobile, poster: sr.poster || sr.posterMobile };
   /* The file is only requested once the frame is close to the screen, so it
      never competes with the page's first load. */
   const [near, setNear] = useState(false);
@@ -199,20 +199,18 @@ export const Showreel: React.FC = () => {
     <section id="showreel" aria-labelledby="showreel-heading" className="section-py w-full bg-[#F5F3EF]">
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
-          <p className="type-micro text-[#6E6B64]">(Showreel)</p>
+          <p className="type-micro text-[#6E6B64]">({sr.label})</p>
           <div className="flex items-baseline gap-2.5 pt-1">
             <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
-              15s
+              {sr.figure}
             </span>
-            <span className="type-micro text-[#8A867E]">120 BPM, one line</span>
+            <span className="type-micro text-[#6E6B64]">{sr.figureLabel}</span>
           </div>
         </Reveal>
         <Reveal delay={0.06} className="min-[810px]:col-span-8">
           <h2 id="showreel-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
-            One line, four disciplines.{" "}
-            <span className="text-[#6E6B64]">
-              Web development, branding, marketing and design systems, drawn from a single hairline.
-            </span>
+            {sr.title}{" "}
+            <span className="text-[#6E6B64]">{sr.muted}</span>
           </h2>
         </Reveal>
       </div>
@@ -240,7 +238,7 @@ export const Showreel: React.FC = () => {
             onClick={togglePlay}
             onDoubleClick={toggleFull}
             data-cursor-label={playing ? "Pause" : "Play"}
-            aria-label="Wingman Studio showreel: One Line"
+            aria-label={sr.videoLabel}
             className={`absolute inset-0 h-full w-full cursor-pointer ${isFull ? "object-contain" : "object-cover"}`}
           />
 
@@ -266,7 +264,7 @@ export const Showreel: React.FC = () => {
                 className="type-micro flex h-10 min-w-10 cursor-pointer items-center justify-center gap-2.5 bg-[#1C1B19] px-3 min-[810px]:h-11 min-[810px]:px-4 text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
               >
                 {muted ? <VolumeX className="h-4 w-4" strokeWidth={1.5} /> : <Volume2 className="h-4 w-4" strokeWidth={1.5} />}
-                <span className="hidden min-[810px]:inline">{muted ? "Sound on" : "Sound off"}</span>
+                <span className="hidden min-[810px]:inline">{muted ? sr.soundOnLabel : sr.soundOffLabel}</span>
               </button>
             </Magnetic>
             <Magnetic strength={0.25}>

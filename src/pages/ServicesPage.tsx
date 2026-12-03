@@ -5,42 +5,20 @@ import { ContactCta } from "../components/ContactCta";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Faq } from "../components/Faq";
 import { ContextRow, MaskedTitle, SectionHead, TYPE, pad2 } from "../components/page/kit";
-import { GRAPHICS, GRAPHIC_FOR_SERVICE, useScrubProgress } from "../components/graphics";
+import { GRAPHICS, useScrubProgress, type GraphicKey } from "../components/graphics";
 import { ProcessTrack } from "../components/ProcessTrack";
 import { RollingText } from "../components/RollingText";
-import { CASE_STUDIES } from "../data/caseStudies";
-import { SERVICES, type ServiceItem } from "../data/studioData";
+import { useContent } from "../cms/content";
+import type { Docs } from "../cms/seed";
+import { fill } from "../cms/text";
+import { Plate } from "../components/Plate";
+
+type ServiceItem = Docs["services"]["items"][number];
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
 import { linkProps } from "../router";
 
-/* What each engagement looks like in practice. Timelines and starting
-   prices are the ones the FAQ already gives. */
-const DETAIL: Record<string, { timeline: string; from: string; caseSlug: string }> = {
-  "01": { timeline: "8–12 weeks", from: "From €25k", caseSlug: "northbound" },
-  "02": { timeline: "4–6 weeks", from: "From €18k", caseSlug: "kvartal" },
-  "03": { timeline: "Quarterly", from: "Scoped in week one", caseSlug: "lett-health" },
-  "04": { timeline: "Scoped in week one", from: "From €60k", caseSlug: "havn" },
-};
-
-const MODELS = [
-  {
-    title: "Fixed-scope project",
-    text: "A defined outcome, a fixed price after the first week, and a launch date we hold ourselves to.",
-    best: "Identities, sites, replatforms",
-  },
-  {
-    title: "Monthly retainer",
-    text: "After launch, or for growth work: a standing slot in our week and a monthly report that shows its working.",
-    best: "Campaigns, iteration, SEO",
-  },
-  {
-    title: "Inside your team",
-    text: "We sit in your sprints and ship into your repo and your CMS from week one, handing over as we go.",
-    best: "Design systems, product teams",
-  },
-];
 
 const anchor = (s: ServiceItem) => `service-${s.number}`;
 
@@ -53,6 +31,8 @@ const LINE_Y = 10;
 const LINE_H = 72;
 
 const ServicesMasthead: React.FC = () => {
+  const { servicesPage: sp, services } = useContent();
+  const SERVICES = services.items;
   const reduced = useReducedMotion();
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -81,7 +61,7 @@ const ServicesMasthead: React.FC = () => {
 
   return (
     <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] text-[#2A2926] min-[810px]:pt-[88px]">
-      <ContextRow label="Services" context={["04 disciplines", "One team", "India"]} />
+      <ContextRow label="Services" context={sp.context} />
       {/* Set like the About cover: the statement in lead type on the right
           two-thirds, no display-size title. */}
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-12 min-[810px]:pt-16 min-[810px]:[@media(min-height:880px)]:pb-16 min-[810px]:[@media(min-height:880px)]:pt-24">
@@ -89,19 +69,19 @@ const ServicesMasthead: React.FC = () => {
         <div className="flex flex-col gap-5 min-[810px]:col-span-8">
           <Reveal>
             <h1 id="page-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
-              Four disciplines, one team&nbsp;— web, brand, growth and systems under one roof.
+              {sp.title}
             </h1>
           </Reveal>
           <Reveal delay={0.06}>
             <p className="type-lead max-w-[46ch] text-[#6E6B64]">
-              So the website never quietly ignores the brand, and the marketing answers to the same numbers as everything else.
+              {sp.lead}
             </p>
           </Reveal>
         </div>
       </div>
 
       <nav aria-label="Services on this page" className="editorial-gutter pb-16 min-[810px]:pb-20">
-        <p className="type-micro mb-3 text-[#6E6B64]">(One line, four ways in)</p>
+        <p className="type-micro mb-3 text-[#6E6B64]">({sp.lineLabel})</p>
         <div ref={wrapRef} className="relative">
           {/* The line (≥1024) */}
           {geo ? (
@@ -237,50 +217,59 @@ const ServicesMasthead: React.FC = () => {
    the process (the same pinned track as home), how we can work together,
    and the questions people ask before signing. */
 export const ServicesPage: React.FC = () => {
+  const { servicesPage: sp, services } = useContent();
+  const SERVICES = services.items;
+  const MODELS = sp.models.items;
   return (
     <main id="main-content" className="w-full">
       <ServicesMasthead />
 
       {SERVICES.map((s, i) => (
-        <ErrorBoundary key={s.number}>
+        <ErrorBoundary key={i + s.number}>
           <ServiceChapter s={s} dark={i % 2 === 1} />
         </ErrorBoundary>
       ))}
 
-      <ErrorBoundary>
-        <ProcessTrack />
-      </ErrorBoundary>
+      {sp.showProcess ? (
+        <ErrorBoundary>
+          <ProcessTrack />
+        </ErrorBoundary>
+      ) : null}
 
       {/* Ways of working */}
+      {MODELS.length ? (
       <section id="models" aria-labelledby="models-heading" className="section-py editorial-gutter w-full bg-[#F5F3EF]">
         <SectionHead
           id="models-heading"
-          label="Working together"
-          title="Three ways in."
-          muted="Pick the one that fits how your team already works; we'll say so if another would suit you better."
+          label={sp.models.label}
+          title={sp.models.title}
+          muted={sp.models.muted}
         />
         <Stagger step={0.08} className="grid grid-cols-1 border-t border-[#DEDAD3] min-[810px]:grid-cols-3">
           {MODELS.map((m, i) => (
             <StaggerItem
-              key={m.title}
+              key={i + m.title}
               className="group flex flex-col justify-between gap-8 min-[810px]:min-h-[260px] min-[810px]:gap-10 border-b border-[#DEDAD3] p-5 transition-colors duration-500 hover:bg-[#ECE9E3] min-[810px]:p-7 min-[810px]:[&:not(:last-child)]:border-r"
             >
               <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
               <div className="flex flex-col gap-3">
                 <span className={`${TYPE.item} text-[#2A2926]`}>{m.title}</span>
                 <span className="type-body max-w-[40ch] text-[#6E6B64]">{m.text}</span>
-                <span className="type-micro pt-2 text-[#8A867E] transition-colors duration-300 group-hover:text-[#2A2926]">
-                  Best for · {m.best}
+                <span className="type-micro pt-2 text-[#6E6B64] transition-colors duration-300 group-hover:text-[#2A2926]">
+                  {sp.models.bestForLabel} · {m.best}
                 </span>
               </div>
             </StaggerItem>
           ))}
         </Stagger>
       </section>
+      ) : null}
 
-      <ErrorBoundary>
-        <Faq />
-      </ErrorBoundary>
+      {sp.showFaq ? (
+        <ErrorBoundary>
+          <Faq />
+        </ErrorBoundary>
+      ) : null}
       <ErrorBoundary>
         <ContactCta />
       </ErrorBoundary>
@@ -302,10 +291,12 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
   const figureP = useScrubProgress(figRef, ["start 0.9", "end 0.4"]);
   const finished = useMotionValue(1);
   const progress = reduced ? finished : wide ? chapterP : figureP;
-  const g = GRAPHICS[GRAPHIC_FOR_SERVICE[s.number]];
-  const Graphic = g.C;
-  const d = DETAIL[s.number];
-  const cs = CASE_STUDIES.find((c) => c.slug === d.caseSlug);
+  const { servicesPage, projects } = useContent();
+  const L = servicesPage.chapter;
+  const g = GRAPHICS[s.graphic as GraphicKey];
+  const Graphic = g?.C;
+  const d = { timeline: s.timeline, from: s.from };
+  const cs = projects.find((c) => c.slug === s.caseSlug);
 
   const ink = dark ? "text-[#F5F3EF]" : "text-[#2A2926]";
   const soft = dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]";
@@ -324,17 +315,21 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
       <div className="grid grid-cols-1 gap-10 min-[1024px]:min-h-[100svh] min-[1024px]:grid-cols-12 min-[1024px]:items-center min-[1024px]:gap-3 min-[1024px]:pb-10 min-[1024px]:pt-[80px]">
         <div className="min-[1024px]:col-span-5">
           <div ref={figRef} className="svc-fit mx-auto">
-            <Graphic progress={progress} tone={dark ? "dark" : "light"} />
+            {Graphic ? (
+              <Graphic progress={progress} tone={dark ? "dark" : "light"} />
+            ) : (
+              <Plate src={s.previewImage} alt={s.previewAlt} tone={dark ? "dark" : "light"} sizes="(min-width: 1024px) 40vw, 100vw" className="aspect-[4/5] w-full" />
+            )}
             <div className="flex items-baseline justify-between pt-3">
               <span className={`type-micro tabular-nums ${faint}`}>({s.number}) / 04</span>
-              <span className={`type-micro ${soft}`}>{g.caption}</span>
+              <span className={`type-micro ${soft}`}>{g ? g.caption : s.title}</span>
             </div>
           </div>
         </div>
 
         <div className="flex flex-col gap-8 min-[1024px]:col-span-6 min-[1024px]:col-start-7 min-[1024px]:gap-7 min-[1024px]:[@media(max-height:800px)]:gap-5">
           <div className="flex flex-col gap-4 min-[1024px]:[@media(max-height:800px)]:gap-3">
-            <p className={`type-micro ${soft}`}>({s.number}) Service</p>
+            <p className={`type-micro ${soft}`}>({s.number}) {L.serviceLabel}</p>
             <MaskedTitle
               as="h2"
               id={`${anchor(s)}-title`}
@@ -349,7 +344,7 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
           {/* What you get */}
           <div>
             <Reveal>
-              <p className={`type-micro pb-2.5 ${soft}`}>What you get</p>
+              <p className={`type-micro pb-2.5 ${soft}`}>{L.deliverablesLabel}</p>
             </Reveal>
             <Stagger step={0.06} className={`border-t ${line}`}>
               {s.deliverables.map((x, i) => (
@@ -373,8 +368,8 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
           {/* Facts and proof, one row */}
           <Reveal className={`grid grid-cols-2 border-t ${line} min-[810px]:grid-cols-3`}>
             {[
-              { k: "Typical timeline", v: d.timeline },
-              { k: "Investment", v: d.from },
+              { k: L.timelineLabel, v: d.timeline },
+              { k: L.investmentLabel, v: d.from },
             ].map((f, i) => (
               <div key={f.k} className={`flex flex-col gap-1.5 py-4 pr-4 ${i === 1 ? `border-l ${line} pl-4` : ""}`}>
                 <span className={`type-micro ${soft}`}>{f.k}</span>
@@ -382,7 +377,7 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
               </div>
             ))}
             <div className={`col-span-2 flex flex-col gap-1.5 border-t ${line} py-4 min-[810px]:col-span-1 min-[810px]:border-l min-[810px]:border-t-0 min-[810px]:pl-4`}>
-              <span className={`type-micro ${soft}`}>Proof</span>
+              <span className={`type-micro ${soft}`}>{L.proofLabel}</span>
               <span className="flex items-baseline gap-2.5">
                 <span className="text-[28px] font-light leading-none tracking-[-0.04em] tabular-nums">{s.outcome.value}</span>
                 <span className={`type-small ${soft}`}>{s.outcome.label}</span>
@@ -393,7 +388,7 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
           {cs ? (
             <Reveal>
               <a {...linkProps(`/work/${cs.slug}`)} className="type-small -my-2 inline-flex min-h-[44px] w-fit items-center">
-                <RollingText>{`Read the ${cs.title} case study →`}</RollingText>
+                <RollingText>{fill(L.caseLink, { project: cs.title })}</RollingText>
               </a>
             </Reveal>
           ) : null}

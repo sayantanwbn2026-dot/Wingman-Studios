@@ -2,7 +2,7 @@ import { AnimatePresence, motion, useScroll, useSpring, useTransform } from "fra
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook";
-import { PROJECT_FILES } from "../data/studioData";
+import { useContent } from "../cms/content";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal } from "../motion/primitives";
@@ -11,9 +11,15 @@ import { EASE_EDITORIAL, Reveal } from "../motion/primitives";
    folder is out; the folder itself is the frosted-folder component, re-toned to
    the studio palette (see .wm-files overrides in index.css). As the section
    scrolls in, the table opens from a narrow slot to full bleed. */
-export const ProjectFiles: React.FC = () => {
+/* Nothing to show until the CMS has at least one file. */
+export const ProjectFiles: React.FC = () => (useContent().projectFiles.items.length ? <ProjectFilesInner /> : null);
+
+const ProjectFilesInner: React.FC = () => {
   const reducedMotion = useReducedMotion();
-  const [activeId, setActiveId] = useState(PROJECT_FILES[0].id);
+  const { home, projectFiles } = useContent();
+  const pf = home.projectFiles;
+  const PROJECT_FILES = projectFiles.items.map((f, i) => ({ ...f, id: f.id || `file-${i}` }));
+  const [activeId, setActiveId] = useState(PROJECT_FILES[0]?.id ?? "");
   const [isOpen, setIsOpen] = useState(false);
   const touch = useMediaQuery("(hover: none) and (pointer: coarse)");
   const active = PROJECT_FILES.find((f) => f.id === activeId) ?? PROJECT_FILES[0];
@@ -83,13 +89,13 @@ export const ProjectFiles: React.FC = () => {
       {/* Heading row */}
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
-          <p className="type-micro text-[#6E6B64]">(Project files)</p>
+          <p className="type-micro text-[#6E6B64]">({pf.label})</p>
           <div className="flex items-baseline gap-2.5 pt-1">
             <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
               {String(activeIndex + 1).padStart(2, "0")}
             </span>
             <span className="type-micro text-[#8A867E]">
-              of {String(PROJECT_FILES.length).padStart(2, "0")} on the table
+              of {String(PROJECT_FILES.length).padStart(2, "0")} {pf.countLabel}
             </span>
           </div>
         </Reveal>
@@ -97,9 +103,9 @@ export const ProjectFiles: React.FC = () => {
         <div className="min-[810px]:col-span-8 flex flex-col gap-7">
           <Reveal delay={0.06}>
             <h2 id="project-files-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
-              Open a file.{" "}
+              {pf.title}{" "}
               <span className="text-[#6E6B64]">
-                Every sheet inside is shipped work, sorted by discipline.
+                {pf.muted}
               </span>
             </h2>
           </Reveal>
@@ -177,7 +183,7 @@ export const ProjectFiles: React.FC = () => {
         id="project-files-stage"
         role="tabpanel"
         aria-label={`${active.label} project file`}
-        data-cursor-label={isOpen ? "Close" : "Open file"}
+        data-cursor-label={isOpen ? pf.closeLabel : pf.openLabel}
         className="parallax-layer relative w-full overflow-hidden bg-[#1C1B19]"
         style={reducedMotion ? undefined : { scale: stageScale }}
         onPointerEnter={() => {
@@ -208,7 +214,7 @@ export const ProjectFiles: React.FC = () => {
             </motion.span>
           </AnimatePresence>
           <span className="type-micro text-[#F5F3EF]/60">
-            {touch ? (isOpen ? "Swipe right to close" : "Swipe left to open") : isOpen ? "Esc to close · ← → next file" : "Click the folder · ← → to browse"}
+            {touch ? (isOpen ? pf.hintSwipeClose : pf.hintSwipeOpen) : isOpen ? pf.hintEsc : pf.hintClick}
           </span>
         </div>
 
@@ -291,10 +297,10 @@ export const ProjectFiles: React.FC = () => {
               subtitle={active.subtitle}
               line={active.line}
               footer={active.footer}
-              wordmark="Wingman"
+              wordmark={pf.wordmark}
               sheets={active.sheets}
-              openLabel="Open file"
-              closeLabel="Close file"
+              openLabel={pf.openLabel}
+              closeLabel={pf.closeLabel}
               tint="#8E9A8B"
               paper="#F5F3EF"
               background="#1C1B19"

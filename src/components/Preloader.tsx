@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { PRELOADER_FRAMES } from "../data/studioData";
+import { useContent } from "../cms/content";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 
 interface PreloaderProps {
@@ -8,6 +8,8 @@ interface PreloaderProps {
 
 export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
   const reducedMotion = useReducedMotion();
+  const { ui } = useContent();
+  const PRELOADER_FRAMES = ui.preloader.frames;
   const [shouldRender, setShouldRender] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -81,7 +83,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
     >
       <div className="flex items-center justify-between">
         <span className="type-micro text-[#F5F3EF]">
-          WINGMAN STUDIO — WEB · BRAND · GROWTH
+          {ui.preloader.title}
         </span>
         <span className="type-micro tabular-nums text-[#A9A59D]">
           {String(progress).padStart(2, "0")}%
@@ -97,7 +99,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
       </div>
 
       <div className="flex items-center justify-between">
-        <span className="type-micro text-[#8A867E]">India</span>
+        <span className="type-micro text-[#8A867E]">{ui.preloader.corner}</span>
         <div className="h-[1px] w-24 bg-[#1C1B19] overflow-hidden">
           <div
             className="h-full bg-[#F5F3EF] transition-all duration-100 ease-out"

@@ -6,18 +6,15 @@ import { Faq } from "../components/Faq";
 import { ContextRow, TYPE, pad2 } from "../components/page/kit";
 import { RollingText } from "../components/RollingText";
 import { StudioClock } from "../components/StudioClock";
-import { SOCIAL_LINKS, STUDIO_EMAIL } from "../data/studioData";
+import { useContent } from "../cms/content";
+import type { Docs } from "../cms/seed";
+import { fill } from "../cms/text";
+
+type ContactDoc = Docs["contact"];
+type FieldLabels = ContactDoc["preview"]["fields"];
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
 
-const NEEDS = ["Website", "Brand identity", "Marketing & growth", "Design system", "Not sure yet"];
-const BUDGETS = ["Under €25k", "€25–60k", "€60k+", "Not sure yet"];
-const TIMELINES = ["As soon as possible", "1–3 months", "3+ months", "Flexible"];
-const NEXT_STEPS = [
-  { title: "We reply", text: "Within one working day, usually with a few questions." },
-  { title: "A first call", text: "Thirty minutes with both founders. No deck, just your problem." },
-  { title: "A written plan", text: "Scope, timeline and a fixed price within a week." },
-];
 
 type Brief = {
   name: string;
@@ -30,14 +27,14 @@ type Brief = {
 };
 const EMPTY: Brief = { name: "", email: "", company: "", needs: [], budget: "", timeline: "", message: "" };
 
-const composeBody = (b: Brief) =>
+const composeBody = (b: Brief, L: FieldLabels) =>
   [
-    `Name: ${b.name}`,
-    `Email: ${b.email}`,
-    b.company ? `Company: ${b.company}` : null,
-    `Looking for: ${b.needs.join(", ")}`,
-    b.budget ? `Budget: ${b.budget}` : null,
-    b.timeline ? `Timeline: ${b.timeline}` : null,
+    `${L.name}: ${b.name}`,
+    `${L.email}: ${b.email}`,
+    b.company ? `${L.company}: ${b.company}` : null,
+    `${L.needs}: ${b.needs.join(", ")}`,
+    b.budget ? `${L.budget}: ${b.budget}` : null,
+    b.timeline ? `${L.timeline}: ${b.timeline}` : null,
     "",
     b.message,
   ]
@@ -54,30 +51,34 @@ const answered = (b: Brief) =>
 /* Is the studio open right now (Mon–Fri, 10:00–19:00 IST), and if not,
    when will a reply come? Re-checked every minute. */
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-function studioStatus(): { open: boolean; line: string } {
+type Hours = { open: number; close: number; timezone: string };
+function studioStatus(h: Hours, now: ContactDoc["now"]): { open: boolean; line: string } {
   let day = new Date().getDay();
   let hour = new Date().getHours();
   try {
-    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: h.timezone || "Asia/Kolkata", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
     day = DAYS.indexOf(parts.find((p) => p.type === "weekday")?.value ?? "Mon");
     hour = Number(parts.find((p) => p.type === "hour")?.value ?? 12);
   } catch {
     /* fall back to the visitor's clock */
   }
   const weekday = day >= 1 && day <= 5;
-  if (weekday && hour >= 10 && hour < 19) return { open: true, line: "Studio open — expect a reply today" };
-  if (weekday && hour < 10) return { open: false, line: "Opens at 10:00 — reply this morning" };
-  if (day === 5 || day === 6 || day === 0) return { open: false, line: "Closed for the weekend — reply Monday" };
-  return { open: false, line: "Closed for the night — reply tomorrow morning" };
+  if (weekday && hour >= h.open && hour < h.close) return { open: true, line: now.open };
+  if (weekday && hour < h.open) return { open: false, line: now.beforeHours };
+  if (day === 5 || day === 6 || day === 0) return { open: false, line: now.weekend };
+  return { open: false, line: now.night };
 }
 
 function useStudioStatus() {
-  const [st, setSt] = useState(studioStatus);
+  const { settings, contact } = useContent();
+  const h = settings.hours;
+  const compute = () => studioStatus({ open: Number(h.open), close: Number(h.close), timezone: h.timezone }, contact.now);
+  const [, tick] = useState(0);
   useEffect(() => {
-    const t = window.setInterval(() => setSt(studioStatus()), 60_000);
+    const t = window.setInterval(() => tick((n) => n + 1), 60_000);
     return () => window.clearInterval(t);
   }, []);
-  return st;
+  return compute();
 }
 
 /* Contact masthead, built like the About cover: the context row, the ask
@@ -87,6 +88,8 @@ function useStudioStatus() {
 const ContactMasthead: React.FC = () => {
   const reduced = useReducedMotion();
   const status = useStudioStatus();
+  const { contact: ct, settings, ui } = useContent();
+  const STUDIO_EMAIL = settings.email;
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -101,31 +104,31 @@ const ContactMasthead: React.FC = () => {
   const value = "text-[20px] leading-[1.2] tracking-[-0.015em] text-[#2A2926] min-[810px]:text-[22px]";
   return (
     <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] min-[810px]:pt-[88px]">
-      <ContextRow label="Contact" context={["Reply within a day", "Mon–Fri · 10–19 IST", "Open for projects"]} live={2} />
+      <ContextRow label="Contact" context={ct.context} live={settings.availability.show ? ct.context.length - 1 : undefined} />
 
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-20 min-[810px]:pt-28">
         <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
         <div className="flex flex-col gap-5 min-[810px]:col-span-8">
           <Reveal>
             <h1 id="page-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
-              Tell us what you&rsquo;re making. A few lines is enough to start.
+              {ct.title}
             </h1>
           </Reveal>
           <Reveal delay={0.06}>
             <p className="type-lead max-w-[46ch] text-[#6E6B64]">
-              We reply within one working day, usually with questions&nbsp;— and the first call is always with both founders.
+              {ct.lead}
             </p>
           </Reveal>
         </div>
       </div>
 
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-4 min-[810px]:grid-cols-12 min-[810px]:gap-3">
-        <p className="type-micro text-[#6E6B64] min-[810px]:col-span-4 min-[810px]:pt-4">(Three ways in)</p>
+        <p className="type-micro text-[#6E6B64] min-[810px]:col-span-4 min-[810px]:pt-4">({ct.waysLabel})</p>
         <Reveal delay={0.12} className="grid grid-cols-1 gap-8 min-[810px]:col-span-8 min-[810px]:grid-cols-3 min-[810px]:gap-3">
           {/* Write */}
           <div className={cell}>
-            <p className="type-micro text-[#8A867E]">Write to us</p>
-            <a href={`mailto:${STUDIO_EMAIL}`} data-cursor-label="Write" className={`${value} -my-2.5 inline-flex min-h-[44px] w-fit items-center`}>
+            <p className="type-micro text-[#6E6B64]">{ct.write.label}</p>
+            <a href={`mailto:${STUDIO_EMAIL}`} data-cursor-label={ui.cursor.write} className={`${value} -my-2.5 inline-flex min-h-[44px] w-fit items-center`}>
               <RollingText>{STUDIO_EMAIL}</RollingText>
             </a>
             <button
@@ -134,18 +137,18 @@ const ContactMasthead: React.FC = () => {
               className="type-small inline-flex min-h-[40px] w-fit cursor-pointer items-center gap-2 text-[#6E6B64] transition-colors hover:text-[#2A2926]"
             >
               {copied ? <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />}
-              {copied ? "Copied" : "Copy address"}
+              {copied ? ct.write.copied : ct.write.copy}
             </button>
             <span role="status" aria-live="polite" className="sr-only">
-              {copied ? "Email address copied" : ""}
+              {copied ? ct.write.copied : ""}
             </span>
           </div>
 
           {/* The studio right now */}
           <div className={cell}>
-            <p className="type-micro text-[#8A867E]">In India now</p>
+            <p className="type-micro text-[#6E6B64]">{ct.now.label}</p>
             <p className={`${value} tabular-nums`}>
-              <StudioClock /> <span className="type-micro align-middle text-[#6E6B64]">IST</span>
+              <StudioClock /> <span className="type-micro align-middle text-[#6E6B64]">{settings.hours.timezoneLabel}</span>
             </p>
             <p className="type-small flex min-h-[40px] items-center gap-2.5 text-[#6E6B64]" aria-live="polite">
               <span aria-hidden="true" className="relative inline-flex h-1.5 w-1.5 shrink-0">
@@ -158,7 +161,7 @@ const ContactMasthead: React.FC = () => {
 
           {/* The brief */}
           <div className={cell}>
-            <p className="type-micro text-[#8A867E]">Send a brief</p>
+            <p className="type-micro text-[#6E6B64]">{ct.brief.label}</p>
             <a
               href="#brief"
               onClick={(e) => {
@@ -167,10 +170,10 @@ const ContactMasthead: React.FC = () => {
               }}
               className={`${value} group -my-2.5 inline-flex min-h-[44px] w-fit items-center gap-2`}
             >
-              <RollingText>Write a brief</RollingText>
+              <RollingText>{ct.brief.link}</RollingText>
               <ArrowDown className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" strokeWidth={1.5} />
             </a>
-            <p className="type-small flex min-h-[40px] items-center text-[#6E6B64]">Five questions, about two minutes.</p>
+            <p className="type-small flex min-h-[40px] items-center text-[#6E6B64]">{ct.brief.note}</p>
           </div>
         </Reveal>
       </div>
@@ -223,9 +226,11 @@ export const ContactPage: React.FC = () => {
           </aside>
         </div>
       </section>
-      <ErrorBoundary>
-        <Faq />
-      </ErrorBoundary>
+      {useContent().contact.showFaq ? (
+        <ErrorBoundary>
+          <Faq />
+        </ErrorBoundary>
+      ) : null}
     </main>
   );
 };
@@ -236,23 +241,26 @@ export const ContactPage: React.FC = () => {
    is the whole screen. */
 const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
   const reduced = useReducedMotion();
+  const { contact, settings } = useContent();
+  const P = contact.preview;
+  const STUDIO_EMAIL = settings.email;
   const done = answered(b);
   const ready = done === 5;
   const rows: { k: string; label: string; value: string }[] = [
-    { k: "name", label: "Name", value: b.name.trim() },
-    { k: "email", label: "Email", value: b.email.trim() },
-    { k: "company", label: "Company", value: b.company.trim() },
-    { k: "needs", label: "Looking for", value: b.needs.join(", ") },
-    { k: "budget", label: "Budget", value: b.budget },
-    { k: "timeline", label: "Timeline", value: b.timeline },
+    { k: "name", label: P.fields.name, value: b.name.trim() },
+    { k: "email", label: P.fields.email, value: b.email.trim() },
+    { k: "company", label: P.fields.company, value: b.company.trim() },
+    { k: "needs", label: P.fields.needs, value: b.needs.join(", ") },
+    { k: "budget", label: P.fields.budget, value: b.budget },
+    { k: "timeline", label: P.fields.timeline, value: b.timeline },
   ];
   const C = 2 * Math.PI * 9;
   return (
     <div aria-hidden="true">
-      <p className="type-micro pb-3 text-[#6E6B64]">(Your email, drafting)</p>
+      <p className="type-micro pb-3 text-[#6E6B64]">({P.label})</p>
       <div className="border border-[#DEDAD3] bg-[#ECE9E3]">
         <div className="flex items-center justify-between border-b border-[#DEDAD3] px-4 py-3">
-          <span className="type-micro text-[#2A2926]">New message</span>
+          <span className="type-micro text-[#2A2926]">{P.window}</span>
           <span className="flex gap-1.5">
             {[0, 1, 2].map((i) => (
               <span key={i} className="h-2 w-2 bg-[#DEDAD3]" />
@@ -261,13 +269,13 @@ const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
         </div>
         <div className="flex flex-col border-b border-[#DEDAD3] px-4">
           <div className="type-small flex gap-3 border-b border-[#DEDAD3] py-2.5">
-            <span className="w-14 shrink-0 text-[#A9A59D]">To</span>
+            <span className="w-14 shrink-0 text-[#6E6B64]">{P.to}</span>
             <span className="text-[#2A2926]">{STUDIO_EMAIL}</span>
           </div>
           <div className="type-small flex gap-3 py-2.5">
-            <span className="w-14 shrink-0 text-[#A9A59D]">Subject</span>
+            <span className="w-14 shrink-0 text-[#6E6B64]">{P.subject}</span>
             <span className="min-w-0 truncate text-[#2A2926]">
-              Project brief — <Live value={b.name.trim()} placeholder="your name" reduced={reduced} />
+              {contact.form.subject} — <Live value={b.name.trim()} placeholder={P.subjectPlaceholder} reduced={reduced} />
             </span>
           </div>
         </div>
@@ -275,7 +283,7 @@ const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
           {rows.map((r) =>
             r.k === "company" && !r.value ? null : (
               <div key={r.k} className="type-small flex gap-3">
-                <span className="w-20 shrink-0 text-[#A9A59D]">{r.label}</span>
+                <span className="w-20 shrink-0 text-[#6E6B64]">{r.label}</span>
                 <span className="min-w-0 break-words text-[#2A2926]">
                   <Live value={r.value} reduced={reduced} />
                 </span>
@@ -324,13 +332,13 @@ const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
                   transition={{ duration: 0.3 }}
                   className="inline-block"
                 >
-                  {ready ? "Ready to send" : `Drafting · ${done} of 5`}
+                  {ready ? P.ready : `${P.drafting} · ${done} of 5`}
                 </motion.span>
               </AnimatePresence>
             </span>
           </span>
           <span className={`type-micro inline-flex min-h-[28px] items-center px-3 transition-colors duration-500 ${ready ? "bg-[#2A2926] text-[#F5F3EF]" : "bg-[#DEDAD3] text-[#A9A59D]"}`}>
-            Send
+            {P.send}
           </span>
         </div>
       </div>
@@ -379,6 +387,9 @@ const Skeleton: React.FC<{ w: string; reduced: boolean }> = ({ w, reduced }) => 
 
 const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<Brief>> }> = ({ b, setB }) => {
   const reduced = useReducedMotion();
+  const { contact, settings, ui } = useContent();
+  const F = contact.form;
+  const STUDIO_EMAIL = settings.email;
   const uid = useId();
   const [tried, setTried] = useState(false);
   const [sent, setSent] = useState(false);
@@ -386,12 +397,12 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
 
   const errors = useMemo(() => {
     const e: Partial<Record<keyof Brief, string>> = {};
-    if (!b.name.trim()) e.name = "Your name, so we know who to reply to.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())) e.email = "An email address we can reply to.";
-    if (b.needs.length === 0) e.needs = "Pick at least one — “Not sure yet” is fine.";
-    if (b.message.trim().length < 10) e.message = "A sentence or two about the project.";
+    if (!b.name.trim()) e.name = F.errors.name;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())) e.email = F.errors.email;
+    if (b.needs.length === 0) e.needs = F.errors.needs;
+    if (b.message.trim().length < 10) e.message = F.errors.message;
     return e;
-  }, [b]);
+  }, [b, F]);
 
   // Goal gradient: five parts, filled as you go.
   const done = answered(b);
@@ -400,8 +411,8 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
   const toggleNeed = (n: string) => set("needs", b.needs.includes(n) ? b.needs.filter((x) => x !== n) : [...b.needs, n]);
 
   const mailto = `mailto:${STUDIO_EMAIL}?subject=${encodeURIComponent(
-    `Project brief${b.company ? ` — ${b.company}` : b.name ? ` — ${b.name}` : ""}`
-  )}&body=${encodeURIComponent(composeBody(b))}`;
+    `${F.subject}${b.company ? ` — ${b.company}` : b.name ? ` — ${b.name}` : ""}`
+  )}&body=${encodeURIComponent(composeBody(b, contact.preview.fields))}`;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -417,7 +428,7 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(composeBody(b));
+      await navigator.clipboard.writeText(composeBody(b, contact.preview.fields));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -442,20 +453,20 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
           <span className="inline-flex h-12 w-12 items-center justify-center bg-[#8E9A8B] text-[#0D0D0C]">
             <Check className="h-5 w-5" strokeWidth={1.5} />
           </span>
-          <h2 className={`${TYPE.item} max-w-[24ch] text-[#2A2926]`}>Your brief is in a new email, ready to send.</h2>
+          <h2 className={`${TYPE.item} max-w-[24ch] text-[#2A2926]`}>{F.sentTitle}</h2>
           <p className="type-body max-w-[46ch] text-[#6E6B64]">
-            If your email app didn&rsquo;t open, copy the brief and send it to {STUDIO_EMAIL}. Either way, we&rsquo;ll reply within one working day.
+            {fill(F.sentText, { email: STUDIO_EMAIL })}
           </p>
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
             <button type="button" onClick={copy} className="type-small inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[#2A2926]">
               {copied ? <Check className="h-4 w-4" strokeWidth={1.5} /> : <Copy className="h-4 w-4" strokeWidth={1.5} />}
-              {copied ? "Copied" : "Copy the brief"}
+              {copied ? F.copied : F.copyBrief}
             </button>
             <a href={mailto} className="type-small inline-flex min-h-[44px] items-center text-[#2A2926]">
-              <RollingText>Open the email again →</RollingText>
+              <RollingText>{F.openAgain}</RollingText>
             </a>
             <button type="button" onClick={() => setSent(false)} className="type-small inline-flex min-h-[44px] cursor-pointer items-center text-[#6E6B64] hover:text-[#2A2926]">
-              Edit the brief
+              {F.editBrief}
             </button>
           </div>
         </motion.div>
@@ -472,9 +483,9 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
           {/* Progress */}
           <div className="flex flex-col gap-3" id={`${uid}-progress`}>
             <div className="flex items-baseline justify-between">
-              <span className="type-micro text-[#6E6B64]">(Project brief)</span>
+              <span className="type-micro text-[#6E6B64]">({F.label})</span>
               <span className="type-micro tabular-nums text-[#2A2926]">
-                {done} of 5 <span className="text-[#6E6B64]">answered</span>
+                {done} of 5 <span className="text-[#6E6B64]">{F.answered}</span>
               </span>
             </div>
             <div className="relative h-[2px] w-full overflow-hidden bg-[#DEDAD3]" aria-hidden="true">
@@ -487,12 +498,12 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
             </div>
           </div>
 
-          <Step n={1} title="About you">
+          <Step n={1} title={F.step1}>
             <div className="grid grid-cols-1 gap-x-3 gap-y-8 min-[810px]:grid-cols-2">
-              <Field id={`${uid}-name`} label="Your name" value={b.name} onChange={(v) => set("name", v)} error={err("name")} autoComplete="name" />
+              <Field id={`${uid}-name`} label={F.nameLabel} value={b.name} onChange={(v) => set("name", v)} error={err("name")} autoComplete="name" />
               <Field
                 id={`${uid}-email`}
-                label="Email"
+                label={F.emailLabel}
                 type="email"
                 value={b.email}
                 onChange={(v) => set("email", v)}
@@ -501,7 +512,7 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
               />
               <Field
                 id={`${uid}-company`}
-                label="Company"
+                label={F.companyLabel}
                 optional
                 value={b.company}
                 onChange={(v) => set("company", v)}
@@ -511,27 +522,27 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
             </div>
           </Step>
 
-          <Step n={2} title="What do you need?" hint="Pick any that apply.">
-            <Chips id={`${uid}-needs`} options={NEEDS} selected={b.needs} onToggle={toggleNeed} multi error={err("needs")} label="What do you need?" />
+          <Step n={2} title={F.step2} hint={F.step2Hint}>
+            <Chips id={`${uid}-needs`} options={F.needs} selected={b.needs} onToggle={toggleNeed} multi error={err("needs")} label={F.step2} />
           </Step>
 
-          <Step n={3} title="Budget" hint="A rough range helps us suggest the right scope.">
-            <Chips options={BUDGETS} selected={b.budget ? [b.budget] : []} onToggle={(v) => set("budget", b.budget === v ? "" : v)} label="Budget" />
+          <Step n={3} title={F.step3} hint={F.step3Hint}>
+            <Chips options={F.budgets} selected={b.budget ? [b.budget] : []} onToggle={(v) => set("budget", b.budget === v ? "" : v)} label={F.step3} />
           </Step>
 
-          <Step n={4} title="Timeline">
+          <Step n={4} title={F.step4}>
             <Chips
-              options={TIMELINES}
+              options={F.timelines}
               selected={b.timeline ? [b.timeline] : []}
               onToggle={(v) => set("timeline", b.timeline === v ? "" : v)}
-              label="Timeline"
+              label={F.step4}
             />
           </Step>
 
-          <Step n={5} title="Tell us about it">
+          <Step n={5} title={F.step5}>
             <Field
               id={`${uid}-message`}
-              label="What are you making, and what would make it a success?"
+              label={F.messageLabel}
               multiline
               value={b.message}
               onChange={(v) => set("message", v)}
@@ -542,30 +553,30 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
           <div className="flex flex-col gap-4 border-t border-[#DEDAD3] pt-8">
             <button
               type="submit"
-              data-cursor-label="Send"
+              data-cursor-label={ui.cursor.send}
               className="group/btn relative isolate inline-flex h-14 w-fit cursor-pointer items-center gap-3 overflow-hidden bg-[#1C1B19] px-8 type-micro uppercase tracking-[0.08em] text-[#F5F3EF] transition-colors duration-500 hover:text-[#0D0D0C] before:absolute before:inset-0 before:-z-10 before:origin-bottom before:scale-y-0 before:bg-[#8E9A8B] before:transition-transform before:duration-500 before:ease-[cubic-bezier(0.22,1,0.36,1)] hover:before:scale-y-100 min-[810px]:h-16 min-[810px]:px-10"
             >
-              Write the email
+              {F.submit}
               <ArrowUpRight
                 className="h-4 w-4 transition-transform duration-500 group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5"
                 strokeWidth={1.5}
               />
             </button>
             <p className="type-small max-w-[46ch] text-[#6E6B64]">
-              Opens your email app with the brief filled in — nothing is sent until you press send.
+              {F.submitNote}
             </p>
             {answered(b) > 0 || b.company ? (
               <p className="type-small flex flex-wrap items-center gap-x-3 text-[#6E6B64]">
                 <span className="inline-flex items-center gap-2">
                   <Check className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
-                  Draft saved on this device
+                  {F.draftSaved}
                 </span>
                 <button
                   type="button"
                   onClick={() => setB(EMPTY)}
                   className="inline-flex min-h-[40px] cursor-pointer items-center text-[#6E6B64] underline decoration-[#DEDAD3] underline-offset-4 hover:text-[#2A2926] hover:decoration-[#2A2926]"
                 >
-                  Clear the form
+                  {F.clear}
                 </button>
               </p>
             ) : null}
@@ -604,6 +615,7 @@ const Field: React.FC<{
   className?: string;
 }> = ({ id, label, value, onChange, error, type = "text", optional, multiline, autoComplete, className = "" }) => {
   const [focus, setFocus] = useState(false);
+  const optionalLabel = useContent().contact.form.optional;
   const common = {
     id,
     value,
@@ -619,7 +631,7 @@ const Field: React.FC<{
     <div className={`flex flex-col gap-2 ${className}`}>
       <label htmlFor={id} className="type-micro flex items-baseline justify-between text-[#6E6B64]">
         {label}
-        {optional ? <span className="text-[#6E6B64]">Optional</span> : null}
+        {optional ? <span className="text-[#6E6B64]">{optionalLabel}</span> : null}
       </label>
       {multiline ? <textarea rows={5} {...common} /> : <input type={type} autoComplete={autoComplete} {...common} />}
       {/* Underline: hairline at rest, draws dark from the left on focus, sage-free red-free error tone */}
@@ -656,7 +668,8 @@ const Chips: React.FC<{
   onToggle: (v: string) => void;
   multi?: boolean;
   error?: string;
-}> = ({ id, label, options, selected, onToggle, multi, error }) => (
+}> = ({ id, label, options, selected, onToggle, multi, error }) => {
+  return (
   <div className="flex flex-col gap-3">
     <div role="group" aria-label={label} aria-describedby={error && id ? `${id}-error` : undefined} className="flex flex-wrap gap-2">
       {options.map((o, i) => {
@@ -689,20 +702,23 @@ const Chips: React.FC<{
       </p>
     ) : null}
   </div>
-);
+  );
+};
 
 /* The details column: address with a copy button, live studio status, next steps. */
 /* Under the form: what happens after you send, and where else to find us.
    (The address and the studio's hours live in the masthead.) */
-const Details: React.FC = () => (
+const Details: React.FC = () => {
+  const { contact, settings } = useContent();
+  return (
   <div className="grid grid-cols-1 gap-12">
     <div className="flex flex-col gap-3">
       <Reveal>
-        <p className="type-micro text-[#6E6B64]">(What happens next)</p>
+        <p className="type-micro text-[#6E6B64]">({contact.next.label})</p>
       </Reveal>
       <Stagger step={0.08} className="flex flex-col">
-        {NEXT_STEPS.map((s, i) => (
-          <StaggerItem key={s.title} y={8} className="flex gap-4 border-b border-[#DEDAD3] py-4 last:border-b-0">
+        {contact.next.items.map((s, i) => (
+          <StaggerItem key={i + s.title} y={8} className="flex gap-4 border-b border-[#DEDAD3] py-4 last:border-b-0">
             <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
             <span className="flex flex-col gap-1">
               <span className="type-body text-[#2A2926]">{s.title}</span>
@@ -714,9 +730,9 @@ const Details: React.FC = () => (
     </div>
 
     <Reveal className="flex flex-col gap-2 border-t border-[#DEDAD3] pt-6">
-      <p className="type-micro text-[#6E6B64]">(Elsewhere)</p>
+      <p className="type-micro text-[#6E6B64]">({contact.elsewhereLabel})</p>
       <ul className="flex flex-wrap gap-x-6">
-        {SOCIAL_LINKS.map((s) => (
+        {settings.social.map((s) => (
           <li key={s.label}>
             <a href={s.href} target="_blank" rel="noreferrer" className="type-body inline-flex min-h-[44px] items-center text-[#2A2926]">
               <RollingText>{s.label}</RollingText>
@@ -726,4 +742,5 @@ const Details: React.FC = () => (
       </ul>
     </Reveal>
   </div>
-);
+  );
+};

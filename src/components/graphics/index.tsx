@@ -17,20 +17,6 @@ export const GRAPHICS: Record<GraphicKey, { C: React.FC<GraphicProps>; steps: Gr
   system: { C: SystemGraphic, steps: SYSTEM_STEPS, caption: "Havn · system" },
 };
 
-export const GRAPHIC_FOR_CASE: Record<string, GraphicKey> = {
-  northbound: "build",
-  kvartal: "brand",
-  "lett-health": "growth",
-  havn: "system",
-};
-
-export const GRAPHIC_FOR_SERVICE: Record<string, GraphicKey> = {
-  "01": "build",
-  "02": "brand",
-  "03": "growth",
-  "04": "system",
-};
-
 /** Where in the pinned section the graphic starts and finishes playing. */
 const PLAY: [number, number] = [0.05, 0.88];
 
@@ -138,12 +124,15 @@ const StepStrip: React.FC<{ steps: GraphicStep[]; active: number; progress: Moti
    drawing beside the full list. */
 export const GraphicStory: React.FC<{
   graphic: GraphicKey;
+  /** Step text from the CMS; the drawing's own defaults when empty. */
+  steps?: GraphicStep[];
+  caption?: string;
   id: string;
   label: string;
   title: string;
   muted: string;
   tone?: Tone;
-}> = ({ graphic, id, label, title, muted, tone = "light" }) => {
+}> = ({ graphic, id, label, title, muted, tone = "light", steps: stepsIn, caption }) => {
   const reduced = useReducedMotion();
   const dark = tone === "dark";
   const ref = useRef<HTMLElement | null>(null);
@@ -154,7 +143,12 @@ export const GraphicStory: React.FC<{
   const progress = reduced ? finished : driven;
   const hint = useTransform(driven, [0, 0.04], [1, 0]);
 
-  const g = GRAPHICS[graphic];
+  const base = GRAPHICS[graphic];
+  const g = {
+    ...base,
+    steps: stepsIn && stepsIn.length ? [...stepsIn].sort((a, b) => a.at - b.at) : base.steps,
+    caption: caption ?? base.caption,
+  };
   const [active, setActive] = useState(0);
   useMotionValueEvent(driven, "change", (v) => {
     let a = 0;

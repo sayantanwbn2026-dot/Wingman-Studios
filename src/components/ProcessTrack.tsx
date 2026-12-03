@@ -1,6 +1,6 @@
 import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { PROCESS_STEPS } from "../data/studioData";
+import { useContent } from "../cms/content";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal } from "../motion/primitives";
@@ -17,6 +17,9 @@ export const ProcessTrack: React.FC = () => {
 };
 
 const HorizontalTrack: React.FC = () => {
+  const { home, process } = useContent();
+  const ph = home.process;
+  const PROCESS_STEPS = process.items;
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [distance, setDistance] = useState(0);
@@ -63,13 +66,13 @@ const HorizontalTrack: React.FC = () => {
         <motion.div ref={trackRef} className="parallax-layer flex h-full w-max items-stretch" style={{ x }}>
           {/* Intro panel */}
           <div className="flex w-[42vw] min-w-[420px] shrink-0 flex-col justify-between editorial-gutter pb-28 pt-28">
-            <p className="type-micro text-[#F5F3EF]/60">(Process)</p>
+            <p className="type-micro text-[#F5F3EF]/60">({ph.label})</p>
             <div className="flex flex-col gap-6">
               <h2 id="process-heading" className="type-lead max-w-[16ch] text-[#F5F3EF]">
-                How a project moves.{" "}
-                <span className="text-[#F5F3EF]/50">Four stages, about twelve weeks, no black boxes.</span>
+                {ph.title}{" "}
+                <span className="text-[#F5F3EF]/60">{ph.muted}</span>
               </h2>
-              <p className="type-micro text-[#F5F3EF]/60">Scroll to walk through it →</p>
+              <p className="type-micro text-[#F5F3EF]/60">{ph.hint}</p>
             </div>
           </div>
 
@@ -161,6 +164,9 @@ const HorizontalTrack: React.FC = () => {
 };
 
 const VerticalTimeline: React.FC = () => {
+  const { home, process } = useContent();
+  const ph = home.process;
+  const PROCESS_STEPS = process.items;
   const listRef = useRef<HTMLOListElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: listRef,
@@ -175,10 +181,10 @@ const VerticalTimeline: React.FC = () => {
       className="section-py editorial-gutter w-full bg-[#1C1B19] text-[#F5F3EF]"
     >
       <Reveal className="mb-12 flex flex-col gap-4">
-        <p className="type-micro text-[#F5F3EF]/60">(Process)</p>
+        <p className="type-micro text-[#F5F3EF]/60">({ph.label})</p>
         <h2 id="process-heading" className="type-lead max-w-[18ch]">
-          How a project moves.{" "}
-          <span className="text-[#F5F3EF]/50">Four stages, about twelve weeks, no black boxes.</span>
+          {ph.title}{" "}
+          <span className="text-[#F5F3EF]/60">{ph.muted}</span>
         </h2>
       </Reveal>
 

@@ -7,11 +7,15 @@ import {
   useTransform,
 } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
-import { SERVICES, type ServiceItem } from "../data/studioData";
+import { useContent } from "../cms/content";
+import type { Docs } from "../cms/seed";
+import { CmsLink } from "./CmsLink";
+
+type ServiceItem = Docs["services"]["items"][number];
+const useServices = () => useContent().services.items;
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, ParallaxMedia, Reveal, Stagger, StaggerItem } from "../motion/primitives";
-import { linkProps } from "../router";
 import { RollingText } from "./RollingText";
 
 /* Services — the studio's four disciplines as a scroll-synced showcase.
@@ -35,35 +39,34 @@ export const Services: React.FC = () => {
 };
 
 const ServicesHeader: React.FC = () => {
+  const sh = useContent().home.services;
+  const count = useServices().length;
   return (
     <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[1024px]:pb-20">
       <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
         <h2 id="services-heading" className="type-micro text-[#6E6B64]">
-          (Services)
+          ({sh.label})
         </h2>
         <div className="flex items-baseline gap-2.5 pt-1">
           <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
-            04
+            {String(count).padStart(2, "0")}
           </span>
-          <span className="type-micro text-[#8A867E]">Disciplines, one team</span>
+          <span className="type-micro text-[#6E6B64]">{sh.figureLabel}</span>
         </div>
       </Reveal>
       <div className="min-[810px]:col-span-8 flex flex-col items-start gap-7">
         <Reveal delay={0.06}>
           <p className="type-lead max-w-[46ch] text-[#2A2926]">
-            Four disciplines, one team that ships all of them.{" "}
+            {sh.title}{" "}
             <span className="text-[#6E6B64]">
-              No hand-offs between agencies, no brand that the website quietly ignores.
+              {sh.muted}
             </span>
           </p>
         </Reveal>
         <Reveal delay={0.12}>
-          <a
-            {...linkProps("/contact")}
-            className="type-small inline-flex min-h-[36px] items-center text-[#2A2926]"
-          >
-            <RollingText>Brief us on a project →</RollingText>
-          </a>
+          <CmsLink href={sh.link.href} className="type-small inline-flex min-h-[44px] items-center text-[#2A2926]">
+            <RollingText>{sh.link.label}</RollingText>
+          </CmsLink>
         </Reveal>
       </div>
     </div>
@@ -75,6 +78,7 @@ const ServicesHeader: React.FC = () => {
    ------------------------------------------------------------------------- */
 
 const PinnedShowcase: React.FC = () => {
+  const SERVICES = useServices();
   const [active, setActive] = useState(0);
   const blockRefs = useRef<(HTMLElement | null)[]>([]);
 
@@ -122,7 +126,9 @@ const PinnedShowcase: React.FC = () => {
 
 const ServiceStage: React.FC<{ active: number }> = ({ active }) => {
   const reducedMotion = useReducedMotion();
-  const service = SERVICES[active];
+  const SERVICES = useServices();
+  const stageLabel = useContent().home.services.stageLabel;
+  const service = SERVICES[Math.min(active, SERVICES.length - 1)];
 
   // Pointer tilt: the stage leans a couple of degrees toward the cursor.
   const rx = useMotionValue(0);
@@ -197,7 +203,7 @@ const ServiceStage: React.FC<{ active: number }> = ({ active }) => {
 
         {/* Stage chrome */}
         <div className="absolute inset-x-0 top-0 z-[4] flex items-center justify-between px-5 pt-5">
-          <span className="type-micro text-[#F5F3EF]/80">Discipline</span>
+          <span className="type-micro text-[#F5F3EF]/80">{stageLabel}</span>
           <span className="type-micro tabular-nums text-[#F5F3EF]/80">
             {service.number} / {String(SERVICES.length).padStart(2, "0")}
           </span>
@@ -268,6 +274,7 @@ const ServiceBlock = React.forwardRef<
   { service: ServiceItem; index: number; active: boolean }
 >(({ service, index, active }, ref) => {
   const reducedMotion = useReducedMotion();
+  const deliverablesLabel = useContent().home.services.deliverablesLabel;
   const words = service.title.split(" ");
 
   return (
@@ -342,7 +349,7 @@ const ServiceBlock = React.forwardRef<
 
         {/* What you get */}
         <div className="border-t border-[#DEDAD3]">
-          <p className="type-micro py-3 text-[#8A867E]">What you get</p>
+          <p className="type-micro py-3 text-[#6E6B64]">{deliverablesLabel}</p>
           {service.deliverables.map((d, i) => (
             <div
               key={d}
@@ -366,6 +373,7 @@ ServiceBlock.displayName = "ServiceBlock";
    ------------------------------------------------------------------------- */
 
 const StackedCards: React.FC = () => {
+  const SERVICES = useServices();
   const listRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 0.8", "end 0.5"] });
   const rail = useSpring(scrollYProgress, { stiffness: 200, damping: 36 });

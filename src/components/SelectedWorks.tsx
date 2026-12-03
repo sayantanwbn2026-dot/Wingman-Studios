@@ -1,7 +1,18 @@
 import React, { useRef, useState } from "react";
-import { ARCHIVE, CASE_STUDIES } from "../data/caseStudies";
 import { linkProps } from "../router";
-import { ProjectItem, SELECTED_WORKS, srcSetFor } from "../data/studioData";
+import { useContent } from "../cms/content";
+import { smallImage, srcSetFor } from "../cms/images";
+
+interface ProjectItem {
+  id: string;
+  slug: string;
+  title: string;
+  year: string;
+  category: string;
+  description: string;
+  image: string;
+  alt: string;
+}
 import {
   useInViewReveal,
   useReducedMotion,
@@ -20,6 +31,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
   project,
   index,
 }) => {
+  const viewLabel = useContent().ui.cursor.view;
   const { ref, visible } = useInViewReveal<HTMLElement>(0.12);
   const reducedMotion = useReducedMotion();
   const articleRef = useRef<HTMLElement | null>(null);
@@ -66,9 +78,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
 
   // The backdrop is blurred by 56px, so full resolution is wasted decode time
   // and makes the blur far more expensive to rasterise.
-  const backdropSrc = project.image.includes("framerusercontent.com")
-    ? `${project.image}&scale-down-to=512`
-    : project.image;
+  const backdropSrc = smallImage(project.image);
 
   const handlePointerLeave = () => {
     setHovered(false);
@@ -83,7 +93,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
     >
       <a
         {...linkProps(project.slug)}
-        data-cursor-label="View →"
+        data-cursor-label={viewLabel}
         onPointerEnter={(e) => {
           rectRef.current = e.currentTarget.getBoundingClientRect();
           setHovered(true);
@@ -203,6 +213,21 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
 };
 
 export const SelectedWorks: React.FC = () => {
+  const { home, projects, archive } = useContent();
+  const sw = home.selectedWorks;
+  const SELECTED_WORKS: ProjectItem[] = sw.projects
+    .map((slug) => projects.find((p) => p.slug === slug))
+    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+    .map((p) => ({
+      id: p.slug,
+      slug: `/work/${p.slug}`,
+      title: p.title,
+      year: p.year,
+      category: p.discipline,
+      description: p.summary,
+      image: p.cover,
+      alt: p.coverAlt,
+    }));
 
   return (
     <section
@@ -218,19 +243,19 @@ export const SelectedWorks: React.FC = () => {
       </div>
 
       {/* Showreel, right before the archive link */}
-      <Showreel />
+      {home.showreel.visible ? <Showreel /> : null}
 
       {/* Works Archive Link Row */}
       <div className="w-full bg-[#F5F3EF] border-b border-[#DEDAD3]">
         <a
-          {...linkProps("/work")}
+          {...linkProps(sw.allHref || "/work")}
           className="group editorial-gutter flex w-full items-center justify-between py-7 min-[810px]:py-9 text-[#2A2926]"
         >
           <div className="flex items-baseline gap-2.5">
             <span className="font-normal text-[20px] min-[810px]:text-[24px] min-[1200px]:text-[28px] leading-[1.15] tracking-[-0.02em] text-[#2A2926]">
-              <RollingText>See all works</RollingText>
+              <RollingText>{sw.allLabel}</RollingText>
             </span>
-            <span className="type-small tabular-nums text-[#8A867E]">({CASE_STUDIES.length + ARCHIVE.length})</span>
+            <span className="type-small tabular-nums text-[#8A867E]">({projects.length + archive.items.length})</span>
           </div>
 
           <span

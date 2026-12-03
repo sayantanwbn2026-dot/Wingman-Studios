@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
-import { MILESTONES } from "../../data/aboutData";
+import { useContent } from "../../cms/content";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
 import { Reveal } from "../../motion/primitives";
@@ -12,7 +12,11 @@ const pad = (n: number) => String(n).padStart(2, "0");
    pinned beside them; whichever entry is in the middle of the screen (or
    under the pointer) brings its photo up over the last, and scrolling back
    wipes it down again. Phones get each photo inline. */
-export const Story: React.FC = () => {
+export const Story: React.FC = () => (useContent().about.story.milestones.length ? <StoryInner /> : null);
+
+const StoryInner: React.FC = () => {
+  const story = useContent().about.story;
+  const MILESTONES = story.milestones;
   const reduced = useReducedMotion();
   const wide = useMediaQuery("(min-width: 1024px)");
   const [active, setActive] = useState(0);
@@ -36,12 +40,12 @@ export const Story: React.FC = () => {
     <section id="story" aria-labelledby="story-heading" className="section-py w-full bg-[#1C1B19] text-[#F5F3EF]">
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-12 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16">
         <Reveal className="min-[810px]:col-span-4">
-          <p className="type-micro text-[#F5F3EF]/60">(01) Story</p>
+          <p className="type-micro text-[#F5F3EF]/60">({story.label})</p>
         </Reveal>
         <Reveal delay={0.06} className="min-[810px]:col-span-8">
           <h2 id="story-heading" className="type-lead max-w-[46ch]">
-            Fourteen years in the making.{" "}
-            <span className="text-[#F5F3EF]/50">Agency side, then client side, then our own studio in 2026.</span>
+            {story.title}{" "}
+            <span className="text-[#F5F3EF]/60">{story.muted}</span>
           </h2>
         </Reveal>
       </div>
@@ -53,7 +57,7 @@ export const Story: React.FC = () => {
               <div className="relative aspect-[4/5] overflow-hidden bg-[#2A2926]" aria-hidden="true">
                 {MILESTONES.map((x, i) => (
                   <motion.div
-                    key={x.year}
+                    key={i + x.year}
                     className="absolute inset-0"
                     initial={false}
                     animate={{ clipPath: i <= active ? "inset(0% 0% 0% 0%)" : "inset(100% 0% 0% 0%)" }}
@@ -87,7 +91,7 @@ export const Story: React.FC = () => {
             const on = !wide || i === active;
             return (
               <li
-                key={x.year}
+                key={i + x.year}
                 ref={(el) => {
                   refs.current[i] = el;
                 }}

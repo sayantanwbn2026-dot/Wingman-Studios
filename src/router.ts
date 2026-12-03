@@ -1,6 +1,6 @@
 import { useSyncExternalStore, type MouseEvent } from "react";
 
-import { normalisePath, routeMeta } from "./routes";
+import { normalisePath } from "./routes";
 
 /* A deliberately small router. Paths live in the History API, the current
    one is held in a tiny external store, and every page change runs through
@@ -91,7 +91,6 @@ async function swap(to: PagePath, targetId: string | undefined, push: boolean, r
       window.history.pushState({ targetId }, "", to + (targetId ? `#${targetId}` : ""));
     }
     set({ path: to });
-    document.title = routeMeta(to).title;
     await nextFrames();
     jumpTo(targetId, restoreY);
     if (restoreY !== undefined) {

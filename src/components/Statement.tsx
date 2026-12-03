@@ -4,12 +4,14 @@ import {
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { Parallax } from "../motion/primitives";
-import { linkProps } from "../router";
 import { RollingText } from "./RollingText";
+import { useContent } from "../cms/content";
+import { CmsLink } from "./CmsLink";
 
 export const Statement: React.FC = () => {
   const { ref, visible } = useInViewReveal<HTMLElement>(0.15);
   const reducedMotion = useReducedMotion();
+  const st = useContent().home.statement;
 
   return (
     <section
@@ -31,14 +33,12 @@ export const Statement: React.FC = () => {
               : "opacity 650ms linear, transform 750ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
-          <p className="type-micro text-[#6E6B64]">(Studio)</p>
+          <p className="type-micro text-[#6E6B64]">({st.label})</p>
           <div className="flex items-baseline gap-2.5 pt-1">
             <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
-              02
+              {st.figure}
             </span>
-            <span className="type-micro text-[#8A867E]">
-              Founders, one team
-            </span>
+            <span className="type-micro text-[#6E6B64]">{st.figureLabel}</span>
           </div>
         </div>
         </Parallax>
@@ -58,22 +58,15 @@ export const Statement: React.FC = () => {
             id="statement-heading"
             className="type-lead max-w-[46ch] text-[#2A2926]"
           >
-            <span className="text-[#2A2926]">
-              Websites, brands and campaigns that do their job — and look like they meant to.
-            </span>{" "}
-            <span className="text-[#6E6B64]">
-              We design and build sites, shape identities and run the marketing
-              that puts them in front of the right people. One small team, start
-              to finish.
-            </span>
+            <span className="text-[#2A2926]">{st.title}</span>{" "}
+            <span className="text-[#6E6B64]">{st.muted}</span>
           </h2>
 
-          <a
-            {...linkProps("/about")}
-            className="type-small inline-flex min-h-[36px] items-center text-[#2A2926]"
-          >
-            <RollingText>More about us →</RollingText>
-          </a>
+          {st.link.label ? (
+            <CmsLink href={st.link.href} className="type-small inline-flex min-h-[44px] items-center text-[#2A2926]">
+              <RollingText>{st.link.label}</RollingText>
+            </CmsLink>
+          ) : null}
         </div>
       </div>
     </section>

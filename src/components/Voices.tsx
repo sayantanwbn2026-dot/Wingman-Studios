@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Magnetic } from "@/components/ui/magnetic";
-import { TESTIMONIALS } from "../data/studioData";
+import { useContent } from "../cms/content";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal } from "../motion/primitives";
 
@@ -11,7 +11,12 @@ const INTERVAL = 7000;
 /* Voices: one client quote at a time. Words rise into place on each change, a
    hairline times the next one, and the cycle holds while the pointer is over it
    or the section is off screen. Arrow keys work once it has focus. */
-export const Voices: React.FC = () => {
+export const Voices: React.FC = () => (useContent().testimonials.items.length ? <VoicesInner /> : null);
+
+const VoicesInner: React.FC = () => {
+  const { home, testimonials, ui } = useContent();
+  const vh = home.voices;
+  const TESTIMONIALS = testimonials.items;
   const reducedMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -52,7 +57,7 @@ export const Voices: React.FC = () => {
       id="voices"
       ref={sectionRef}
       aria-roledescription="carousel"
-      aria-label="Client voices"
+      aria-label={vh.label}
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") go(1);
@@ -65,7 +70,7 @@ export const Voices: React.FC = () => {
       <div className="grid grid-cols-1 gap-10 min-[810px]:grid-cols-12 min-[810px]:gap-3">
         <Reveal className="min-[810px]:col-span-4 flex flex-col justify-between gap-10">
           <div className="flex flex-col gap-3">
-            <p className="type-micro text-[#F5F3EF]/60">(Client voices)</p>
+            <p className="type-micro text-[#F5F3EF]/60">({vh.label})</p>
             <p className="type-micro tabular-nums text-[#F5F3EF]/40">
               {String(index + 1).padStart(2, "0")} / {String(TESTIMONIALS.length).padStart(2, "0")}
             </p>
@@ -76,8 +81,8 @@ export const Voices: React.FC = () => {
               <button
                 type="button"
                 onClick={() => go(-1)}
-                aria-label="Previous quote"
-                data-cursor-label="Prev"
+                aria-label={vh.prevLabel}
+                data-cursor-label={ui.cursor.prev}
                 className="grid h-12 w-12 cursor-pointer place-items-center border border-[#F5F3EF]/25 text-[#F5F3EF] transition-colors duration-300 hover:border-[#F5F3EF] hover:bg-[#F5F3EF] hover:text-[#1C1B19]"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={1.4} />
@@ -87,8 +92,8 @@ export const Voices: React.FC = () => {
               <button
                 type="button"
                 onClick={() => go(1)}
-                aria-label="Next quote"
-                data-cursor-label="Next"
+                aria-label={vh.nextLabel}
+                data-cursor-label={ui.cursor.next}
                 className="grid h-12 w-12 cursor-pointer place-items-center border border-[#F5F3EF]/25 text-[#F5F3EF] transition-colors duration-300 hover:border-[#F5F3EF] hover:bg-[#F5F3EF] hover:text-[#1C1B19]"
               >
                 <ArrowRight className="h-4 w-4" strokeWidth={1.4} />

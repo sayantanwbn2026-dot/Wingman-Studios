@@ -5,7 +5,11 @@ import react from "@vitejs/plugin-react";
 import fs from "fs";
 import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
-import { STATIC_ROUTES, routeMeta } from "./src/routes";
+import { SEED_DOCS } from "./src/cms/seed";
+import { SEED_PROJECTS } from "./src/cms/seed/projects";
+import { routeMeta, staticRoutes as routeList } from "./src/routes";
+
+const SEED_META = { settings: SEED_DOCS.settings, navigation: SEED_DOCS.navigation, projects: SEED_PROJECTS };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -24,8 +28,8 @@ function staticRoutes(): Plugin {
       const src = path.join(dist, "index.html");
       if (!fs.existsSync(src)) return;
       const base = fs.readFileSync(src, "utf8");
-      for (const route of STATIC_ROUTES) {
-        const meta = routeMeta(route);
+      for (const route of ["/", ...routeList(SEED_META)]) {
+        const meta = routeMeta(route, SEED_META);
         const depth = route.split("/").filter(Boolean).length;
         const html = base
           .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeAttr(meta.title)}</title>`)
@@ -33,6 +37,10 @@ function staticRoutes(): Plugin {
           // Deeper folders: point icons, manifest and share image back at the root.
           .replace(/((?:href|content)=")\.\/(?=[\w.-]+\.(?:ico|svg|png|jpg|webmanifest)")/g, `$1${"../".repeat(depth)}`);
         const dir = path.join(dist, ...route.split("/").filter(Boolean));
+        if (route === "/") {
+          fs.writeFileSync(src, html);
+          continue;
+        }
         fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(path.join(dir, "index.html"), html);
       }

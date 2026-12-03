@@ -1,4 +1,5 @@
 import React from "react";
+import { useContent } from "../cms/content";
 import { Clients } from "../components/Clients";
 import { ContactCta } from "../components/ContactCta";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -14,46 +15,38 @@ import { Statement } from "../components/Statement";
 import { StudioIntro } from "../components/StudioIntro";
 import { Voices } from "../components/Voices";
 
-/* Main narrative — each chapter hands over to the next. */
-export const HomePage: React.FC = () => (
-  <main id="main-content" className="w-full">
-    {/* 01 Intro: full-bleed cover */}
-    <ErrorBoundary><Hero /></ErrorBoundary>
+/* The home page's chapters. Their order, and which ones show, are set in
+   the CMS (Home → Sections); the showreel sits inside Selected works. */
+const SECTIONS: Record<string, React.FC> = {
+  hero: Hero,
+  statement: Statement,
+  selectedWorks: SelectedWorks,
+  projectFiles: ProjectFiles,
+  strip: MovingImageStrip,
+  services: Services,
+  process: ProcessTrack,
+  results: Results,
+  studio: StudioIntro,
+  voices: Voices,
+  clients: Clients,
+  faq: Faq,
+  cta: ContactCta,
+};
 
-    {/* 02 Studio: who we are in two sentences */}
-    <ErrorBoundary><Statement /></ErrorBoundary>
-
-    {/* 04 Work: four case studies */}
-    <ErrorBoundary><SelectedWorks /></ErrorBoundary>
-
-    {/* 05 Files: interactive project folders */}
-    <ErrorBoundary><ProjectFiles /></ErrorBoundary>
-
-    {/* Interlude: tilted image strip */}
-    <ErrorBoundary><MovingImageStrip /></ErrorBoundary>
-
-    {/* 06 Services: pinned, scroll-synced showcase */}
-    <ErrorBoundary><Services /></ErrorBoundary>
-
-    {/* 07 Process: pinned horizontal walk-through */}
-    <ErrorBoundary><ProcessTrack /></ErrorBoundary>
-
-    {/* 08 Results: counted, sourced */}
-    <ErrorBoundary><Results /></ErrorBoundary>
-
-    {/* Studio and team */}
-    <ErrorBoundary><StudioIntro /></ErrorBoundary>
-
-    {/* 09 Voices: client quotes */}
-    <ErrorBoundary><Voices /></ErrorBoundary>
-
-    {/* Clients */}
-    <ErrorBoundary><Clients /></ErrorBoundary>
-
-    {/* 10 Questions */}
-    <ErrorBoundary><Faq /></ErrorBoundary>
-
-    {/* Closing call to action */}
-    <ErrorBoundary><ContactCta /></ErrorBoundary>
-  </main>
-);
+export const HomePage: React.FC = () => {
+  const { home } = useContent();
+  return (
+    <main id="main-content" className="w-full">
+      {home.sections
+        .filter((s) => s.visible && SECTIONS[s.id])
+        .map((s) => {
+          const Section = SECTIONS[s.id];
+          return (
+            <ErrorBoundary key={s.id}>
+              <Section />
+            </ErrorBoundary>
+          );
+        })}
+    </main>
+  );
+};

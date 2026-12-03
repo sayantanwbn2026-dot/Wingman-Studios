@@ -1,16 +1,18 @@
 import React from "react";
-import { CAREER_HISTORY, STUDIO_PORTRAIT, srcSetFor } from "../data/studioData";
+import { useContent } from "../cms/content";
+import { srcSetFor } from "../cms/images";
+import { CmsLink } from "./CmsLink";
 import {
   useInViewReveal,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { ParallaxMedia } from "../motion/primitives";
-import { linkProps } from "../router";
 import { RollingText } from "./RollingText";
 
 export const StudioIntro: React.FC = () => {
   const { ref, visible } = useInViewReveal<HTMLElement>(0.12);
   const reducedMotion = useReducedMotion();
+  const st = useContent().home.studio;
 
   return (
     <section
@@ -33,10 +35,10 @@ export const StudioIntro: React.FC = () => {
         >
           <ParallaxMedia distance={80} className="h-full w-full">
             <img
-              src={STUDIO_PORTRAIT.src}
-              srcSet={srcSetFor(STUDIO_PORTRAIT.src)}
+              src={st.image}
+              srcSet={srcSetFor(st.image)}
               sizes="(min-width: 810px) 50vw, 100vw"
-              alt={STUDIO_PORTRAIT.alt}
+              alt={st.alt}
               loading="eager"
               decoding="async"
               draggable={false}
@@ -57,31 +59,25 @@ export const StudioIntro: React.FC = () => {
           }}
         >
           <h2 id="studio-about-heading" className="type-micro text-[#6E6B64]">
-            (Studio)
+            ({st.label})
           </h2>
 
           {/* Fills the column beside the portrait. The 46ch measure sits on the
               paragraphs: ch is relative to an element's own font, so on this
               16px wrapper it would cap the 32px lead text at about 424px. */}
           <div className="flex w-full flex-col gap-5">
-            <p className="type-lead max-w-[46ch] text-[#2A2926]">
-              We’re Wingman Studio — designers, engineers and marketers in one
-              small team in India.
-            </p>
-            <p className="type-lead max-w-[46ch] text-[#6E6B64]">
-              Founded in 2026, we build websites, brands and campaigns for
-              companies that would rather have a partner than a vendor.
-            </p>
+            <p className="type-lead max-w-[46ch] text-[#2A2926]">{st.title}</p>
+            <p className="type-lead max-w-[46ch] text-[#6E6B64]">{st.muted}</p>
           </div>
 
           {/* Aligned Career Rows with Fine Separators */}
           <div className="w-full border-t border-[#DEDAD3] mt-1">
-            {CAREER_HISTORY.map((row) => (
+            {st.career.map((row, i) => (
               <div
-                key={row.period}
+                key={i + row.period}
                 className="grid grid-cols-12 items-baseline gap-2 border-b border-[#DEDAD3] py-3.5"
               >
-                <span className="col-span-4 type-micro tabular-nums text-[#8A867E]">
+                <span className="col-span-4 type-micro tabular-nums text-[#6E6B64]">
                   {row.period}
                 </span>
                 <span className="col-span-5 type-small text-[#2A2926]">
@@ -95,18 +91,15 @@ export const StudioIntro: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-            <a
-              {...linkProps("/about")}
-              className="type-small inline-flex min-h-[44px] items-center text-[#2A2926]"
-            >
-              <RollingText>The full story →</RollingText>
-            </a>
-            <a
-              {...linkProps("/contact")}
-              className="type-small inline-flex min-h-[44px] items-center text-[#6E6B64] hover:text-[#2A2926]"
-            >
-              <RollingText>Start a project →</RollingText>
-            </a>
+            {st.links.map((l, i) => (
+              <CmsLink
+                key={i + l.href}
+                href={l.href}
+                className={`type-small inline-flex min-h-[44px] items-center ${i === 0 ? "text-[#2A2926]" : "text-[#6E6B64] hover:text-[#2A2926]"}`}
+              >
+                <RollingText>{l.label}</RollingText>
+              </CmsLink>
+            ))}
           </div>
         </div>
       </div>

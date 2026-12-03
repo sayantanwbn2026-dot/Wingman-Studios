@@ -1,8 +1,10 @@
-import { CASE_STUDIES } from "./data/caseStudies";
+import type { SiteContent } from "./cms/content";
 
 /* Every page on the site, in one place. Plain data (no React) so the build
    can use it too: it writes a static copy of index.html for each route with
-   the right title and description, so any URL loads directly on any host. */
+   the right title and description, so any URL loads directly on any host.
+   Titles and descriptions come from the CMS (Settings → SEO, and each
+   project's SEO fields). */
 
 export type Route =
   | { kind: "home" }
@@ -22,9 +24,7 @@ export interface RouteMeta {
   label: string;
 }
 
-const SITE = "Wingman Studio";
-const HOME_DESCRIPTION =
-  "Wingman Studio designs and builds websites, shapes brand identities and runs the marketing that puts them in front of the right people. A web development, branding and marketing studio in India.";
+type MetaContent = Pick<SiteContent, "settings" | "navigation" | "projects">;
 
 /** Lower-case, no trailing slash, legacy aliases folded in. */
 export function normalisePath(pathname: string): string {
@@ -34,7 +34,7 @@ export function normalisePath(pathname: string): string {
   return p;
 }
 
-export function resolve(path: string): Route {
+export function resolve(path: string, slugs: string[]): Route {
   const p = normalisePath(path);
   if (p === "/") return { kind: "home" };
   if (p === "/work") return { kind: "work" };
@@ -44,67 +44,49 @@ export function resolve(path: string): Route {
   if (p === "/privacy-policy") return { kind: "legal", doc: "privacy" };
   if (p === "/terms") return { kind: "legal", doc: "terms" };
   const m = p.match(/^\/work\/([a-z0-9-]+)$/);
-  if (m && CASE_STUDIES.some((c) => c.slug === m[1])) return { kind: "case", slug: m[1] };
+  if (m && slugs.includes(m[1])) return { kind: "case", slug: m[1] };
   return { kind: "notfound" };
 }
 
-export function routeMeta(path: string): RouteMeta {
-  const r = resolve(path);
+export function routeMeta(path: string, c: MetaContent): RouteMeta {
+  const r = resolve(path, c.projects.map((x) => x.slug));
+  const seo = c.settings.seo;
+  const nav = (href: string, fallback: string) => {
+    const item = c.navigation.items.find((n) => n.href === href);
+    return { number: item?.number ?? "—", label: item?.label ?? fallback };
+  };
   switch (r.kind) {
     case "home":
-      return { title: `${SITE} — Web, brand & growth studio, India`, description: HOME_DESCRIPTION, number: "01", label: "Home" };
+      return { ...seo.home, ...nav("/", "Home") };
     case "work":
-      return {
-        title: `Work — ${SITE}`,
-        description: "Case studies in web development, branding, marketing and design systems from Wingman Studio, a small studio in India.",
-        number: "02",
-        label: "Work",
-      };
+      return { ...seo.work, ...nav("/work", "Work") };
     case "case": {
-      const c = CASE_STUDIES.find((x) => x.slug === r.slug)!;
-      const i = CASE_STUDIES.indexOf(c);
+      const i = c.projects.findIndex((x) => x.slug === r.slug);
+      const p = c.projects[i];
       return {
-        title: `${c.title} — ${c.discipline} case study — ${SITE}`,
-        description: c.headline,
+        title: p.seo?.title || `${p.title} — ${seo.siteName}`,
+        description: p.seo?.description || p.headline,
         number: String(i + 1).padStart(2, "0"),
-        label: c.title,
+        label: p.title,
       };
     }
     case "services":
-      return {
-        title: `Services — ${SITE}`,
-        description: "Web development, branding & identity, marketing & growth, and product & design systems — from one small team in India.",
-        number: "03",
-        label: "Services",
-      };
+      return { ...seo.services, ...nav("/services", "Services") };
     case "about":
-      return {
-        title: `About — ${SITE}`,
-        description:
-          "Wingman Studio is a small web, brand and growth studio in India: founded in 2026 by two founders who work on every project. Our story and the people behind the work.",
-        number: "04",
-        label: "About",
-      };
+      return { ...seo.about, ...nav("/about", "About") };
     case "contact":
-      return {
-        title: `Contact — ${SITE}`,
-        description: "Tell us what you're making. Wingman Studio replies within one working day, usually with questions.",
-        number: "05",
-        label: "Contact",
-      };
+      return { ...seo.contact, ...nav("/contact", "Contact") };
     case "legal":
-      return r.doc === "privacy"
-        ? { title: `Privacy — ${SITE}`, description: "How Wingman Studio handles what you send us.", number: "—", label: "Privacy" }
-        : { title: `Terms — ${SITE}`, description: "Terms for using the Wingman Studio website.", number: "—", label: "Terms" };
+      return r.doc === "privacy" ? { ...seo.privacy, number: "—", label: "Privacy" } : { ...seo.terms, number: "—", label: "Terms" };
     default:
-      return { title: `Not found — ${SITE}`, description: HOME_DESCRIPTION, number: "404", label: "Not found" };
+      return { ...seo.notFound, number: "404", label: "Not found" };
   }
 }
 
 /** Routes the build writes a static copy for. */
-export const STATIC_ROUTES: string[] = [
+export const staticRoutes = (c: MetaContent): string[] => [
   "/work",
-  ...CASE_STUDIES.map((c) => `/work/${c.slug}`),
+  ...c.projects.map((p) => `/work/${p.slug}`),
   "/services",
   "/about",
   "/contact",

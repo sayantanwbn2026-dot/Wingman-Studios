@@ -7,22 +7,15 @@ import { ContextRow, SectionHead, TYPE, pad2 } from "../components/page/kit";
 import { CountUp } from "../components/ui/count-up";
 import { RollingText } from "../components/RollingText";
 import { Plate } from "../components/Plate";
-import { ARCHIVE, CASE_STUDIES } from "../data/caseStudies";
+import { useContent } from "../cms/content";
+import { smallImage } from "../cms/images";
+import { fill } from "../cms/text";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
 import { linkProps } from "../router";
 
-/* The masthead's results board: one headline figure per case study, taken
-   from that study's own results so the two never disagree. */
-const LEDGER: { slug: string; pick: number; from?: number; prefix?: string }[] = [
-  { slug: "northbound", pick: 2 },
-  { slug: "kvartal", pick: 0 },
-  { slug: "lett-health", pick: 0, prefix: "−" },
-  { slug: "havn", pick: 1, from: 41 },
-];
-
-const thumb = (src: string) => (src.includes("framerusercontent.com") ? `${src}${src.includes("?") ? "&" : "?"}scale-down-to=512` : src);
+const thumb = smallImage;
 
 /* Work masthead: the title and its promise ("measured after launch"), then
    the proof straight underneath — four figures that count in, one per case
@@ -30,9 +23,11 @@ const thumb = (src: string) => (src.includes("framerusercontent.com") ? `${src}$
    beside the project name. */
 const WorkMasthead: React.FC = () => {
   const reduced = useReducedMotion();
+  const { work, projects, archive, ui } = useContent();
+  const tokens = { cases: pad2(projects.length), archive: pad2(archive.items.length) };
   return (
     <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] text-[#2A2926] min-[810px]:pt-[88px]">
-      <ContextRow label="Work" context={[`${pad2(CASE_STUDIES.length)} case studies`, `${pad2(ARCHIVE.length)} in the archive`, "2026"]} />
+      <ContextRow label="Work" context={work.context.map((t) => fill(t, tokens))} />
       {/* Set like the About cover: the statement in lead type on the right
           two-thirds, no display-size title. */}
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-12 min-[810px]:pt-16 min-[810px]:[@media(min-height:880px)]:pb-16 min-[810px]:[@media(min-height:880px)]:pt-24">
@@ -40,37 +35,38 @@ const WorkMasthead: React.FC = () => {
         <div className="flex flex-col gap-5 min-[810px]:col-span-8">
           <Reveal>
             <h1 id="page-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
-              Selected work, measured after launch&nbsp;— websites, identities, campaigns and systems.
+              {work.title}
             </h1>
           </Reveal>
           <Reveal delay={0.06}>
             <p className="type-lead max-w-[46ch] text-[#6E6B64]">
-              Each one is written up with what it changed for the people who commissioned it. The numbers come first.
+              {work.lead}
             </p>
           </Reveal>
         </div>
       </div>
 
+      {work.ledger.show && work.ledger.items.length ? (
       <div className="editorial-gutter pb-16 min-[810px]:pb-20">
         <div className="mb-4 flex items-baseline justify-between">
-          <p className="type-micro text-[#6E6B64]">(The numbers)</p>
-          <p className="type-micro hidden text-[#6E6B64] min-[810px]:block">Each one opens its case study</p>
+          <p className="type-micro text-[#6E6B64]">({work.ledger.label})</p>
+          <p className="type-micro hidden text-[#6E6B64] min-[810px]:block">{work.ledger.hint}</p>
         </div>
         <ol className="grid grid-cols-2 gap-x-3 gap-y-10 min-[1024px]:grid-cols-4">
-          {LEDGER.map((l, i) => {
-            const c = CASE_STUDIES.find((x) => x.slug === l.slug);
+          {work.ledger.items.map((l, i) => {
+            const c = projects.find((x) => x.slug === l.slug);
             if (!c) return null;
-            const r = c.results[l.pick];
+            const r = l;
             return (
               <motion.li
-                key={c.slug}
+                key={i + c.slug}
                 initial={reduced ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.9, delay: 0.45 + i * 0.08, ease: EASE_EDITORIAL }}
               >
                 <a
                   {...linkProps(`/work/${c.slug}`)}
-                  data-cursor-label="Read"
+                  data-cursor-label={ui.cursor.read}
                   aria-label={`${c.title}: ${l.prefix ?? ""}${r.value}${r.suffix ?? ""} ${r.label}. Read the case study`}
                   className="group relative flex h-full flex-col gap-5 pt-4 min-[810px]:gap-6 min-[810px]:pt-5"
                 >
@@ -89,8 +85,8 @@ const WorkMasthead: React.FC = () => {
                   </span>
                   <span className="flex flex-col gap-2">
                     <CountUp
-                      value={r.value}
-                      from={l.from}
+                      value={Number(r.value) || 0}
+                      from={Number(l.from) || 0}
                       prefix={l.prefix}
                       suffix={r.suffix}
                       duration={2}
@@ -122,11 +118,11 @@ const WorkMasthead: React.FC = () => {
           })}
         </ol>
       </div>
+      ) : null}
     </section>
   );
 };
 
-const FILTERS = ["All", ...Array.from(new Set(CASE_STUDIES.map((c) => c.discipline)))];
 type View = "list" | "grid";
 
 /* Work: the index. Two views of the same four case studies — a list that
@@ -137,10 +133,14 @@ type View = "list" | "grid";
 export const WorkPage: React.FC = () => {
   const reduced = useReducedMotion();
   const fine = useMediaQuery("(hover: hover) and (pointer: fine) and (min-width: 1024px)");
-  const [filter, setFilter] = useState("All");
+  const { work, projects: CASE_STUDIES, archive, ui } = useContent();
+  const ARCHIVE = archive.items;
+  const ALL = work.allFilter;
+  const FILTERS = [ALL, ...Array.from(new Set(CASE_STUDIES.map((c) => c.discipline)))];
+  const [filter, setFilter] = useState(ALL);
   // Opens on the grid everywhere (every cover visible); the list is one
   // click away on the toggle.
-  const [view, setView] = useState<View>("grid");
+  const [view, setView] = useState<View>(work.defaultView === "list" ? "list" : "grid");
   const [hovered, setHovered] = useState<{ image: string; key: string } | null>(null);
 
   // Pointer preview: springs behind the cursor and tilts with horizontal speed.
@@ -164,8 +164,8 @@ export const WorkPage: React.FC = () => {
     setHovered({ image, key });
   };
 
-  const counts = FILTERS.map((f) => (f === "All" ? CASE_STUDIES.length : CASE_STUDIES.filter((c) => c.discipline === f).length));
-  const shown = CASE_STUDIES.filter((c) => filter === "All" || c.discipline === filter);
+  const counts = FILTERS.map((f) => (f === ALL ? CASE_STUDIES.length : CASE_STUDIES.filter((c) => c.discipline === f).length));
+  const shown = CASE_STUDIES.filter((c) => filter === ALL || c.discipline === filter);
 
   return (
     <main id="main-content" className="w-full">
@@ -217,7 +217,7 @@ export const WorkPage: React.FC = () => {
                     transition={{ duration: reduced ? 0 : 0.5, ease: EASE_EDITORIAL }}
                   />
                 ) : null}
-                <span className="relative">{v}</span>
+                <span className="relative">{v === "list" ? work.listLabel : work.gridLabel}</span>
               </button>
             ))}
           </div>
@@ -234,7 +234,7 @@ export const WorkPage: React.FC = () => {
               transition={{ duration: 0.3 }}
             >
               {CASE_STUDIES.map((c, i) => {
-                const match = filter === "All" || c.discipline === filter;
+                const match = filter === ALL || c.discipline === filter;
                 return (
                   <motion.li
                     key={c.slug}
@@ -247,7 +247,7 @@ export const WorkPage: React.FC = () => {
                     <a
                       {...linkProps(`/work/${c.slug}`)}
                       tabIndex={match ? undefined : -1}
-                      data-cursor-label="Read"
+                      data-cursor-label={ui.cursor.read}
                       onPointerEnter={(e) => match && enter(e, c.cover, c.slug)}
                       onPointerLeave={() => setHovered(null)}
                       className="group grid grid-cols-12 items-baseline gap-x-3 gap-y-2 py-6 text-[#2A2926] min-[810px]:py-8"
@@ -289,7 +289,7 @@ export const WorkPage: React.FC = () => {
                     key={c.slug}
                     layout={!reduced}
                     {...linkProps(`/work/${c.slug}`)}
-                    data-cursor-label="Read"
+                    data-cursor-label={ui.cursor.read}
                     initial={reduced ? false : { opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.97 }}
@@ -319,6 +319,7 @@ export const WorkPage: React.FC = () => {
       </section>
 
       {/* Archive */}
+      {work.archive.show && ARCHIVE.length ? (
       <section
         id="archive"
         aria-labelledby="archive-heading"
@@ -328,15 +329,15 @@ export const WorkPage: React.FC = () => {
       >
         <SectionHead
           id="archive-heading"
-          label="Archive"
-          count={{ value: pad2(ARCHIVE.length), text: "Smaller projects" }}
-          title="More from the table."
-          muted="Shorter engagements — full write-ups on request, once the client says we can."
+          label={work.archive.label}
+          count={{ value: pad2(ARCHIVE.length), text: work.archive.countLabel }}
+          title={work.archive.title}
+          muted={work.archive.muted}
           className="border-t border-[#DEDAD3] pt-16 min-[810px]:pt-20"
         />
         <Stagger step={0.05} className="border-t border-[#DEDAD3]">
           {ARCHIVE.map((p, i) => (
-            <StaggerItem key={p.title} y={10}>
+            <StaggerItem key={i + p.title} y={10}>
               <div
                 onPointerEnter={(e) => enter(e, p.image, p.title)}
                 onPointerLeave={() => setHovered(null)}
@@ -352,12 +353,13 @@ export const WorkPage: React.FC = () => {
                 <span className="type-small col-span-10 col-start-3 text-[#6E6B64] min-[810px]:col-span-3 min-[810px]:col-start-auto">
                   {p.detail}
                 </span>
-                <span className="type-micro col-span-1 hidden text-right tabular-nums text-[#6E6B64] min-[810px]:block">2026</span>
+                <span className="type-micro col-span-1 hidden text-right tabular-nums text-[#6E6B64] min-[810px]:block">{p.year}</span>
               </div>
             </StaggerItem>
           ))}
         </Stagger>
       </section>
+      ) : null}
 
       {/* Pointer preview */}
       {fine && !reduced ? (

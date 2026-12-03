@@ -1,6 +1,7 @@
 import React from "react";
 import { COVER_MS, REVEAL_MS, useTransitionState } from "../router";
 import { routeMeta } from "../routes";
+import { useContent } from "../cms/content";
 import { WingMark } from "./WingMark";
 
 /* The page curtain. It wipes up from the bottom to cover (the same direction
@@ -9,7 +10,8 @@ import { WingMark } from "./WingMark";
    continuous gesture rather than a reload. */
 export const PageTransition: React.FC = () => {
   const { phase, to } = useTransitionState();
-  const dest = routeMeta(to);
+  const content = useContent();
+  const dest = routeMeta(to, content);
 
   const clipPath =
     phase === "cover"
@@ -37,8 +39,8 @@ export const PageTransition: React.FC = () => {
       }}
     >
       <div className="flex items-center justify-between">
-        <span className="type-micro">Wingman Studio®</span>
-        <span className="type-micro text-[#A9A59D]">India · IST</span>
+        <span className="type-micro">{content.settings.wordmarkSmall}</span>
+        <span className="type-micro text-[#A9A59D]">{content.ui.transition.corner}</span>
       </div>
 
       <div className="flex items-end justify-between gap-6">

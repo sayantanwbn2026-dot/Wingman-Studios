@@ -1,13 +1,16 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { HERO_SLIDES, srcSetFor } from "../data/studioData";
+import { useContent } from "../cms/content";
+import { srcSetFor } from "../cms/images";
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { BrandWordmark, RollingText } from "./RollingText";
 
-const SLIDE_INTERVAL_MS = 3000;
-
 export const Hero: React.FC = () => {
   const reducedMotion = useReducedMotion();
+  const { home, settings, ui } = useContent();
+  const hero = home.hero;
+  const HERO_SLIDES = hero.slides;
+  const SLIDE_INTERVAL_MS = Math.max(1, Number(hero.interval) || 3) * 1000;
   const [currentIndex, setCurrentIndex] = useState(0);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   // The slide timer writes the bar width straight to the DOM. Holding it in
@@ -45,7 +48,7 @@ export const Hero: React.FC = () => {
   const contentY = useTransform(scrollYProgress, [0, 1], [0, 60]);
   const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
 
-  const totalSlides = HERO_SLIDES.length;
+  const totalSlides = Math.max(1, HERO_SLIDES.length);
 
   const setProgress = useCallback((pct: number) => {
     if (progressBarRef.current) {
@@ -109,7 +112,7 @@ export const Hero: React.FC = () => {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [currentIndex, reducedMotion, onScreen, goToNext, setProgress]);
+  }, [currentIndex, reducedMotion, onScreen, goToNext, setProgress, SLIDE_INTERVAL_MS]);
 
   const onSectionKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.key === "ArrowRight") {
@@ -127,7 +130,7 @@ export const Hero: React.FC = () => {
       ref={sectionRef}
       role="region"
       aria-roledescription="carousel"
-      aria-label="Selected studio imagery"
+      aria-label={hero.heading}
       tabIndex={0}
       onKeyDown={onSectionKeyDown}
       className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#1C1B19] text-[#F5F3EF] outline-none"
@@ -141,7 +144,7 @@ export const Hero: React.FC = () => {
           const isActive = idx === currentIndex;
           return (
             <div
-              key={slide.id}
+              key={idx + slide.src}
               aria-hidden={!isActive}
               className="absolute inset-0 h-full w-full will-change-[opacity,transform]"
               style={{
@@ -200,15 +203,15 @@ export const Hero: React.FC = () => {
         <button
           type="button"
           onClick={goToPrev}
-          data-cursor-label="Prev"
-          aria-label="Previous slide"
+          data-cursor-label={ui.cursor.prev}
+          aria-label={hero.prevLabel}
           className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-none"
         />
         <button
           type="button"
           onClick={goToNext}
-          data-cursor-label="Next"
-          aria-label="Next slide"
+          data-cursor-label={ui.cursor.next}
+          aria-label={hero.nextLabel}
           className="h-full w-full cursor-pointer bg-transparent focus-visible:outline-none"
         />
       </div>
@@ -220,15 +223,9 @@ export const Hero: React.FC = () => {
       >
         {/* Small Informational Labels Row */}
         <div className="grid grid-cols-2 min-[810px]:grid-cols-12 items-center gap-y-1.5 gap-x-3">
-          <p className="type-micro min-[810px]:col-span-4 text-[#F5F3EF]">
-            Web · Brand · Growth
-          </p>
-          <p className="type-micro text-right min-[810px]:text-left min-[810px]:col-span-3 text-[#F5F3EF]">
-            Based in India
-          </p>
-          <p className="type-micro min-[810px]:col-span-3 text-[#F5F3EF]">
-            Studio 2026
-          </p>
+          <p className="type-micro min-[810px]:col-span-4 text-[#F5F3EF]">{hero.tags[0] ?? ""}</p>
+          <p className="type-micro text-right min-[810px]:text-left min-[810px]:col-span-3 text-[#F5F3EF]">{hero.tags[1] ?? ""}</p>
+          <p className="type-micro min-[810px]:col-span-3 text-[#F5F3EF]">{hero.tags[2] ?? ""}</p>
 
           <div className="min-[810px]:col-span-2 flex items-center justify-end">
             <button
@@ -236,18 +233,16 @@ export const Hero: React.FC = () => {
               onClick={() => scrollToSection("statement", reducedMotion)}
               className="pointer-events-auto type-micro inline-flex min-h-[32px] cursor-pointer items-center text-[#F5F3EF]"
             >
-              <RollingText>Scroll ↓</RollingText>
+              <RollingText>{hero.scrollLabel}</RollingText>
             </button>
           </div>
         </div>
 
         {/* Lower-left Wingman Studio brand treatment */}
         <div className="w-full">
-          <h1 className="sr-only">
-            Wingman Studio — web development, branding and marketing agency in India
-          </h1>
+          <h1 className="sr-only">{hero.heading}</h1>
           <BrandWordmark
-            text="WINGMAN STUDIO"
+            text={settings.wordmark}
             fit
             immediate
             className="text-[#F5F3EF]"
@@ -278,10 +273,10 @@ export const Hero: React.FC = () => {
             <button
               type="button"
               onClick={goToPrev}
-              aria-label="Show previous hero slide"
+              aria-label={hero.prevLabel}
               className="type-micro min-h-[40px] min-w-[40px] cursor-pointer px-1 text-[#F5F3EF]/75 hover:text-[#F5F3EF] transition-colors"
             >
-              Prev
+              {hero.prevLabel}
             </button>
             <span aria-hidden="true" className="type-micro text-[#F5F3EF]/35">
               /
@@ -289,10 +284,10 @@ export const Hero: React.FC = () => {
             <button
               type="button"
               onClick={goToNext}
-              aria-label="Show next hero slide"
+              aria-label={hero.nextLabel}
               className="type-micro min-h-[40px] min-w-[40px] cursor-pointer px-1 text-[#F5F3EF]/75 hover:text-[#F5F3EF] transition-colors"
             >
-              Next
+              {hero.nextLabel}
             </button>
           </div>
         </div>

@@ -5,6 +5,7 @@ import {
 } from "../hooks/useStudioUtils";
 import { linkProps, usePath } from "../router";
 import { RollingText } from "./RollingText";
+import { useContent } from "../cms/content";
 import { StudioClock } from "./StudioClock";
 
 interface HeaderProps {
@@ -12,12 +13,6 @@ interface HeaderProps {
   onOpenMenu: () => void;
 }
 
-const NAV = [
-  { to: "/work", label: "Work" },
-  { to: "/services", label: "Services" },
-  { to: "/about", label: "About" },
-  { to: "/contact", label: "Contact" },
-];
 
 /* What's under the bar: walk the stack at the bar's centre line, skipping
    fixed chrome, to the first painted background (or image/video, which
@@ -41,6 +36,10 @@ function surfaceUnderBar(): "light" | "dark" {
 export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
   const reducedMotion = useReducedMotion();
   const path = usePath();
+  const { settings, navigation } = useContent();
+  const NAV = navigation.items.filter((n) => n.inHeader);
+  const homeItem = navigation.items.find((n) => n.href === "/");
+  const aboutItem = navigation.items.find((n) => n.href === "/about");
   const [hidden, setHidden] = useState(false);
   const lastScrollY = useRef(0);
   /* Translucent bar: appears once the page moves off the top, takes the
@@ -131,38 +130,41 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
             <a
               {...linkProps("/")}
               className="type-micro inline-flex min-h-[40px] items-center tracking-[0.04em] text-[#F5F3EF]"
-              aria-label="Wingman Studio home"
+              aria-label={navigation.homeLabel}
             >
-              <RollingText>WINGMAN STUDIO®</RollingText>
+              <RollingText>{settings.wordmarkSmall}</RollingText>
             </a>
           </div>
 
           {/* India Local Time (IST) (Desktop 1200px+) */}
           <div className="hidden min-[1200px]:flex min-[1200px]:col-span-2 items-center gap-2">
-            <span className="type-micro text-[#F5F3EF]/80">IST</span>
+            <span className="type-micro text-[#F5F3EF]/80">{settings.hours.timezoneLabel}</span>
             <StudioClock className="type-micro tabular-nums text-[#F5F3EF]" />
           </div>
 
           {/* Availability Status (Tablet 810px+ & Desktop) */}
           <div className="hidden min-[810px]:flex min-[810px]:col-span-6 min-[1200px]:col-span-2 items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="inline-block h-[6px] w-[6px] shrink-0 rounded-full opacity-0"
-            />
-            <span className="type-micro text-[#F5F3EF]">
-              Available for projects
-            </span>
+            {settings.availability.show ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-[6px] w-[6px] shrink-0 rounded-full opacity-0"
+                />
+                <span className="type-micro text-[#F5F3EF]">{settings.availability.label}</span>
+              </>
+            ) : null}
           </div>
 
           {/* Primary pages (wide screens) + Menu Trigger */}
           <div className="min-[810px]:col-span-2 min-[1200px]:col-span-5 flex items-center justify-end gap-5">
             <nav aria-label="Primary" className="hidden items-center gap-5 min-[1200px]:flex">
               {NAV.map((n) => {
-                const current = path === n.to || path.startsWith(`${n.to}/`);
+                const to = n.href.split("#")[0] || "/";
+                const current = path === to || (to !== "/" && path.startsWith(`${to}/`));
                 return (
                   <a
-                    key={n.to}
-                    {...linkProps(n.to)}
+                    key={n.href}
+                    {...linkProps(to, n.href.split("#")[1])}
                     aria-current={current ? "page" : undefined}
                     className={`type-micro inline-flex min-h-[40px] items-center text-[#F5F3EF] transition-opacity duration-300 ${
                       current ? "underline decoration-1 underline-offset-[6px]" : "opacity-70 hover:opacity-100"
@@ -177,7 +179,7 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
               {...linkProps(path === "/about" ? "/" : "/about")}
               className="type-micro hidden min-h-[40px] items-center text-[#F5F3EF] min-[810px]:inline-flex min-[1200px]:hidden"
             >
-              <RollingText>{path === "/about" ? "Home" : "About"}</RollingText>
+              <RollingText>{path === "/about" ? homeItem?.label ?? "Home" : aboutItem?.label ?? "About"}</RollingText>
             </a>
             <button
               type="button"
@@ -186,7 +188,7 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
               aria-controls="site-navigation-overlay"
               className="type-micro inline-flex min-h-[40px] cursor-pointer items-center pl-3 text-[#F5F3EF]"
             >
-              <RollingText>Menu</RollingText>
+              <RollingText>{navigation.menuLabel}</RollingText>
             </button>
           </div>
         </div>
@@ -202,7 +204,7 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
         <div className="grid w-full grid-cols-12 items-center gap-3">
           <div className="col-span-4 min-[1200px]:col-span-5" />
           <div className="col-span-6 min-[1200px]:col-span-2 flex items-center">
-            <span className="inline-block h-[6px] w-[6px] rounded-full bg-[#8E9A8B]" />
+            {settings.availability.show ? <span className="inline-block h-[6px] w-[6px] rounded-full bg-[#8E9A8B]" /> : null}
           </div>
           <div className="col-span-2 min-[1200px]:col-span-5" />
         </div>

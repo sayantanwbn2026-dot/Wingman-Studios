@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { MENU_DESTINATIONS, SOCIAL_LINKS, STUDIO_EMAIL } from "../data/studioData";
+import { useContent } from "../cms/content";
+import { isExternal, splitHref } from "../cms/text";
 import {
   useReducedMotion,
 } from "../hooks/useStudioUtils";
@@ -14,6 +15,9 @@ interface MenuOverlayProps {
 
 export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
   const reducedMotion = useReducedMotion();
+  const { settings, navigation, footer } = useContent();
+  const STUDIO_EMAIL = settings.email;
+  const MENU_DESTINATIONS = navigation.items;
   const path = usePath();
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState(0);
@@ -58,7 +62,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
       id="site-navigation-overlay"
       role="dialog"
       aria-modal="true"
-      aria-label="Site navigation"
+      aria-label={navigation.menuAriaLabel}
       aria-hidden={!open}
       className={`fixed inset-0 z-50 flex flex-col justify-between bg-[#1C1B19] text-[#F5F3EF] ${
         open ? "pointer-events-auto" : "pointer-events-none"
@@ -87,14 +91,16 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
           }}
           className="type-micro inline-flex min-h-[40px] items-center text-[#F5F3EF]"
         >
-          WINGMAN STUDIO®
+          {settings.wordmarkSmall}
         </a>
 
         <div className="hidden min-[810px]:flex items-center gap-2">
-          <span className="inline-block h-[6px] w-[6px] rounded-full bg-[#8E9A8B]" />
-          <span className="type-micro text-[#A9A59D]">
-            Available for projects
-          </span>
+          {settings.availability.show ? (
+            <>
+              <span className="inline-block h-[6px] w-[6px] rounded-full bg-[#8E9A8B]" />
+              <span className="type-micro text-[#F5F3EF]/60">{settings.availability.label}</span>
+            </>
+          ) : null}
         </div>
 
         <button
@@ -104,7 +110,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
           onClick={onClose}
           className="type-micro inline-flex min-h-[40px] cursor-pointer items-center pl-4 text-[#F5F3EF]"
         >
-          <RollingText>Close</RollingText>
+          <RollingText>{navigation.closeLabel}</RollingText>
         </button>
       </div>
 
@@ -116,9 +122,9 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
             <div className="relative w-full max-w-[380px] aspect-[4/3] overflow-hidden bg-[#0D0D0C]">
               {MENU_DESTINATIONS.map((dest, idx) => (
                 <img
-                  key={dest.number}
-                  src={dest.previewImage}
-                  alt={dest.previewAlt}
+                  key={dest.number + dest.label}
+                  src={dest.image}
+                  alt={dest.alt}
                   className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
                   style={{ opacity: hoveredIdx === idx ? 1 : 0 }}
                   loading="lazy"
@@ -132,18 +138,21 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
             aria-label="Primary"
             className="min-[1200px]:col-span-7 border-t border-[#F5F3EF]/16"
           >
-            {MENU_DESTINATIONS.map((item, idx) => {
+            {MENU_DESTINATIONS.map((raw, idx) => {
+              const item = { ...raw, ...splitHref(raw.href) };
+              const external = isExternal(raw.href);
               // "You are here" only for the page itself, not a section of it.
-              const current = !item.targetId && (item.page === path || (item.page !== "/" && path.startsWith(`${item.page}/`)));
+              const current = !external && !item.targetId && (item.page === path || (item.page !== "/" && path.startsWith(`${item.page}/`)));
               return (
               <a
-                key={item.number}
-                href={item.page + (item.targetId ? `#${item.targetId}` : "")}
+                key={item.number + item.label}
+                href={raw.href}
                 aria-current={current ? "page" : undefined}
                 tabIndex={open ? 0 : -1}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onFocus={() => setHoveredIdx(idx)}
                 onClick={(e) => {
+                  if (external) return;
                   e.preventDefault();
                   onClose();
                   // After the close has released the scroll lock.
@@ -162,7 +171,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
                 {current ? (
                   <span className="type-micro flex items-center gap-2 text-[#A9A59D]">
                     <span aria-hidden="true" className="inline-block h-[6px] w-[6px] rounded-full bg-[#8E9A8B]" />
-                    You are here
+                    {navigation.youAreHere}
                   </span>
                 ) : (
                   <span
@@ -184,25 +193,25 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
         <div className="grid grid-cols-1 min-[810px]:grid-cols-12 gap-6 items-end">
           {/* Email */}
           <div className="min-[810px]:col-span-5 flex flex-col gap-1.5">
-            <span className="type-micro text-[#8A867E]">Enquiries</span>
+            <span className="type-micro text-[#8A867E]">{navigation.enquiriesLabel}</span>
             <button
               type="button"
               tabIndex={open ? 0 : -1}
               onClick={handleCopyEmail}
               data-cursor-label={
-                copied ? "Email address copied" : "Copy email address"
+                copied ? footer.copiedLabel : footer.copyLabel
               }
               className="type-body w-fit cursor-pointer text-left text-[#F5F3EF] hover:text-[#A9A59D] transition-colors"
             >
-              {copied ? "Email address copied" : STUDIO_EMAIL}
+              {copied ? footer.copiedLabel : STUDIO_EMAIL}
             </button>
           </div>
 
           {/* Social Links */}
           <div className="min-[810px]:col-span-4 flex flex-col gap-1.5">
-            <span className="type-micro text-[#8A867E]">Social</span>
+            <span className="type-micro text-[#8A867E]">{navigation.socialLabel}</span>
             <div className="flex flex-wrap items-center gap-5">
-              {SOCIAL_LINKS.map((soc) => (
+              {settings.social.map((soc) => (
                 <a
                   key={soc.label}
                   href={soc.href}
@@ -219,9 +228,9 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
 
           {/* India Local Time (IST) */}
           <div className="min-[810px]:col-span-3 flex flex-col min-[810px]:items-end gap-1.5">
-            <span className="type-micro text-[#8A867E]">Local time</span>
+            <span className="type-micro text-[#8A867E]">{navigation.localTimeLabel}</span>
             <span className="type-small tabular-nums text-[#F5F3EF]">
-              IST <StudioClock active={open} />
+              {settings.hours.timezoneLabel} <StudioClock active={open} />
             </span>
           </div>
         </div>

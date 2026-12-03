@@ -1,14 +1,16 @@
 import React, { useEffect, useRef } from "react";
+import { useContent } from "../cms/content";
 
-const formatters = new Map<boolean, Intl.DateTimeFormat | null>();
+const formatters = new Map<string, Intl.DateTimeFormat | null>();
 
-function formatStudioTime(withSeconds: boolean): string {
-  if (!formatters.has(withSeconds)) {
+function formatStudioTime(withSeconds: boolean, timeZone: string): string {
+  const key = `${timeZone}|${withSeconds}`;
+  if (!formatters.has(key)) {
     try {
       formatters.set(
-        withSeconds,
+        key,
         new Intl.DateTimeFormat("en-GB", {
-          timeZone: "Asia/Kolkata",
+          timeZone,
           hour: "2-digit",
           minute: "2-digit",
           ...(withSeconds ? { second: "2-digit" } : {}),
@@ -16,10 +18,10 @@ function formatStudioTime(withSeconds: boolean): string {
         })
       );
     } catch {
-      formatters.set(withSeconds, null);
+      formatters.set(key, null);
     }
   }
-  const fmt = formatters.get(withSeconds);
+  const fmt = formatters.get(key);
   if (fmt) return fmt.format(new Date());
   const d = new Date();
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -40,6 +42,7 @@ export const StudioClock: React.FC<{
   className?: string;
 }> = ({ withSeconds = true, active = true, className }) => {
   const ref = useRef<HTMLSpanElement | null>(null);
+  const tz = useContent().settings.hours.timezone || "Asia/Kolkata";
 
   useEffect(() => {
     if (!active) return;
@@ -47,7 +50,7 @@ export const StudioClock: React.FC<{
     let last = "";
 
     const tick = () => {
-      const next = formatStudioTime(withSeconds);
+      const next = formatStudioTime(withSeconds, tz);
       if (next !== last && ref.current) {
         ref.current.textContent = next;
         last = next;
@@ -67,11 +70,11 @@ export const StudioClock: React.FC<{
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [active, withSeconds]);
+  }, [active, withSeconds, tz]);
 
   return (
     <span ref={ref} className={className}>
-      {formatStudioTime(withSeconds)}
+      {formatStudioTime(withSeconds, tz)}
     </span>
   );
 };

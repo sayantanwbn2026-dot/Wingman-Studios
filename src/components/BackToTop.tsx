@@ -2,6 +2,7 @@ import { useMotionValueEvent, useScroll } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 import React, { useRef, useState } from "react";
 import { useReducedMotion } from "../hooks/useStudioUtils";
+import { useContent } from "../cms/content";
 
 /* A small way home from deep in a long page. Appears after about two
    screens, steps aside near the footer (which has its own "Back to top"),
@@ -10,6 +11,7 @@ import { useReducedMotion } from "../hooks/useStudioUtils";
    someone is heading back — so it never sits over what they're reading. */
 export const BackToTop: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
   const reduced = useReducedMotion();
+  const { ui } = useContent();
   const { scrollY } = useScroll();
   const [show, setShow] = useState(false);
   const last = useRef(0);
@@ -34,10 +36,10 @@ export const BackToTop: React.FC<{ hidden?: boolean }> = ({ hidden = false }) =>
         else window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
         document.getElementById("main-content")?.focus({ preventScroll: true });
       }}
-      aria-label="Back to top"
+      aria-label={ui.backToTop}
       tabIndex={on ? 0 : -1}
       aria-hidden={!on}
-      data-cursor-label="Top"
+      data-cursor-label={ui.cursor.top}
       className={`fixed bottom-4 right-4 z-[38] grid h-11 w-11 cursor-pointer place-items-center bg-[#1C1B19] text-[#F5F3EF] shadow-[0_6px_24px_rgba(13,13,12,0.18)] transition-[opacity,transform,background-color,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#8E9A8B] hover:text-[#1C1B19] min-[810px]:bottom-6 min-[810px]:right-6 ${
         on ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0"
       }`}

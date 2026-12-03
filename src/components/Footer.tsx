@@ -1,10 +1,6 @@
 import React, { useState } from "react";
-import {
-  LEGAL_LINKS,
-  MENU_DESTINATIONS,
-  SOCIAL_LINKS,
-  STUDIO_EMAIL,
-} from "../data/studioData";
+import { useContent } from "../cms/content";
+import { isExternal, splitHref } from "../cms/text";
 import {
   scrollToSection,
   useInViewReveal,
@@ -19,6 +15,8 @@ export const Footer: React.FC = () => {
   const { ref, visible } = useInViewReveal<HTMLElement>(0.08);
   const reducedMotion = useReducedMotion();
   const [copied, setCopied] = useState(false);
+  const { settings, navigation, footer } = useContent();
+  const STUDIO_EMAIL = settings.email;
 
   const handleCopyEmail = async () => {
     try {
@@ -66,7 +64,7 @@ export const Footer: React.FC = () => {
             : "opacity 700ms linear, transform 820ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        <p className="type-micro text-[#6E6B64]">(Contact)</p>
+        <p className="type-micro text-[#6E6B64]">({footer.label})</p>
 
         <div className="flex flex-col items-start gap-4 min-[810px]:gap-5">
           <h2 id="footer-contact-heading" className="type-display text-[#2A2926]">
@@ -74,7 +72,7 @@ export const Footer: React.FC = () => {
               href={`mailto:${STUDIO_EMAIL}`}
               className="inline-block text-[#2A2926]"
             >
-              Let’s work together.
+              {footer.title}
             </a>
           </h2>
 
@@ -83,13 +81,13 @@ export const Footer: React.FC = () => {
               type="button"
               onClick={handleCopyEmail}
               data-cursor-label={
-                copied ? "Email address copied" : "Copy email address"
+                copied ? footer.copiedLabel : footer.copyLabel
               }
-              aria-label={`Copy email address ${STUDIO_EMAIL}`}
+              aria-label={`${footer.copyLabel} ${STUDIO_EMAIL}`}
               className="group relative cursor-pointer text-left type-lead text-[#6E6B64] hover:text-[#2A2926] transition-colors pointer-coarse:py-2"
             >
               <span>
-                {copied ? "Email address copied" : STUDIO_EMAIL}
+                {copied ? footer.copiedLabel : STUDIO_EMAIL}
               </span>
               <span
                 aria-hidden="true"
@@ -98,7 +96,7 @@ export const Footer: React.FC = () => {
             </button>
 
             <span role="status" aria-live="polite" className="sr-only">
-              {copied ? "Email address copied to clipboard" : ""}
+              {copied ? footer.copiedLabel : ""}
             </span>
           </div>
         </div>
@@ -109,19 +107,19 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-2 min-[810px]:grid-cols-12 gap-y-10 gap-x-4 border-t border-[#DEDAD3] py-12 min-[810px]:py-16">
           {/* Group 1: Studio Identity, Role, Location */}
           <div className="col-span-2 min-[810px]:col-span-4 flex flex-col gap-1.5">
-            <p className="type-micro text-[#2A2926]">Wingman Studio®</p>
-            <p className="type-small text-[#6E6B64]">Web, brand &amp; growth studio</p>
-            <p className="type-small text-[#6E6B64]">India</p>
+            <p className="type-micro text-[#2A2926]">{settings.wordmarkSmall}</p>
+            <p className="type-small text-[#6E6B64]">{settings.descriptor}</p>
+            <p className="type-small text-[#6E6B64]">{settings.location}</p>
           </div>
 
           {/* Group 2: Pages */}
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col gap-2.5">
-            <p className="type-micro text-[#8A867E]">Pages</p>
+            <p className="type-micro text-[#6E6B64]">{footer.pagesLabel}</p>
             <ul className="flex flex-col gap-0">
-              {MENU_DESTINATIONS.map((dest) => (
+              {navigation.items.map((dest) => (
                 <li key={dest.label}>
                   <a
-                    {...linkProps(dest.page, dest.targetId)}
+                    {...(isExternal(dest.href) ? { href: dest.href } : linkProps(splitHref(dest.href).page, splitHref(dest.href).targetId))}
                     className="type-small inline-block text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-[11px]"
                   >
                     <RollingText>{dest.label}</RollingText>
@@ -133,9 +131,9 @@ export const Footer: React.FC = () => {
 
           {/* Group 3: Social */}
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col gap-2.5">
-            <p className="type-micro text-[#8A867E]">Social</p>
+            <p className="type-micro text-[#6E6B64]">{footer.socialLabel}</p>
             <ul className="flex flex-col gap-0">
-              {SOCIAL_LINKS.map((soc) => (
+              {settings.social.map((soc) => (
                 <li key={soc.label}>
                   <a
                     href={soc.href}
@@ -152,9 +150,9 @@ export const Footer: React.FC = () => {
 
           {/* Group 4: Legal */}
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col gap-2.5">
-            <p className="type-micro text-[#8A867E]">Legal</p>
+            <p className="type-micro text-[#6E6B64]">{footer.legalLabel}</p>
             <ul className="flex flex-col gap-0">
-              {LEGAL_LINKS.map((leg) => (
+              {settings.legal.map((leg) => (
                 <li key={leg.label}>
                   <a
                     {...linkProps(leg.href)}
@@ -169,9 +167,9 @@ export const Footer: React.FC = () => {
 
           {/* Group 5: India Local Time (IST) */}
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col min-[810px]:items-end gap-2.5">
-            <p className="type-micro text-[#8A867E]">Local time</p>
+            <p className="type-micro text-[#6E6B64]">{footer.localTimeLabel}</p>
             <p className="type-small tabular-nums text-[#2A2926]">
-              IST <StudioClock withSeconds={false} />
+              {settings.hours.timezoneLabel} <StudioClock withSeconds={false} />
             </p>
           </div>
         </div>
@@ -179,19 +177,19 @@ export const Footer: React.FC = () => {
 
       {/* Quiet Oversized Brand Treatment */}
       <Parallax distance={40} className="editorial-gutter pt-2 pb-4 min-[810px]:pb-6">
-        <BrandWordmark text="WINGMAN STUDIO" fit className="text-[#2A2926]" />
+        <BrandWordmark text={settings.wordmark} fit className="text-[#2A2926]" />
       </Parallax>
 
       {/* Bottom Copyright & Back to Top Bar */}
       <div className="editorial-gutter flex items-center justify-between border-t border-[#DEDAD3] py-5">
-        <p className="type-micro text-[#8A867E]">© 2026 Wingman Studio</p>
+        <p className="type-micro text-[#6E6B64]">{settings.copyright}</p>
 
         <button
           type="button"
           onClick={() => scrollToSection("top", reducedMotion)}
           className="type-micro inline-flex min-h-[36px] cursor-pointer items-center text-[#2A2926]"
         >
-          <RollingText>Back to top ↑</RollingText>
+          <RollingText>{footer.backToTop}</RollingText>
         </button>
       </div>
     </footer>

@@ -1,10 +1,12 @@
 import { motion, useReducedMotion as useFramerReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
-import { MARQUEE_IMAGES } from "../data/studioData";
+import { useContent } from "../cms/content";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 
 export const MovingImageStrip: React.FC = () => {
   const reducedMotion = useReducedMotion();
+  const { home, ui } = useContent();
+  const MARQUEE_IMAGES = home.strip.items;
   const trackRef = useRef<HTMLDivElement | null>(null);
   const firstSetRef = useRef<HTMLDivElement | null>(null);
 
@@ -143,7 +145,7 @@ export const MovingImageStrip: React.FC = () => {
         }
       >
       <div
-        data-cursor-label={dragging ? "Dragging" : "Drag"}
+        data-cursor-label={dragging ? ui.cursor.dragging : ui.cursor.drag}
         onMouseEnter={() => {
           isHoveredRef.current = true;
         }}
@@ -172,9 +174,9 @@ export const MovingImageStrip: React.FC = () => {
             ref={firstSetRef}
             className="flex shrink-0 items-center gap-[12px] pr-[12px]"
           >
-            {MARQUEE_IMAGES.map((item) => (
+            {MARQUEE_IMAGES.map((item, i) => (
               <div
-                key={`a-${item.id}`}
+                key={`a-${i}`}
                 className="w-[172px] min-[810px]:w-[228px] min-[1200px]:w-[268px] aspect-[3/4] shrink-0 overflow-hidden bg-[#ECE9E3]"
               >
                 <img
@@ -191,9 +193,9 @@ export const MovingImageStrip: React.FC = () => {
 
           {/* Set B (seamless loop continuation) */}
           <div className="flex shrink-0 items-center gap-[12px] pr-[12px]">
-            {MARQUEE_IMAGES.map((item) => (
+            {MARQUEE_IMAGES.map((item, i) => (
               <div
-                key={`b-${item.id}`}
+                key={`b-${i}`}
                 className="w-[172px] min-[810px]:w-[228px] min-[1200px]:w-[268px] aspect-[3/4] shrink-0 overflow-hidden bg-[#ECE9E3]"
               >
                 <img

@@ -18,6 +18,7 @@ import { ServicesPage } from "./pages/ServicesPage";
 import { WorkPage } from "./pages/WorkPage";
 import { usePath } from "./router";
 import { resolve, routeMeta, type Route } from "./routes";
+import { useContent } from "./cms/content";
 import { ScrollProgressBar } from "./motion/primitives";
 import { useSmoothScroll } from "./motion/useSmoothScroll";
 
@@ -30,11 +31,15 @@ const queryClient = new QueryClient({
 export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const path = usePath();
+  const content = useContent();
   useSmoothScroll();
+  const meta = routeMeta(path, content);
 
+  // Title and description follow the CMS (and the page you're on).
   useEffect(() => {
-    document.title = routeMeta(path).title;
-  }, [path]);
+    document.title = meta.title;
+    document.querySelector('meta[name="description"]')?.setAttribute("content", meta.description);
+  }, [meta.title, meta.description]);
 
   // Land on a section when the page is opened with one in the URL (/#faq).
   useEffect(() => {
@@ -55,7 +60,7 @@ export function App() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-[9600] focus:bg-[#1C1B19] focus:px-3 focus:py-2 focus:text-[#F5F3EF] type-micro"
       >
-        Skip to content
+        {content.ui.skipLink}
       </a>
 
       {/* Hairline scroll progress */}
@@ -77,7 +82,7 @@ export function App() {
       {/* The page itself. Keyed by path so each page mounts fresh (its own
           scroll-linked measurements, reveals and timers) under the curtain. */}
       <React.Fragment key={path}>
-        <ErrorBoundary>{renderPage(resolve(path))}</ErrorBoundary>
+        <ErrorBoundary>{renderPage(resolve(path, content.projects.map((p) => p.slug)))}</ErrorBoundary>
       </React.Fragment>
 
       {/* 9. Shared Contact Footer */}
