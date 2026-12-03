@@ -50,7 +50,7 @@ const anchor = (s: ServiceItem) => `service-${s.number}`;
    the branches; hovering a discipline lights its branch. Below 1024px the
    line runs down the left edge instead, with a tick into each discipline. */
 const LINE_Y = 10;
-const LINE_H = 88;
+const LINE_H = 72;
 
 const ServicesMasthead: React.FC = () => {
   const reduced = useReducedMotion();
@@ -84,7 +84,7 @@ const ServicesMasthead: React.FC = () => {
       <ContextRow label="Services" context={["04 disciplines", "One team", "India"]} />
       {/* Set like the About cover: the statement in lead type on the right
           two-thirds, no display-size title. */}
-      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-20 min-[810px]:pt-28">
+      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-12 min-[810px]:pt-16 min-[810px]:[@media(min-height:880px)]:pb-16 min-[810px]:[@media(min-height:880px)]:pt-24">
         <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
         <div className="flex flex-col gap-5 min-[810px]:col-span-8">
           <Reveal>
@@ -100,7 +100,7 @@ const ServicesMasthead: React.FC = () => {
         </div>
       </div>
 
-      <nav aria-label="Services on this page" className="editorial-gutter pb-16 min-[810px]:pb-24">
+      <nav aria-label="Services on this page" className="editorial-gutter pb-16 min-[810px]:pb-20">
         <p className="type-micro mb-3 text-[#6E6B64]">(One line, four ways in)</p>
         <div ref={wrapRef} className="relative">
           {/* The line (≥1024) */}
@@ -208,7 +208,7 @@ const ServicesMasthead: React.FC = () => {
                   onPointerLeave={() => setHot(null)}
                   onFocus={() => setHot(i)}
                   onBlur={() => setHot(null)}
-                  className="group flex min-h-[96px] flex-col justify-between gap-5 px-4 py-5 text-[#2A2926] transition-colors duration-500 hover:bg-[#ECE9E3] min-[1024px]:min-h-[150px] min-[1024px]:p-5"
+                  className="group flex min-h-[96px] flex-col justify-between gap-5 px-4 py-5 text-[#2A2926] transition-colors duration-500 hover:bg-[#ECE9E3] min-[1024px]:min-h-[132px] min-[1024px]:p-5"
                 >
                   <span className="flex items-baseline justify-between">
                     <span className="type-micro tabular-nums text-[#A9A59D] transition-colors group-hover:text-[#2A2926]">({s.number})</span>
