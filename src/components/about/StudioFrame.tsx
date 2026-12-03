@@ -11,14 +11,14 @@ import { Plate } from "./Plate";
    compositor. */
 export const StudioFrame: React.FC = () => {
   const reduced = useReducedMotion();
-  const ref = useRef<HTMLElement | null>(null);
+  const ref = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start start"] });
   const p = useSpring(scrollYProgress, { stiffness: 200, damping: 40, mass: 0.4 });
   const frameScale = useTransform(p, [0, 1], [0.84, 1]);
   const imageScale = useTransform(p, [0, 1], [1.28, 1.02]);
 
   return (
-    <section ref={ref} aria-label="The studio" className="w-full overflow-hidden bg-[#F5F3EF]">
+    <div ref={ref} className="w-full overflow-hidden">
       <figure>
         <motion.div
           className="relative h-[72svh] w-full min-[810px]:h-[92svh]"
@@ -51,6 +51,6 @@ export const StudioFrame: React.FC = () => {
           </Reveal>
         </figcaption>
       </figure>
-    </section>
+    </div>
   );
 };

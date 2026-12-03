@@ -473,7 +473,7 @@ export const FAQS: FaqItem[] = [
   {
     question: "Who actually does the work?",
     answer:
-      "The people you meet in the first call. We are a small studio on purpose — two founders, four specialists, and trusted collaborators for film, photography and copy.",
+      "The people you meet in the first call. We are a small studio on purpose — two founders on every project, with trusted collaborators for film, photography and copy.",
   },
   {
     question: "Can you take over an existing site?",

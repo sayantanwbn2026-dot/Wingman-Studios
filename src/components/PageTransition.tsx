@@ -43,7 +43,7 @@ export const PageTransition: React.FC = () => {
       <div className="flex items-end justify-between gap-6">
         <div className="flex flex-col gap-4">
           <span className="type-micro tabular-nums text-[#8A867E]">({dest.number})</span>
-          <span className="type-display overflow-hidden">
+          <span className="type-lead overflow-hidden">
             <span
               className="block"
               style={{

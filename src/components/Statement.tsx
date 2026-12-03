@@ -34,10 +34,10 @@ export const Statement: React.FC = () => {
           <p className="type-micro text-[#6E6B64]">(Studio)</p>
           <div className="flex items-baseline gap-2.5 pt-1">
             <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
-              06
+              02
             </span>
             <span className="type-micro text-[#8A867E]">
-              People, one team
+              Founders, one team
             </span>
           </div>
         </div>
