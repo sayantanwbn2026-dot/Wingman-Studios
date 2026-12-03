@@ -14,7 +14,7 @@ export const PAGE_TITLES: Record<PagePath, string> = {
 
 export const PAGE_LABELS: Record<PagePath, { number: string; label: string }> = {
   "/": { number: "01", label: "Home" },
-  "/about": { number: "04", label: "About" },
+  "/about": { number: "03", label: "About" },
 };
 
 export type TransitionPhase = "idle" | "cover" | "reveal";

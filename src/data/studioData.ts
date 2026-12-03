@@ -525,21 +525,13 @@ export const MENU_DESTINATIONS: MenuDestination[] = [
   },
   {
     number: "03",
-    label: "Files",
-    page: "/",
-    targetId: "project-files",
-    previewImage: mid("F5yWiHfXdEKV58XLl1gYOjqdA8I"),
-    previewAlt: "Wingman Studio project files preview",
-  },
-  {
-    number: "04",
     label: "About",
     page: "/about",
     previewImage: mid("mRlzVX87wedDEcbUp4gbzYHA"),
     previewAlt: "About Wingman Studio",
   },
   {
-    number: "05",
+    number: "04",
     label: "Contact",
     page: "/",
     targetId: "contact-footer",
