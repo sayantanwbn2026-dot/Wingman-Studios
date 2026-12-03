@@ -64,7 +64,7 @@ export const StudioIntro: React.FC = () => {
           <div className="flex w-full flex-col gap-5">
             <p className="type-lead max-w-[46ch] text-[#2A2926]">
               We’re Wingman Studio — designers, engineers and marketers in one
-              small team in Oslo.
+              small team in India.
             </p>
             <p className="type-lead max-w-[46ch] text-[#6E6B64]">
               Since 2019 we have built websites, brands and campaigns for

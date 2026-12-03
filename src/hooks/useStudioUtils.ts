@@ -16,11 +16,11 @@ export function useReducedMotion(): boolean {
   return reduced;
 }
 
-export function useOsloTime(withSeconds = true): string {
+export function useStudioTime(withSeconds = true): string {
   const formatNow = () => {
     try {
       return new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Europe/Oslo",
+        timeZone: "Asia/Kolkata",
         hour: "2-digit",
         minute: "2-digit",
         ...(withSeconds ? { second: "2-digit" } : {}),

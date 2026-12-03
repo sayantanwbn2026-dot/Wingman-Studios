@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { MENU_DESTINATIONS, SOCIAL_LINKS, STUDIO_EMAIL } from "../data/studioData";
 import {
   scrollToSection,
-  useOsloTime,
+  useStudioTime,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { RollingText } from "./RollingText";
@@ -13,7 +13,7 @@ interface MenuOverlayProps {
 }
 
 export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
-  const osloTime = useOsloTime(true);
+  const studioTime = useStudioTime(true);
   const reducedMotion = useReducedMotion();
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState(0);
@@ -200,11 +200,11 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
             </div>
           </div>
 
-          {/* Oslo Local Time */}
+          {/* India Local Time (IST) */}
           <div className="min-[810px]:col-span-3 flex flex-col min-[810px]:items-end gap-1.5">
             <span className="type-micro text-[#8A867E]">Local time</span>
             <span className="type-small tabular-nums text-[#F5F3EF]">
-              Oslo {osloTime}
+              IST {studioTime}
             </span>
           </div>
         </div>

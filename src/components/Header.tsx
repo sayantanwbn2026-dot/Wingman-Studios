@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   scrollToSection,
-  useOsloTime,
+  useStudioTime,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { RollingText } from "./RollingText";
@@ -12,7 +12,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
-  const osloTime = useOsloTime(true);
+  const studioTime = useStudioTime(true);
   const reducedMotion = useReducedMotion();
   const [hidden, setHidden] = useState(false);
   const lastScrollY = useRef(0);
@@ -66,11 +66,11 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
             </a>
           </div>
 
-          {/* Oslo Local Time (Desktop 1200px+) */}
+          {/* India Local Time (IST) (Desktop 1200px+) */}
           <div className="hidden min-[1200px]:flex min-[1200px]:col-span-3 items-center gap-2">
-            <span className="type-micro text-[#F5F3EF]/80">Oslo</span>
+            <span className="type-micro text-[#F5F3EF]/80">IST</span>
             <span className="type-micro tabular-nums text-[#F5F3EF]">
-              {osloTime}
+              {studioTime}
             </span>
           </div>
 

@@ -97,7 +97,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
       </div>
 
       <div className="flex items-center justify-between">
-        <span className="type-micro text-[#8A867E]">Oslo, Norway</span>
+        <span className="type-micro text-[#8A867E]">India</span>
         <div className="h-[1px] w-24 bg-[#1C1B19] overflow-hidden">
           <div
             className="h-full bg-[#F5F3EF] transition-all duration-100 ease-out"

@@ -195,7 +195,7 @@ export const Hero: React.FC = () => {
             Web · Brand · Growth
           </p>
           <p className="type-micro text-right min-[810px]:text-left min-[810px]:col-span-3 text-[#F5F3EF]">
-            Based in Oslo
+            Based in India
           </p>
           <p className="type-micro min-[810px]:col-span-3 text-[#F5F3EF]">
             Studio 2026
@@ -215,7 +215,7 @@ export const Hero: React.FC = () => {
         {/* Lower-left Wingman Studio brand treatment */}
         <div className="w-full">
           <h1 className="sr-only">
-            Wingman Studio — web development, branding and marketing agency in Oslo
+            Wingman Studio — web development, branding and marketing agency in India
           </h1>
           <BrandWordmark
             text="WINGMAN STUDIO"

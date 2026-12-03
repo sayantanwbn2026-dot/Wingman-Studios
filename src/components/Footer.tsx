@@ -8,7 +8,7 @@ import {
 import {
   scrollToSection,
   useInViewReveal,
-  useOsloTime,
+  useStudioTime,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { Parallax } from "../motion/primitives";
@@ -17,7 +17,7 @@ import { BrandWordmark, RollingText } from "./RollingText";
 export const Footer: React.FC = () => {
   const { ref, visible } = useInViewReveal<HTMLElement>(0.08);
   const reducedMotion = useReducedMotion();
-  const osloShortTime = useOsloTime(false);
+  const studioShortTime = useStudioTime(false);
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = async () => {
@@ -111,7 +111,7 @@ export const Footer: React.FC = () => {
           <div className="col-span-2 min-[810px]:col-span-4 flex flex-col gap-1.5">
             <p className="type-micro text-[#2A2926]">Wingman Studio®</p>
             <p className="type-small text-[#6E6B64]">Web, brand &amp; growth studio</p>
-            <p className="type-small text-[#6E6B64]">Oslo, Norway</p>
+            <p className="type-small text-[#6E6B64]">India</p>
           </div>
 
           {/* Group 2: Pages */}
@@ -172,11 +172,11 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Group 5: Oslo Local Time */}
+          {/* Group 5: India Local Time (IST) */}
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col min-[810px]:items-end gap-2.5">
             <p className="type-micro text-[#8A867E]">Local time</p>
             <p className="type-small tabular-nums text-[#2A2926]">
-              Oslo {osloShortTime}
+              IST {studioShortTime}
             </p>
           </div>
         </div>

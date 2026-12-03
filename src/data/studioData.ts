@@ -118,7 +118,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: "01",
     type: "image",
     src: full("kwFWlnaxm7piVsrjsSS1ywUP7M"),
-    alt: "Fog over the sea and mountains on the Norwegian coast",
+    alt: "Fog over the sea and mountains along the coast",
   },
   {
     id: "02",
@@ -131,7 +131,7 @@ export const HERO_SLIDES: HeroSlide[] = [
     id: "03",
     type: "image",
     src: full("u8cKOof7zMVEiwvWxmtX5bWJ8Jk"),
-    alt: "Norwegian fjord landscape",
+    alt: "Mountain landscape above still water",
   },
   {
     id: "04",
@@ -471,11 +471,11 @@ export const FAQS: FaqItem[] = [
 
 export const STUDIO_PORTRAIT = {
   src: full("4upph6pLotT6Yrk2S7Uuh8p6Eww"),
-  alt: "The Wingman Studio team at work in the Oslo studio",
+  alt: "The Wingman Studio team at work in the studio in India",
 };
 
 export const CAREER_HISTORY: CareerItem[] = [
-  { period: "2019 — Now", role: "Wingman Studio", location: "Oslo" },
+  { period: "2019 — Now", role: "Wingman Studio", location: "India" },
   { period: "2016 — 2019", role: "Product & Brand teams", location: "Copenhagen" },
   { period: "2012 — 2016", role: "Agency side", location: "Stockholm" },
 ];
