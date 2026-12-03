@@ -130,7 +130,6 @@ export const HINTS: Record<string, Hint> = {
   "settings.hours.close": { label: "Closes (hour, 24h)" },
   "settings.hours.timezone": { label: "Time zone (IANA name)", help: "e.g. Asia/Kolkata. Used for every clock on the site." },
   "settings.hours.timezoneLabel": { label: "Time zone label", help: "Shown next to the clocks, e.g. IST." },
-  "settings.hours.utcLabel": { label: "UTC offset label" },
   "settings.availability": { label: "Availability", help: "The “Available for projects” status with the green dot." },
   "settings.social": { itemTitle: "label", itemNoun: "social link" },
   "settings.legal": { itemTitle: "label", itemNoun: "legal link" },

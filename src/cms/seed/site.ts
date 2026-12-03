@@ -11,7 +11,7 @@ export const settings = {
   location: "India",
   descriptor: "Web, brand & growth studio",
   /** Studio hours (India time) — drive the "open now" status on Contact. */
-  hours: { days: "Mon–Fri", open: 10, close: 19, timezone: "Asia/Kolkata", timezoneLabel: "IST", utcLabel: "UTC+5:30" },
+  hours: { open: 10, close: 19, timezone: "Asia/Kolkata", timezoneLabel: "IST" },
   availability: { show: true, label: "Available for projects" },
   social: [
   {
