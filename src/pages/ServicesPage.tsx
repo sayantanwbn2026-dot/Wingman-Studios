@@ -82,16 +82,22 @@ const ServicesMasthead: React.FC = () => {
   return (
     <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] text-[#2A2926] min-[810px]:pt-[88px]">
       <ContextRow label="Services" context={["04 disciplines", "One team", "India"]} />
-      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-20 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pb-16 min-[1024px]:pt-28">
-        <div className="min-[1024px]:col-span-12">
-          <MaskedTitle id="page-heading" text="Four disciplines," muted="one team." onMount delay={0.1} />
+      {/* Set like the About cover: the statement in lead type on the right
+          two-thirds, no display-size title. */}
+      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-20 min-[810px]:pt-28">
+        <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
+        <div className="flex flex-col gap-5 min-[810px]:col-span-8">
+          <Reveal>
+            <h1 id="page-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
+              Four disciplines, one team — web, brand, growth and systems under one roof.
+            </h1>
+          </Reveal>
+          <Reveal delay={0.06}>
+            <p className="type-lead max-w-[46ch] text-[#6E6B64]">
+              So the website never quietly ignores the brand, and the marketing answers to the same numbers as everything else.
+            </p>
+          </Reveal>
         </div>
-        <Reveal delay={0.35} className="min-[1024px]:col-span-5 min-[1024px]:col-start-8">
-          <p className="type-lead text-[#6E6B64]">
-            Web, brand, growth and systems under one roof — so the website never quietly ignores the brand, and the marketing answers to the
-            same numbers as everything else.
-          </p>
-        </Reveal>
       </div>
 
       <nav aria-label="Services on this page" className="editorial-gutter pb-16 min-[810px]:pb-24">
