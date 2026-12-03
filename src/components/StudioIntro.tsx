@@ -1,7 +1,6 @@
 import React from "react";
 import { CAREER_HISTORY, STUDIO_PORTRAIT, srcSetFor } from "../data/studioData";
 import {
-  scrollToSection,
   useInViewReveal,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
@@ -103,11 +102,7 @@ export const StudioIntro: React.FC = () => {
               <RollingText>The full story →</RollingText>
             </a>
             <a
-              href="#contact-footer"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection("contact-footer", reducedMotion);
-              }}
+              {...linkProps("/contact")}
               className="type-small inline-flex min-h-[44px] items-center text-[#6E6B64] hover:text-[#2A2926]"
             >
               <RollingText>Start a project →</RollingText>

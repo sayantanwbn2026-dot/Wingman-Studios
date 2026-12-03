@@ -1,13 +1,12 @@
 import React from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { FAQS } from "../data/studioData";
-import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal, Stagger, StaggerItem } from "../motion/primitives";
+import { linkProps } from "../router";
 import { RollingText } from "./RollingText";
 
 /* FAQ: the questions people ask on the first call, answered before they ask. */
 export const Faq: React.FC = () => {
-  const reducedMotion = useReducedMotion();
 
   return (
     <section id="faq" aria-labelledby="faq-heading" className="section-pb editorial-gutter w-full bg-[#F5F3EF]">
@@ -18,11 +17,7 @@ export const Faq: React.FC = () => {
           </h2>
           <p className="type-lead max-w-[14ch] text-[#2A2926]">Before you ask.</p>
           <a
-            href="/contact"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToSection("contact-footer", reducedMotion);
-            }}
+            {...linkProps("/contact")}
             className="type-small inline-flex min-h-[36px] items-center text-[#6E6B64] hover:text-[#2A2926]"
           >
             <RollingText>Something else? Ask us →</RollingText>

@@ -1,28 +1,19 @@
 import { useSyncExternalStore, type MouseEvent } from "react";
 
-/* A deliberately small router: two real pages don't justify a dependency.
-   Paths live in the History API, the current one is held in a tiny external
-   store, and every page change runs through the curtain in PageTransition so
-   the swap is never seen half-rendered. */
+import { normalisePath, routeMeta } from "./routes";
 
-export type PagePath = "/" | "/about";
+/* A deliberately small router. Paths live in the History API, the current
+   one is held in a tiny external store, and every page change runs through
+   the curtain in PageTransition so the swap is never seen half-rendered.
+   Which page a path shows is decided in routes.ts. */
 
-export const PAGE_TITLES: Record<PagePath, string> = {
-  "/": "Wingman Studio — Web, brand & growth studio, India",
-  "/about": "About — Wingman Studio",
-};
-
-export const PAGE_LABELS: Record<PagePath, { number: string; label: string }> = {
-  "/": { number: "01", label: "Home" },
-  "/about": { number: "03", label: "About" },
-};
+export type PagePath = string;
 
 export type TransitionPhase = "idle" | "cover" | "reveal";
 
 type State = { path: PagePath; phase: TransitionPhase; to: PagePath };
 
-const normalise = (pathname: string): PagePath =>
-  pathname.replace(/\/+$/, "").toLowerCase() === "/about" ? "/about" : "/";
+const normalise = normalisePath;
 
 let state: State = {
   path: typeof window === "undefined" ? "/" : normalise(window.location.pathname),
@@ -87,7 +78,7 @@ async function swap(to: PagePath, targetId: string | undefined, push: boolean) {
     }
     if (push) window.history.pushState({ targetId }, "", to + (targetId ? `#${targetId}` : ""));
     set({ path: to });
-    document.title = PAGE_TITLES[to];
+    document.title = routeMeta(to).title;
     await nextFrames();
     jumpTo(targetId);
     await nextFrames();
@@ -103,7 +94,8 @@ async function swap(to: PagePath, targetId: string | undefined, push: boolean) {
 
 /** Go to a page, optionally landing on a section of it. On the same page this
  *  is just a smooth scroll; across pages it runs the curtain. */
-export function navigate(to: PagePath, targetId?: string) {
+export function navigate(rawTo: PagePath, targetId?: string) {
+  const to = normalise(rawTo);
   if (to === state.path) {
     const lenis = window.__lenis;
     const el = targetId ? document.getElementById(targetId) : null;

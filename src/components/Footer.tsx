@@ -157,8 +157,7 @@ export const Footer: React.FC = () => {
               {LEGAL_LINKS.map((leg) => (
                 <li key={leg.label}>
                   <a
-                    href={leg.href}
-                    onClick={(e) => e.preventDefault()}
+                    {...linkProps(leg.href)}
                     className="type-small inline-block text-[#2A2926]"
                   >
                     <RollingText>{leg.label}</RollingText>

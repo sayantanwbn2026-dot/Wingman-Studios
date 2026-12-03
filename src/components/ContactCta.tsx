@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Magnetic } from "@/components/ui/magnetic";
 import { VelocityMarquee } from "@/components/ui/velocity-marquee";
 import { STUDIO_EMAIL } from "../data/studioData";
-import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
+import { useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal } from "../motion/primitives";
+import { navigate } from "../router";
 
 const DISCIPLINES = ["Web development", "Branding", "Marketing", "Design systems"];
 
@@ -60,7 +61,7 @@ export const ContactCta: React.FC = () => {
                 variant="inverse"
                 size="lg"
                 data-cursor-label="Let's talk"
-                onClick={() => scrollToSection("contact-footer", reducedMotion)}
+                onClick={() => navigate("/contact")}
               >
                 Start a project
                 <ArrowUpRight

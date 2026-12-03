@@ -47,7 +47,7 @@ export interface MenuDestination {
   number: string;
   label: string;
   /** The page this lives on. */
-  page: "/" | "/about";
+  page: string;
   /** A section on that page, if it isn't the page itself. */
   targetId?: string;
   previewImage: string;
@@ -447,7 +447,7 @@ export const TESTIMONIALS: Testimonial[] = [
   },
   {
     quote:
-      "We came for a campaign and got our positioning rewritten first. Annoying for a week, right for the year that followed.",
+      "We came for a campaign and got our positioning rewritten first. Annoying for a week, right for everything that followed.",
     name: "Siri Lund",
     role: "Marketing Lead",
     company: "Lett Health",
@@ -520,23 +520,28 @@ export const MENU_DESTINATIONS: MenuDestination[] = [
   {
     number: "02",
     label: "Work",
-    page: "/",
-    targetId: "selected-works",
+    page: "/work",
     previewImage: mid("HUpzqnIpxDQkfbLKs0w3LMIAg"),
     previewAlt: "Wingman Studio selected work preview",
   },
   {
     number: "03",
+    label: "Services",
+    page: "/services",
+    previewImage: mid("TUi9hZ9ml7iFjT8UZojOLQR79ws"),
+    previewAlt: "Interface and product design study",
+  },
+  {
+    number: "04",
     label: "About",
     page: "/about",
     previewImage: mid("mRlzVX87wedDEcbUp4gbzYHA"),
     previewAlt: "About Wingman Studio",
   },
   {
-    number: "04",
+    number: "05",
     label: "Contact",
-    page: "/",
-    targetId: "contact-footer",
+    page: "/contact",
     previewImage: mid("wsdu6FtKtG9BBt96K4h2Ho7E4"),
     previewAlt: "Wingman Studio contact preview",
   },

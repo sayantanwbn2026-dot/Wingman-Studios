@@ -12,6 +12,13 @@ interface HeaderProps {
   onOpenMenu: () => void;
 }
 
+const NAV = [
+  { to: "/work", label: "Work" },
+  { to: "/services", label: "Services" },
+  { to: "/about", label: "About" },
+  { to: "/contact", label: "Contact" },
+];
+
 export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
   const reducedMotion = useReducedMotion();
   const path = usePath();
@@ -51,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
       >
         <div className="grid w-full grid-cols-2 min-[810px]:grid-cols-12 items-center gap-3">
           {/* Studio Wordmark */}
-          <div className="min-[810px]:col-span-4 flex items-center">
+          <div className="min-[810px]:col-span-4 min-[1200px]:col-span-3 flex items-center">
             <a
               {...linkProps("/")}
               className="type-micro inline-flex min-h-[40px] items-center tracking-[0.04em] text-[#F5F3EF]"
@@ -62,13 +69,13 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
           </div>
 
           {/* India Local Time (IST) (Desktop 1200px+) */}
-          <div className="hidden min-[1200px]:flex min-[1200px]:col-span-3 items-center gap-2">
+          <div className="hidden min-[1200px]:flex min-[1200px]:col-span-2 items-center gap-2">
             <span className="type-micro text-[#F5F3EF]/80">IST</span>
             <StudioClock className="type-micro tabular-nums text-[#F5F3EF]" />
           </div>
 
           {/* Availability Status (Tablet 810px+ & Desktop) */}
-          <div className="hidden min-[810px]:flex min-[810px]:col-span-6 min-[1200px]:col-span-3 items-center gap-2">
+          <div className="hidden min-[810px]:flex min-[810px]:col-span-6 min-[1200px]:col-span-2 items-center gap-2">
             <span
               aria-hidden="true"
               className="inline-block h-[6px] w-[6px] shrink-0 rounded-full opacity-0"
@@ -78,11 +85,28 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
             </span>
           </div>
 
-          {/* About (the one page most people look for) + Menu Trigger */}
-          <div className="min-[810px]:col-span-2 flex items-center justify-end gap-5">
+          {/* Primary pages (wide screens) + Menu Trigger */}
+          <div className="min-[810px]:col-span-2 min-[1200px]:col-span-5 flex items-center justify-end gap-5">
+            <nav aria-label="Primary" className="hidden items-center gap-5 min-[1200px]:flex">
+              {NAV.map((n) => {
+                const current = path === n.to || path.startsWith(`${n.to}/`);
+                return (
+                  <a
+                    key={n.to}
+                    {...linkProps(n.to)}
+                    aria-current={current ? "page" : undefined}
+                    className={`type-micro inline-flex min-h-[40px] items-center text-[#F5F3EF] transition-opacity duration-300 ${
+                      current ? "underline decoration-1 underline-offset-[6px]" : "opacity-70 hover:opacity-100"
+                    }`}
+                  >
+                    <RollingText>{n.label}</RollingText>
+                  </a>
+                );
+              })}
+            </nav>
             <a
               {...linkProps(path === "/about" ? "/" : "/about")}
-              className="type-micro hidden min-h-[40px] items-center text-[#F5F3EF] min-[810px]:inline-flex"
+              className="type-micro hidden min-h-[40px] items-center text-[#F5F3EF] min-[810px]:inline-flex min-[1200px]:hidden"
             >
               <RollingText>{path === "/about" ? "Home" : "About"}</RollingText>
             </a>
@@ -106,11 +130,11 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
         className="pointer-events-none fixed top-0 left-0 right-0 z-40 hidden min-[810px]:flex h-[56px] editorial-gutter items-center"
       >
         <div className="grid w-full grid-cols-12 items-center gap-3">
-          <div className="col-span-4 min-[1200px]:col-span-7" />
-          <div className="col-span-6 min-[1200px]:col-span-3 flex items-center">
+          <div className="col-span-4 min-[1200px]:col-span-5" />
+          <div className="col-span-6 min-[1200px]:col-span-2 flex items-center">
             <span className="inline-block h-[6px] w-[6px] rounded-full bg-[#8E9A8B]" />
           </div>
-          <div className="col-span-2" />
+          <div className="col-span-2 min-[1200px]:col-span-5" />
         </div>
       </div>
     </>

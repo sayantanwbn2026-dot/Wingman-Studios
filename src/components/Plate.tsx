@@ -1,6 +1,6 @@
 import { motion, type MotionStyle } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
-import { srcSetFor } from "../../data/studioData";
+import { srcSetFor } from "../data/studioData";
 
 /* An image plate: a toned ground that holds the space (so nothing jumps while
    it loads), then the photograph fades up over it once decoded. Responsive

@@ -8,8 +8,15 @@ import { MenuOverlay } from "./components/MenuOverlay";
 import { PageTransition } from "./components/PageTransition";
 import { Preloader } from "./components/Preloader";
 import { AboutPage } from "./pages/AboutPage";
+import { CaseStudyPage } from "./pages/CaseStudyPage";
+import { ContactPage } from "./pages/ContactPage";
 import { HomePage } from "./pages/HomePage";
-import { PAGE_TITLES, usePath } from "./router";
+import { LegalPage } from "./pages/LegalPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { ServicesPage } from "./pages/ServicesPage";
+import { WorkPage } from "./pages/WorkPage";
+import { usePath } from "./router";
+import { resolve, routeMeta, type Route } from "./routes";
 import { ScrollProgressBar } from "./motion/primitives";
 import { useSmoothScroll } from "./motion/useSmoothScroll";
 
@@ -25,7 +32,7 @@ export function App() {
   useSmoothScroll();
 
   useEffect(() => {
-    document.title = PAGE_TITLES[path];
+    document.title = routeMeta(path).title;
   }, [path]);
 
   // Land on a section when the page is opened with one in the URL (/#faq).
@@ -68,13 +75,36 @@ export function App() {
 
       {/* The page itself. Keyed by path so each page mounts fresh (its own
           scroll-linked measurements, reveals and timers) under the curtain. */}
-      <React.Fragment key={path}>{path === "/about" ? <AboutPage /> : <HomePage />}</React.Fragment>
+      <React.Fragment key={path}>
+        <ErrorBoundary>{renderPage(resolve(path))}</ErrorBoundary>
+      </React.Fragment>
 
       {/* 9. Shared Contact Footer */}
       <ErrorBoundary><Footer /></ErrorBoundary>
     </div>
     </QueryClientProvider>
   );
+}
+
+function renderPage(r: Route) {
+  switch (r.kind) {
+    case "home":
+      return <HomePage />;
+    case "work":
+      return <WorkPage />;
+    case "case":
+      return <CaseStudyPage slug={r.slug} />;
+    case "services":
+      return <ServicesPage />;
+    case "about":
+      return <AboutPage />;
+    case "contact":
+      return <ContactPage />;
+    case "legal":
+      return <LegalPage doc={r.doc} />;
+    default:
+      return <NotFoundPage />;
+  }
 }
 
 export default App;

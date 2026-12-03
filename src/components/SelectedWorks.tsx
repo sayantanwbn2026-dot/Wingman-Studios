@@ -1,7 +1,8 @@
 import React, { useRef, useState } from "react";
+import { ARCHIVE, CASE_STUDIES } from "../data/caseStudies";
+import { linkProps } from "../router";
 import { ProjectItem, SELECTED_WORKS, srcSetFor } from "../data/studioData";
 import {
-  scrollToSection,
   useInViewReveal,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
@@ -81,7 +82,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
       className="relative w-full h-[88svh] min-h-[580px] min-[810px]:h-[100svh] min-[810px]:min-h-[680px] overflow-hidden bg-[#1C1B19] text-[#F5F3EF]"
     >
       <a
-        href={project.slug}
+        {...linkProps(project.slug)}
         data-cursor-label="View →"
         onPointerEnter={(e) => {
           rectRef.current = e.currentTarget.getBoundingClientRect();
@@ -89,14 +90,6 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         }}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        onClick={(e) => {
-          e.preventDefault();
-          // Smoothly focus plate in place on this landing-page-only build
-          e.currentTarget.scrollIntoView({
-            behavior: reducedMotion ? "auto" : "smooth",
-            block: "center",
-          });
-        }}
         aria-label={`${project.title} (${project.year}) — ${project.category}`}
         className="group relative flex h-full w-full items-center justify-center outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#F5F3EF]"
       >
@@ -195,7 +188,6 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
 };
 
 export const SelectedWorks: React.FC = () => {
-  const reducedMotion = useReducedMotion();
 
   return (
     <section
@@ -216,18 +208,14 @@ export const SelectedWorks: React.FC = () => {
       {/* Works Archive Link Row */}
       <div className="w-full bg-[#F5F3EF] border-b border-[#DEDAD3]">
         <a
-          href="/works"
-          onClick={(e) => {
-            e.preventDefault();
-            scrollToSection("moving-strip", reducedMotion);
-          }}
+          {...linkProps("/work")}
           className="group editorial-gutter flex w-full items-center justify-between py-7 min-[810px]:py-9 text-[#2A2926]"
         >
           <div className="flex items-baseline gap-2.5">
             <span className="font-normal text-[20px] min-[810px]:text-[24px] min-[1200px]:text-[28px] leading-[1.15] tracking-[-0.02em] text-[#2A2926]">
               <RollingText>See all works</RollingText>
             </span>
-            <span className="type-small tabular-nums text-[#8A867E]">(8)</span>
+            <span className="type-small tabular-nums text-[#8A867E]">({CASE_STUDIES.length + ARCHIVE.length})</span>
           </div>
 
           <span

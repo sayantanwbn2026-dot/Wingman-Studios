@@ -1,5 +1,6 @@
 import React from "react";
-import { COVER_MS, PAGE_LABELS, REVEAL_MS, useTransitionState } from "../router";
+import { COVER_MS, REVEAL_MS, useTransitionState } from "../router";
+import { routeMeta } from "../routes";
 import { WingMark } from "./WingMark";
 
 /* The page curtain. It wipes up from the bottom to cover (the same direction
@@ -8,7 +9,7 @@ import { WingMark } from "./WingMark";
    continuous gesture rather than a reload. */
 export const PageTransition: React.FC = () => {
   const { phase, to } = useTransitionState();
-  const dest = PAGE_LABELS[to];
+  const dest = routeMeta(to);
 
   const clipPath =
     phase === "cover"

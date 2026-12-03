@@ -4,7 +4,7 @@ import { MILESTONES } from "../../data/aboutData";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
 import { Reveal } from "../../motion/primitives";
-import { Plate } from "./Plate";
+import { Plate } from "../Plate";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

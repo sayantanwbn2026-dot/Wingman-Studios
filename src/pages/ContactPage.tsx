@@ -1,0 +1,455 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
+import React, { useEffect, useId, useMemo, useState } from "react";
+import { ErrorBoundary } from "../components/ErrorBoundary";
+import { Faq } from "../components/Faq";
+import { PageCover, TYPE, pad2 } from "../components/page/kit";
+import { RollingText } from "../components/RollingText";
+import { StudioClock } from "../components/StudioClock";
+import { SOCIAL_LINKS, STUDIO_EMAIL } from "../data/studioData";
+import { useReducedMotion } from "../hooks/useStudioUtils";
+import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
+
+const NEEDS = ["Website", "Brand identity", "Marketing & growth", "Design system", "Not sure yet"];
+const BUDGETS = ["Under €25k", "€25–60k", "€60k+", "Not sure yet"];
+const TIMELINES = ["As soon as possible", "1–3 months", "3+ months", "Flexible"];
+const NEXT_STEPS = [
+  { title: "We reply", text: "Within one working day, usually with a few questions." },
+  { title: "A first call", text: "Thirty minutes with both founders. No deck, just your problem." },
+  { title: "A written plan", text: "Scope, timeline and a fixed price within a week." },
+];
+
+/* Studio hours: Monday to Friday, 10:00–19:00 India time. */
+function studioOpen(now = new Date()) {
+  const ist = new Date(now.getTime() + (now.getTimezoneOffset() + 330) * 60_000);
+  const day = ist.getDay();
+  const h = ist.getHours() + ist.getMinutes() / 60;
+  return day >= 1 && day <= 5 && h >= 10 && h < 19;
+}
+
+type Brief = {
+  name: string;
+  email: string;
+  company: string;
+  needs: string[];
+  budget: string;
+  timeline: string;
+  message: string;
+};
+const EMPTY: Brief = { name: "", email: "", company: "", needs: [], budget: "", timeline: "", message: "" };
+
+const composeBody = (b: Brief) =>
+  [
+    `Name: ${b.name}`,
+    `Email: ${b.email}`,
+    b.company ? `Company: ${b.company}` : null,
+    `Looking for: ${b.needs.join(", ")}`,
+    b.budget ? `Budget: ${b.budget}` : null,
+    b.timeline ? `Timeline: ${b.timeline}` : null,
+    "",
+    b.message,
+  ]
+    .filter((x) => x !== null)
+    .join("\n");
+
+/* Contact: a brief you can fill in in a minute, beside everything you'd
+   otherwise have to look for — the address, the hours, what happens next.
+   The form writes the brief into an email for you; nothing is sent anywhere
+   without you pressing send. */
+export const ContactPage: React.FC = () => (
+  <main id="main-content" className="w-full">
+    <PageCover
+      label="Contact"
+      context={["Reply within a day", "Mon–Fri · 10–19 IST", "Open for projects"]}
+      title="Tell us what"
+      muted="you're making."
+      lead="A few lines is enough. We reply within one working day, usually with questions — and the first call is always with both founders."
+    />
+    <section aria-label="Project brief and studio details" className="section-pb editorial-gutter w-full bg-[#F5F3EF]">
+      <div className="grid grid-cols-1 gap-16 border-t border-[#DEDAD3] pt-12 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pt-16">
+        <div className="min-[1024px]:col-span-7">
+          <BriefForm />
+        </div>
+        <aside className="min-[1024px]:col-span-4 min-[1024px]:col-start-9">
+          <Details />
+        </aside>
+      </div>
+    </section>
+    <ErrorBoundary>
+      <Faq />
+    </ErrorBoundary>
+  </main>
+);
+
+const BriefForm: React.FC = () => {
+  const reduced = useReducedMotion();
+  const uid = useId();
+  const [b, setB] = useState<Brief>(EMPTY);
+  const [tried, setTried] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const errors = useMemo(() => {
+    const e: Partial<Record<keyof Brief, string>> = {};
+    if (!b.name.trim()) e.name = "Your name, so we know who to reply to.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email.trim())) e.email = "An email address we can reply to.";
+    if (b.needs.length === 0) e.needs = "Pick at least one — “Not sure yet” is fine.";
+    if (b.message.trim().length < 10) e.message = "A sentence or two about the project.";
+    return e;
+  }, [b]);
+
+  // Goal gradient: five parts, filled as you go.
+  const done = [b.name.trim() && b.email.trim(), b.needs.length, b.budget, b.timeline, b.message.trim().length >= 10].filter(Boolean).length;
+
+  const set = <K extends keyof Brief>(k: K, v: Brief[K]) => setB((x) => ({ ...x, [k]: v }));
+  const toggleNeed = (n: string) => set("needs", b.needs.includes(n) ? b.needs.filter((x) => x !== n) : [...b.needs, n]);
+
+  const mailto = `mailto:${STUDIO_EMAIL}?subject=${encodeURIComponent(
+    `Project brief${b.company ? ` — ${b.company}` : b.name ? ` — ${b.name}` : ""}`
+  )}&body=${encodeURIComponent(composeBody(b))}`;
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTried(true);
+    const first = Object.keys(errors)[0];
+    if (first) {
+      document.getElementById(`${uid}-${first}`)?.focus();
+      return;
+    }
+    window.location.href = mailto;
+    setSent(true);
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(composeBody(b));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* clipboard unavailable: the email link still works */
+    }
+  };
+
+  const err = (k: keyof Brief) => (tried ? errors[k] : undefined);
+
+  return (
+    <AnimatePresence mode="wait" initial={false}>
+      {sent ? (
+        <motion.div
+          key="sent"
+          initial={reduced ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
+          className="flex flex-col gap-8"
+          role="status"
+        >
+          <span className="inline-flex h-12 w-12 items-center justify-center bg-[#8E9A8B] text-[#0D0D0C]">
+            <Check className="h-5 w-5" strokeWidth={1.5} />
+          </span>
+          <h2 className={`${TYPE.item} max-w-[24ch] text-[#2A2926]`}>Your brief is in a new email, ready to send.</h2>
+          <p className="type-body max-w-[46ch] text-[#6E6B64]">
+            If your email app didn&rsquo;t open, copy the brief and send it to {STUDIO_EMAIL}. Either way, we&rsquo;ll reply within one working day.
+          </p>
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+            <button type="button" onClick={copy} className="type-small inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[#2A2926]">
+              {copied ? <Check className="h-4 w-4" strokeWidth={1.5} /> : <Copy className="h-4 w-4" strokeWidth={1.5} />}
+              {copied ? "Copied" : "Copy the brief"}
+            </button>
+            <a href={mailto} className="type-small inline-flex min-h-[44px] items-center text-[#2A2926]">
+              <RollingText>Open the email again →</RollingText>
+            </a>
+            <button type="button" onClick={() => setSent(false)} className="type-small inline-flex min-h-[44px] cursor-pointer items-center text-[#6E6B64] hover:text-[#2A2926]">
+              Edit the brief
+            </button>
+          </div>
+        </motion.div>
+      ) : (
+        <motion.form
+          key="form"
+          noValidate
+          onSubmit={submit}
+          initial={false}
+          exit={{ opacity: 0 }}
+          className="flex flex-col gap-14"
+          aria-describedby={`${uid}-progress`}
+        >
+          {/* Progress */}
+          <div className="flex flex-col gap-3" id={`${uid}-progress`}>
+            <div className="flex items-baseline justify-between">
+              <span className="type-micro text-[#6E6B64]">(Project brief)</span>
+              <span className="type-micro tabular-nums text-[#2A2926]">
+                {done} of 5 <span className="text-[#A9A59D]">answered</span>
+              </span>
+            </div>
+            <div className="relative h-[2px] w-full overflow-hidden bg-[#DEDAD3]" aria-hidden="true">
+              <motion.div
+                className="absolute inset-0 origin-left bg-[#2A2926]"
+                initial={false}
+                animate={{ scaleX: done / 5 }}
+                transition={{ duration: reduced ? 0 : 0.7, ease: EASE_EDITORIAL }}
+              />
+            </div>
+          </div>
+
+          <Step n={1} title="About you">
+            <div className="grid grid-cols-1 gap-x-3 gap-y-8 min-[810px]:grid-cols-2">
+              <Field id={`${uid}-name`} label="Your name" value={b.name} onChange={(v) => set("name", v)} error={err("name")} autoComplete="name" />
+              <Field
+                id={`${uid}-email`}
+                label="Email"
+                type="email"
+                value={b.email}
+                onChange={(v) => set("email", v)}
+                error={err("email")}
+                autoComplete="email"
+              />
+              <Field
+                id={`${uid}-company`}
+                label="Company"
+                optional
+                value={b.company}
+                onChange={(v) => set("company", v)}
+                autoComplete="organization"
+                className="min-[810px]:col-span-2"
+              />
+            </div>
+          </Step>
+
+          <Step n={2} title="What do you need?" hint="Pick any that apply.">
+            <Chips id={`${uid}-needs`} options={NEEDS} selected={b.needs} onToggle={toggleNeed} multi error={err("needs")} label="What do you need?" />
+          </Step>
+
+          <Step n={3} title="Budget" hint="A rough range helps us suggest the right scope.">
+            <Chips options={BUDGETS} selected={b.budget ? [b.budget] : []} onToggle={(v) => set("budget", b.budget === v ? "" : v)} label="Budget" />
+          </Step>
+
+          <Step n={4} title="Timeline">
+            <Chips
+              options={TIMELINES}
+              selected={b.timeline ? [b.timeline] : []}
+              onToggle={(v) => set("timeline", b.timeline === v ? "" : v)}
+              label="Timeline"
+            />
+          </Step>
+
+          <Step n={5} title="Tell us about it">
+            <Field
+              id={`${uid}-message`}
+              label="What are you making, and what would make it a success?"
+              multiline
+              value={b.message}
+              onChange={(v) => set("message", v)}
+              error={err("message")}
+            />
+          </Step>
+
+          <div className="flex flex-col gap-4 border-t border-[#DEDAD3] pt-8">
+            <button
+              type="submit"
+              data-cursor-label="Send"
+              className="group/btn relative isolate inline-flex h-14 w-fit cursor-pointer items-center gap-3 overflow-hidden bg-[#1C1B19] px-8 type-micro uppercase tracking-[0.08em] text-[#F5F3EF] transition-colors duration-500 hover:text-[#0D0D0C] before:absolute before:inset-0 before:-z-10 before:origin-bottom before:scale-y-0 before:bg-[#8E9A8B] before:transition-transform before:duration-500 before:ease-[cubic-bezier(0.22,1,0.36,1)] hover:before:scale-y-100 min-[810px]:h-16 min-[810px]:px-10"
+            >
+              Write the email
+              <ArrowUpRight
+                className="h-4 w-4 transition-transform duration-500 group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5"
+                strokeWidth={1.5}
+              />
+            </button>
+            <p className="type-small max-w-[46ch] text-[#8A867E]">
+              Opens your email app with the brief filled in — nothing is sent until you press send.
+            </p>
+          </div>
+        </motion.form>
+      )}
+    </AnimatePresence>
+  );
+};
+
+const Step: React.FC<{ n: number; title: string; hint?: string; children: React.ReactNode }> = ({ n, title, hint, children }) => (
+  <Reveal>
+    <fieldset className="flex flex-col gap-6">
+      <legend className="flex w-full items-baseline gap-4 pb-6">
+        <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(n)}</span>
+        <span className="flex flex-col gap-1">
+          <span className={`${TYPE.item} text-[#2A2926]`}>{title}</span>
+          {hint ? <span className="type-small text-[#8A867E]">{hint}</span> : null}
+        </span>
+      </legend>
+      {children}
+    </fieldset>
+  </Reveal>
+);
+
+const Field: React.FC<{
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  error?: string;
+  type?: string;
+  optional?: boolean;
+  multiline?: boolean;
+  autoComplete?: string;
+  className?: string;
+}> = ({ id, label, value, onChange, error, type = "text", optional, multiline, autoComplete, className = "" }) => {
+  const [focus, setFocus] = useState(false);
+  const common = {
+    id,
+    value,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(e.target.value),
+    onFocus: () => setFocus(true),
+    onBlur: () => setFocus(false),
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? `${id}-error` : undefined,
+    className:
+      "w-full resize-none bg-transparent pb-3 pt-1 text-[20px] leading-[1.3] tracking-[-0.02em] text-[#2A2926] outline-none placeholder:text-[#C9C5BD] min-[810px]:text-[22px]",
+  };
+  return (
+    <div className={`flex flex-col gap-2 ${className}`}>
+      <label htmlFor={id} className="type-micro flex items-baseline justify-between text-[#6E6B64]">
+        {label}
+        {optional ? <span className="text-[#A9A59D]">Optional</span> : null}
+      </label>
+      {multiline ? <textarea rows={5} {...common} /> : <input type={type} autoComplete={autoComplete} {...common} />}
+      {/* Underline: hairline at rest, draws dark from the left on focus, sage-free red-free error tone */}
+      <div className="relative h-px w-full bg-[#DEDAD3]">
+        <motion.div
+          className={`absolute inset-0 origin-left ${error ? "bg-[#9A4B3C]" : "bg-[#2A2926]"}`}
+          initial={false}
+          animate={{ scaleX: focus || error ? 1 : 0 }}
+          transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
+        />
+      </div>
+      <AnimatePresence initial={false}>
+        {error ? (
+          <motion.p
+            id={`${id}-error`}
+            className="type-small text-[#9A4B3C]"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+          >
+            {error}
+          </motion.p>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+const Chips: React.FC<{
+  id?: string;
+  label: string;
+  options: string[];
+  selected: string[];
+  onToggle: (v: string) => void;
+  multi?: boolean;
+  error?: string;
+}> = ({ id, label, options, selected, onToggle, multi, error }) => (
+  <div className="flex flex-col gap-3">
+    <div role="group" aria-label={label} aria-describedby={error && id ? `${id}-error` : undefined} className="flex flex-wrap gap-2">
+      {options.map((o, i) => {
+        const on = selected.includes(o);
+        return (
+          <button
+            key={o}
+            id={i === 0 ? id : undefined}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onToggle(o)}
+            className={`type-small inline-flex min-h-[44px] cursor-pointer items-center gap-2 border px-4 transition-colors duration-300 ${
+              on ? "border-[#2A2926] bg-[#2A2926] text-[#F5F3EF]" : "border-[#DEDAD3] text-[#2A2926] hover:border-[#2A2926]"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-[6px] w-[6px] transition-colors duration-300 ${multi ? "" : "rounded-full"} ${
+                on ? "bg-[#8E9A8B]" : "bg-[#DEDAD3]"
+              }`}
+            />
+            {o}
+          </button>
+        );
+      })}
+    </div>
+    {error ? (
+      <p id={id ? `${id}-error` : undefined} className="type-small text-[#9A4B3C]">
+        {error}
+      </p>
+    ) : null}
+  </div>
+);
+
+/* The details column: address with a copy button, live studio status, next steps. */
+const Details: React.FC = () => {
+  const [open, setOpen] = useState(() => studioOpen());
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const t = window.setInterval(() => setOpen(studioOpen()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(STUDIO_EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-12 min-[1024px]:sticky min-[1024px]:top-[96px]">
+      <Reveal className="flex flex-col gap-3">
+        <p className="type-micro text-[#6E6B64]">(Write to us)</p>
+        <a href={`mailto:${STUDIO_EMAIL}`} className={`${TYPE.item} w-fit text-[#2A2926]`}>
+          <RollingText>{STUDIO_EMAIL}</RollingText>
+        </a>
+        <button type="button" onClick={copy} className="type-micro inline-flex min-h-[36px] w-fit cursor-pointer items-center gap-2 text-[#6E6B64] hover:text-[#2A2926]">
+          {copied ? <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />}
+          <span aria-live="polite">{copied ? "Copied" : "Copy address"}</span>
+        </button>
+      </Reveal>
+
+      <Reveal delay={0.05} className="flex flex-col gap-3 border-t border-[#DEDAD3] pt-6">
+        <p className="type-micro text-[#6E6B64]">(Studio)</p>
+        <div className="flex items-center gap-2.5">
+          <span className="relative inline-flex h-[6px] w-[6px]">
+            <span className={`inline-block h-[6px] w-[6px] rounded-full ${open ? "bg-[#8E9A8B]" : "bg-[#A9A59D]"}`} />
+          </span>
+          <span className="type-small text-[#2A2926]">{open ? "In the studio now" : "Out of hours — we'll reply next working day"}</span>
+        </div>
+        <p className="type-small tabular-nums text-[#6E6B64]">
+          India · <StudioClock withSeconds={false} /> IST · Mon–Fri, 10:00–19:00
+        </p>
+        <ul className="flex flex-wrap gap-x-5 gap-y-1 pt-2">
+          {SOCIAL_LINKS.map((s) => (
+            <li key={s.label}>
+              <a href={s.href} target="_blank" rel="noreferrer" className="type-small inline-flex min-h-[36px] items-center text-[#2A2926]">
+                <RollingText>{s.label}</RollingText>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Reveal>
+
+      <div className="flex flex-col gap-3 border-t border-[#DEDAD3] pt-6">
+        <Reveal>
+          <p className="type-micro text-[#6E6B64]">(What happens next)</p>
+        </Reveal>
+        <Stagger step={0.08} className="flex flex-col">
+          {NEXT_STEPS.map((s, i) => (
+            <StaggerItem key={s.title} y={8} className="flex gap-4 border-b border-[#DEDAD3] py-4 last:border-b-0">
+              <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
+              <span className="flex flex-col gap-1">
+                <span className="type-body text-[#2A2926]">{s.title}</span>
+                <span className="type-small text-[#6E6B64]">{s.text}</span>
+              </span>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </div>
+    </div>
+  );
+};

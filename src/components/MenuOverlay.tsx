@@ -134,7 +134,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
           >
             {MENU_DESTINATIONS.map((item, idx) => {
               // "You are here" only for the page itself, not a section of it.
-              const current = item.page === path && !item.targetId;
+              const current = !item.targetId && (item.page === path || (item.page !== "/" && path.startsWith(`${item.page}/`)));
               return (
               <a
                 key={item.number}

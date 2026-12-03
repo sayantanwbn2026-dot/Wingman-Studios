@@ -1,0 +1,292 @@
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, useVelocity } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
+import React, { useState } from "react";
+import { ContactCta } from "../components/ContactCta";
+import { ErrorBoundary } from "../components/ErrorBoundary";
+import { PageCover, SectionHead, TYPE, pad2 } from "../components/page/kit";
+import { Plate } from "../components/Plate";
+import { ARCHIVE, CASE_STUDIES } from "../data/caseStudies";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useReducedMotion } from "../hooks/useStudioUtils";
+import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
+import { linkProps } from "../router";
+
+const FILTERS = ["All", ...Array.from(new Set(CASE_STUDIES.map((c) => c.discipline)))];
+type View = "list" | "grid";
+
+/* Work: the index. Two views of the same four case studies — a list that
+   reads like a contents page (a preview follows the pointer and leans into
+   the direction of travel), and a grid of plates. Filtering dims what
+   doesn't match in the list, so nothing jumps; the grid closes up around
+   what's left. Below, the archive of smaller projects. */
+export const WorkPage: React.FC = () => {
+  const reduced = useReducedMotion();
+  const fine = useMediaQuery("(hover: hover) and (pointer: fine) and (min-width: 1024px)");
+  const [filter, setFilter] = useState("All");
+  // The list's image preview needs a pointer; without one, open on the grid
+  // (which shows every cover). A choice made with the toggle always wins.
+  const [chosen, setView] = useState<View | null>(null);
+  const view: View = chosen ?? (fine ? "list" : "grid");
+  const [hovered, setHovered] = useState<{ image: string; key: string } | null>(null);
+
+  // Pointer preview: springs behind the cursor and tilts with horizontal speed.
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const x = useSpring(mx, { stiffness: 260, damping: 30, mass: 0.6 });
+  const y = useSpring(my, { stiffness: 260, damping: 30, mass: 0.6 });
+  const vx = useVelocity(x);
+  const rotate = useTransform(vx, [-2400, 0, 2400], [-7, 0, 7], { clamp: true });
+
+  const onMove = (e: React.PointerEvent) => {
+    mx.set(e.clientX);
+    my.set(e.clientY);
+  };
+  const enter = (e: React.PointerEvent, image: string, key: string) => {
+    if (e.pointerType !== "mouse") return;
+    if (!hovered) {
+      x.jump(e.clientX);
+      y.jump(e.clientY);
+    }
+    setHovered({ image, key });
+  };
+
+  const counts = FILTERS.map((f) => (f === "All" ? CASE_STUDIES.length : CASE_STUDIES.filter((c) => c.discipline === f).length));
+  const shown = CASE_STUDIES.filter((c) => filter === "All" || c.discipline === filter);
+
+  return (
+    <main id="main-content" className="w-full">
+      <PageCover
+        label="Work"
+        context={[`${pad2(CASE_STUDIES.length)} case studies`, `${pad2(ARCHIVE.length)} in the archive`, "2026"]}
+        title="Selected work,"
+        muted="measured after launch."
+        lead="Websites, identities, campaigns and systems — each one written up with what it changed for the people who commissioned it."
+      />
+
+      <section
+        id="index"
+        aria-label="Case studies"
+        className="section-pb editorial-gutter w-full bg-[#F5F3EF]"
+        onPointerMove={onMove}
+        onPointerLeave={() => setHovered(null)}
+      >
+        {/* Controls */}
+        <Reveal className="flex flex-wrap items-center justify-between gap-4 border-t border-[#DEDAD3] pt-5">
+          <div role="group" aria-label="Filter by discipline" className="flex flex-wrap gap-2">
+            {FILTERS.map((f, i) => {
+              const on = f === filter;
+              return (
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setFilter(f)}
+                  className={`type-micro inline-flex min-h-[40px] cursor-pointer items-center gap-2 border px-3.5 transition-colors duration-300 ${
+                    on ? "border-[#2A2926] bg-[#2A2926] text-[#F5F3EF]" : "border-[#DEDAD3] text-[#2A2926] hover:border-[#2A2926]"
+                  }`}
+                >
+                  {f}
+                  <span className="tabular-nums text-[#A9A59D]">{counts[i]}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div role="group" aria-label="View" className="flex border border-[#DEDAD3]">
+            {(["list", "grid"] as View[]).map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+                className={`type-micro relative inline-flex min-h-[40px] min-w-[64px] cursor-pointer items-center justify-center px-3.5 capitalize transition-colors duration-300 ${
+                  view === v ? "text-[#F5F3EF]" : "text-[#2A2926]"
+                }`}
+              >
+                {view === v ? (
+                  <motion.span
+                    layoutId="view-pill"
+                    className="absolute inset-0 bg-[#2A2926]"
+                    transition={{ duration: reduced ? 0 : 0.5, ease: EASE_EDITORIAL }}
+                  />
+                ) : null}
+                <span className="relative">{v}</span>
+              </button>
+            ))}
+          </div>
+        </Reveal>
+
+        <AnimatePresence mode="wait" initial={false}>
+          {view === "list" ? (
+            <motion.ol
+              key="list"
+              className="mt-8 border-t border-[#DEDAD3]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              {CASE_STUDIES.map((c, i) => {
+                const match = filter === "All" || c.discipline === filter;
+                return (
+                  <motion.li
+                    key={c.slug}
+                    initial={reduced ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: match ? 1 : 0.22, y: 0 }}
+                    transition={{ duration: 0.7, delay: reduced ? 0 : i * 0.06, ease: EASE_EDITORIAL }}
+                    aria-hidden={!match || undefined}
+                    className="border-b border-[#DEDAD3]"
+                  >
+                    <a
+                      {...linkProps(`/work/${c.slug}`)}
+                      tabIndex={match ? undefined : -1}
+                      data-cursor-label="Read"
+                      onPointerEnter={(e) => match && enter(e, c.cover, c.slug)}
+                      onPointerLeave={() => setHovered(null)}
+                      className="group grid grid-cols-12 items-baseline gap-x-3 gap-y-2 py-6 text-[#2A2926] min-[810px]:py-8"
+                    >
+                      <span className="type-micro col-span-2 tabular-nums text-[#A9A59D] min-[810px]:col-span-1">{pad2(i + 1)}</span>
+                      <span className={`${TYPE.item} col-span-10 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-2 min-[810px]:col-span-4`}>
+                        {c.title}
+                      </span>
+                      <span className="type-small col-span-10 col-start-3 text-[#2A2926] min-[810px]:col-span-2 min-[810px]:col-start-auto">
+                        {c.discipline}
+                      </span>
+                      <span className="type-small col-span-10 col-start-3 text-[#6E6B64] min-[810px]:col-span-4 min-[810px]:col-start-auto">
+                        {c.outcome}
+                      </span>
+                      <span className="type-micro col-span-1 hidden items-center justify-end gap-2 tabular-nums text-[#8A867E] min-[810px]:flex">
+                        {c.year}
+                        <ArrowUpRight
+                          className="h-3.5 w-3.5 -translate-x-1 opacity-0 transition-all duration-500 group-hover:translate-x-0 group-hover:opacity-100"
+                          strokeWidth={1.5}
+                        />
+                      </span>
+                    </a>
+                  </motion.li>
+                );
+              })}
+            </motion.ol>
+          ) : (
+            <motion.div
+              key="grid"
+              className="mt-8 grid grid-cols-1 gap-x-3 gap-y-12 min-[810px]:grid-cols-2"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.3 }}
+            >
+              <AnimatePresence mode="popLayout">
+                {shown.map((c, i) => (
+                  <motion.a
+                    key={c.slug}
+                    layout={!reduced}
+                    {...linkProps(`/work/${c.slug}`)}
+                    data-cursor-label="Read"
+                    initial={reduced ? false : { opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.97 }}
+                    transition={{ duration: 0.7, delay: reduced ? 0 : i * 0.06, ease: EASE_EDITORIAL }}
+                    className={`group flex flex-col text-[#2A2926] ${i % 2 === 1 ? "min-[810px]:mt-24" : ""}`}
+                  >
+                    <Plate
+                      src={c.cover}
+                      alt={c.coverAlt}
+                      sizes="(min-width: 810px) 50vw, 100vw"
+                      className="aspect-[4/3] w-full"
+                      imgClassName="transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                    />
+                    <div className="flex items-baseline justify-between gap-3 border-b border-[#DEDAD3] py-4">
+                      <span className={TYPE.item}>{c.title}</span>
+                      <span className="type-micro tabular-nums text-[#8A867E]">
+                        {c.discipline} · {c.year}
+                      </span>
+                    </div>
+                    <span className="type-small pt-3 text-[#6E6B64]">{c.outcome}</span>
+                  </motion.a>
+                ))}
+              </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </section>
+
+      {/* Archive */}
+      <section
+        id="archive"
+        aria-labelledby="archive-heading"
+        className="section-pb editorial-gutter w-full bg-[#F5F3EF]"
+        onPointerMove={onMove}
+        onPointerLeave={() => setHovered(null)}
+      >
+        <SectionHead
+          id="archive-heading"
+          label="Archive"
+          count={{ value: pad2(ARCHIVE.length), text: "Smaller projects" }}
+          title="More from the table."
+          muted="Shorter engagements — full write-ups on request, once the client says we can."
+          className="border-t border-[#DEDAD3] pt-16 min-[810px]:pt-20"
+        />
+        <Stagger step={0.05} className="border-t border-[#DEDAD3]">
+          {ARCHIVE.map((p, i) => (
+            <StaggerItem key={p.title} y={10}>
+              <div
+                onPointerEnter={(e) => enter(e, p.image, p.title)}
+                onPointerLeave={() => setHovered(null)}
+                className="group grid grid-cols-12 items-baseline gap-x-3 gap-y-1 border-b border-[#DEDAD3] py-5 transition-colors duration-500 hover:bg-[#ECE9E3]"
+              >
+                <span className="type-micro col-span-2 tabular-nums text-[#A9A59D] min-[810px]:col-span-1">{pad2(i + 1)}</span>
+                <span className="col-span-10 text-[20px] leading-[1.15] tracking-[-0.02em] text-[#2A2926] min-[810px]:col-span-4">
+                  {p.title}
+                </span>
+                <span className="type-small col-span-10 col-start-3 text-[#2A2926] min-[810px]:col-span-3 min-[810px]:col-start-auto">
+                  {p.discipline}
+                </span>
+                <span className="type-small col-span-10 col-start-3 text-[#6E6B64] min-[810px]:col-span-3 min-[810px]:col-start-auto">
+                  {p.detail}
+                </span>
+                <span className="type-micro col-span-1 hidden text-right tabular-nums text-[#A9A59D] min-[810px]:block">2026</span>
+              </div>
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
+      {/* Pointer preview */}
+      {fine && !reduced ? (
+        <motion.div aria-hidden="true" className="pointer-events-none fixed left-0 top-0 z-[60]" style={{ x, y }}>
+          <motion.div style={{ rotate }} className="-translate-x-1/2 -translate-y-1/2">
+            <AnimatePresence>
+              {hovered ? (
+                <motion.div
+                  key="preview"
+                  className="relative h-[260px] w-[340px] overflow-hidden bg-[#ECE9E3]"
+                  initial={{ clipPath: "inset(50% 50% 50% 50%)" }}
+                  animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+                  exit={{ clipPath: "inset(50% 50% 50% 50%)" }}
+                  transition={{ duration: 0.5, ease: [0.76, 0, 0.24, 1] }}
+                >
+                  <AnimatePresence initial={false}>
+                    <motion.div
+                      key={hovered.key}
+                      className="absolute inset-0"
+                      initial={{ clipPath: "inset(100% 0 0 0)" }}
+                      animate={{ clipPath: "inset(0% 0 0 0)", zIndex: 1 }}
+                      exit={{ zIndex: 0, opacity: 1, transition: { duration: 0.55 } }}
+                      transition={{ duration: 0.55, ease: [0.76, 0, 0.24, 1] }}
+                    >
+                      <Plate src={hovered.image} alt="" sizes="340px" eager className="h-full w-full" />
+                    </motion.div>
+                  </AnimatePresence>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </motion.div>
+        </motion.div>
+      ) : null}
+
+      <ErrorBoundary>
+        <ContactCta />
+      </ErrorBoundary>
+    </main>
+  );
+};

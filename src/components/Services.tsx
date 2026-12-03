@@ -9,8 +9,9 @@ import {
 import React, { useEffect, useRef, useState } from "react";
 import { SERVICES, type ServiceItem } from "../data/studioData";
 import { useMediaQuery } from "../hooks/useMediaQuery";
-import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
+import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, ParallaxMedia, Reveal, Stagger, StaggerItem } from "../motion/primitives";
+import { linkProps } from "../router";
 import { RollingText } from "./RollingText";
 
 /* Services — the studio's four disciplines as a scroll-synced showcase.
@@ -34,7 +35,6 @@ export const Services: React.FC = () => {
 };
 
 const ServicesHeader: React.FC = () => {
-  const reducedMotion = useReducedMotion();
   return (
     <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[1024px]:pb-20">
       <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
@@ -59,11 +59,7 @@ const ServicesHeader: React.FC = () => {
         </Reveal>
         <Reveal delay={0.12}>
           <a
-            href="/contact"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToSection("contact-footer", reducedMotion);
-            }}
+            {...linkProps("/contact")}
             className="type-small inline-flex min-h-[36px] items-center text-[#2A2926]"
           >
             <RollingText>Brief us on a project →</RollingText>
