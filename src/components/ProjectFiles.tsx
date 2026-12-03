@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useScroll, useSpring, useTransform } from "framer-motion";
-import React, { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook";
 import { PROJECT_FILES } from "../data/studioData";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -30,10 +31,47 @@ export const ProjectFiles: React.FC = () => {
   const curtain = useTransform(p, [0, 1], [1, 0]);
   const stageScale = useTransform(p, [0, 1], [0.96, 1]);
 
-  const select = (id: string) => {
+  // Direction of travel (1 = next, -1 = previous) so the incoming folder
+  // slides in from the side it was asked for.
+  const [dir, setDir] = useState(1);
+  const select = (id: string, d?: number) => {
     if (id === activeId) return;
+    const to = PROJECT_FILES.findIndex((f) => f.id === id);
+    setDir(d ?? (to > activeIndex ? 1 : -1));
     setIsOpen(false);
     setActiveId(id);
+  };
+  const n = PROJECT_FILES.length;
+  const neighbour = (d: number) => PROJECT_FILES[(activeIndex + d + n) % n];
+  const go = (d: number) => select(neighbour(d).id, d);
+
+  // Arrow keys browse the files while the pointer is over the table.
+  const overStage = useRef(false);
+  const goRef = useRef(go);
+  goRef.current = go;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!overStage.current || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (e.key === "ArrowRight") goRef.current(1);
+      else if (e.key === "ArrowLeft") goRef.current(-1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // Tabs follow the ARIA pattern: arrows, Home and End move between them.
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onTabKey = (e: React.KeyboardEvent) => {
+    const map: Record<string, number> = { ArrowRight: activeIndex + 1, ArrowLeft: activeIndex - 1, Home: 0, End: n - 1 };
+    if (!(e.key in map)) return;
+    e.preventDefault();
+    const to = (map[e.key] + n) % n;
+    select(PROJECT_FILES[to].id, e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : undefined);
+    tabRefs.current[to]?.focus();
   };
 
   return (
@@ -71,6 +109,7 @@ export const ProjectFiles: React.FC = () => {
             <div
               role="tablist"
               aria-label="Project disciplines"
+              onKeyDown={onTabKey}
               className="relative flex flex-wrap gap-x-1 gap-y-2 border-b border-[#DEDAD3]"
             >
               {PROJECT_FILES.map((file, i) => {
@@ -78,8 +117,12 @@ export const ProjectFiles: React.FC = () => {
                 return (
                   <button
                     key={file.id}
+                    ref={(el) => {
+                      tabRefs.current[i] = el;
+                    }}
                     role="tab"
                     type="button"
+                    tabIndex={selected ? 0 : -1}
                     aria-selected={selected}
                     aria-controls="project-files-stage"
                     onClick={() => select(file.id)}
@@ -137,6 +180,12 @@ export const ProjectFiles: React.FC = () => {
         data-cursor-label={isOpen ? "Close" : "Open file"}
         className="parallax-layer relative w-full overflow-hidden bg-[#1C1B19]"
         style={reducedMotion ? undefined : { scale: stageScale }}
+        onPointerEnter={() => {
+          overStage.current = true;
+        }}
+        onPointerLeave={() => {
+          overStage.current = false;
+        }}
       >
         {reducedMotion ? null : (
           <>
@@ -159,17 +208,83 @@ export const ProjectFiles: React.FC = () => {
             </motion.span>
           </AnimatePresence>
           <span className="type-micro text-[#F5F3EF]/40">
-            {touch ? (isOpen ? "Swipe right to close" : "Swipe left to open") : isOpen ? "Esc to close" : "Click the folder"}
+            {touch ? (isOpen ? "Swipe right to close" : "Swipe left to open") : isOpen ? "Esc to close · ← → next file" : "Click the folder · ← → to browse"}
           </span>
         </div>
 
-        <AnimatePresence mode="wait">
+        {/* Carousel: previous / next, each named for the file it leads to */}
+        {[-1, 1].map((d) => {
+          const f = neighbour(d);
+          const Icon = d < 0 ? ArrowLeft : ArrowRight;
+          return (
+            <button
+              key={d}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                go(d);
+              }}
+              aria-label={`${d < 0 ? "Previous" : "Next"} file: ${f.label}`}
+              data-cursor-label={d < 0 ? "Previous" : "Next"}
+              className={`group absolute top-1/2 z-[15] hidden -translate-y-1/2 cursor-pointer flex-col gap-3 min-[810px]:flex ${
+                d < 0 ? "left-5 items-start min-[1200px]:left-10" : "right-5 items-end min-[1200px]:right-10"
+              }`}
+            >
+              <span className="grid h-12 w-12 place-items-center border border-[#F5F3EF]/20 text-[#F5F3EF] transition-colors duration-300 group-hover:border-[#F5F3EF] group-hover:bg-[#F5F3EF] group-hover:text-[#1C1B19]">
+                <Icon
+                  className={`h-4 w-4 transition-transform duration-300 ${d < 0 ? "group-hover:-translate-x-0.5" : "group-hover:translate-x-0.5"}`}
+                  strokeWidth={1.5}
+                />
+              </span>
+              <span className="type-micro flex gap-1.5 text-[#F5F3EF]/40 transition-colors duration-300 group-hover:text-[#F5F3EF]/80">
+                <span className="tabular-nums">0{PROJECT_FILES.indexOf(f) + 1}</span>
+                <span>{f.label}</span>
+              </span>
+            </button>
+          );
+        })}
+
+        {/* Pager */}
+        <div className="absolute bottom-5 left-5 z-[15] hidden items-center gap-3 min-[810px]:flex min-[1200px]:left-10">
+          <span className="type-micro tabular-nums text-[#F5F3EF]/70">
+            0{activeIndex + 1} / 0{n}
+          </span>
+          <span className="flex gap-1.5">
+            {PROJECT_FILES.map((f, i) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  select(f.id);
+                }}
+                aria-label={`Show ${f.label}`}
+                aria-current={i === activeIndex ? "true" : undefined}
+                className="group grid h-8 cursor-pointer place-items-center"
+              >
+                <span
+                  className={`block h-[2px] transition-[width,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    i === activeIndex ? "w-8 bg-[#F5F3EF]" : "w-4 bg-[#F5F3EF]/25 group-hover:bg-[#F5F3EF]/60"
+                  }`}
+                />
+              </button>
+            ))}
+          </span>
+        </div>
+
+        <AnimatePresence mode="wait" custom={dir}>
           <motion.div
             key={active.id}
-            initial={{ opacity: 0, y: 28, rotate: -1.2 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            exit={{ opacity: 0, y: -18, rotate: 0.8 }}
-            transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
+            custom={dir}
+            variants={{
+              enter: (d: number) => ({ opacity: 0, x: reducedMotion ? 0 : d * 90, rotate: reducedMotion ? 0 : d * 1.4 }),
+              center: { opacity: 1, x: 0, rotate: 0 },
+              exit: (d: number) => ({ opacity: 0, x: reducedMotion ? 0 : d * -70, rotate: reducedMotion ? 0 : d * -1 }),
+            }}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
           >
             <FrostedFolderLookbook
               title={active.title}
