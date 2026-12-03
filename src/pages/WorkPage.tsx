@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import React, { useState } from "react";
 import { ContactCta } from "../components/ContactCta";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import { ContextRow, MaskedTitle, SectionHead, TYPE, pad2 } from "../components/page/kit";
+import { ContextRow, SectionHead, TYPE, pad2 } from "../components/page/kit";
 import { CountUp } from "../components/ui/count-up";
 import { RollingText } from "../components/RollingText";
 import { Plate } from "../components/Plate";
@@ -33,18 +33,25 @@ const WorkMasthead: React.FC = () => {
   return (
     <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] text-[#2A2926] min-[810px]:pt-[88px]">
       <ContextRow label="Work" context={[`${pad2(CASE_STUDIES.length)} case studies`, `${pad2(ARCHIVE.length)} in the archive`, "2026"]} />
-      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-20 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pb-20 min-[1024px]:pt-28">
-        <div className="min-[1024px]:col-span-8">
-          <MaskedTitle id="page-heading" text="Selected work," muted="measured after launch." onMount delay={0.1} />
+      {/* Set like the About cover: the statement in lead type on the right
+          two-thirds, no display-size title. */}
+      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-12 min-[810px]:pt-16 min-[810px]:[@media(min-height:880px)]:pb-16 min-[810px]:[@media(min-height:880px)]:pt-24">
+        <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
+        <div className="flex flex-col gap-5 min-[810px]:col-span-8">
+          <Reveal>
+            <h1 id="page-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
+              Selected work, measured after launch — websites, identities, campaigns and systems.
+            </h1>
+          </Reveal>
+          <Reveal delay={0.06}>
+            <p className="type-lead max-w-[46ch] text-[#6E6B64]">
+              Each one is written up with what it changed for the people who commissioned it. The numbers come first.
+            </p>
+          </Reveal>
         </div>
-        <Reveal delay={0.35} className="min-[1024px]:col-span-4 min-[1024px]:self-end min-[1024px]:pb-2">
-          <p className="type-lead max-w-[34ch] text-[#6E6B64]">
-            Websites, identities, campaigns and systems — each written up with what it changed for the people who commissioned it.
-          </p>
-        </Reveal>
       </div>
 
-      <div className="editorial-gutter pb-16 min-[810px]:pb-24">
+      <div className="editorial-gutter pb-16 min-[810px]:pb-20">
         <div className="mb-4 flex items-baseline justify-between">
           <p className="type-micro text-[#6E6B64]">(The numbers)</p>
           <p className="type-micro hidden text-[#A9A59D] min-[810px]:block">Each one opens its case study</p>
@@ -65,7 +72,7 @@ const WorkMasthead: React.FC = () => {
                   {...linkProps(`/work/${c.slug}`)}
                   data-cursor-label="Read"
                   aria-label={`${c.title}: ${l.prefix ?? ""}${r.value}${r.suffix ?? ""} ${r.label}. Read the case study`}
-                  className="group relative flex h-full flex-col gap-6 pt-4 min-[810px]:gap-8 min-[810px]:pt-5"
+                  className="group relative flex h-full flex-col gap-5 pt-4 min-[810px]:gap-6 min-[810px]:pt-5"
                 >
                   {/* Hairline that draws in, then thickens on hover */}
                   <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-[#DEDAD3]" />
@@ -87,7 +94,7 @@ const WorkMasthead: React.FC = () => {
                       prefix={l.prefix}
                       suffix={r.suffix}
                       duration={2}
-                      className="text-[clamp(52px,6.4vw,104px)] font-light leading-[0.85] tracking-[-0.06em] tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1"
+                      className="text-[clamp(48px,5vw,84px)] font-light leading-[0.85] tracking-[-0.06em] tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1"
                     />
                     <span className="type-small max-w-[26ch] text-[#6E6B64]">{r.label}</span>
                   </span>
