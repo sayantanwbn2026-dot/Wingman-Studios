@@ -1,5 +1,5 @@
 import { useMotionValueEvent, useScroll } from "framer-motion";
-import React, { useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   useReducedMotion,
 } from "../hooks/useStudioUtils";
@@ -19,11 +19,58 @@ const NAV = [
   { to: "/contact", label: "Contact" },
 ];
 
+/* What's under the bar: walk the stack at the bar's centre line, skipping
+   fixed chrome, to the first painted background (or image/video, which
+   count as dark). Returns "dark" when that surface is dark. */
+const BAR_PROBE_Y = 24;
+function surfaceUnderBar(): "light" | "dark" {
+  const x = window.innerWidth / 2;
+  for (const el of document.elementsFromPoint(x, BAR_PROBE_Y)) {
+    if (el.closest("[data-chrome]")) continue;
+    if (el instanceof HTMLImageElement || el instanceof HTMLVideoElement || el instanceof HTMLCanvasElement) return "dark";
+    const bg = getComputedStyle(el).backgroundColor;
+    const m = bg.match(/rgba?\(([^)]+)\)/);
+    if (!m) continue;
+    const [r, g, b, a = 1] = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
+    if (a < 0.5) continue;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128 ? "dark" : "light";
+  }
+  return "light";
+}
+
 export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
   const reducedMotion = useReducedMotion();
   const path = usePath();
   const [hidden, setHidden] = useState(false);
   const lastScrollY = useRef(0);
+  /* Translucent bar: appears once the page moves off the top, takes the
+     tone of the section beneath it, and clears again back at the top. */
+  const [scrolled, setScrolled] = useState(false);
+  const [tone, setTone] = useState<"light" | "dark">("light");
+  const probeAt = useRef(-1);
+  const probe = useCallback(() => {
+    probeAt.current = window.scrollY;
+    setTone(surfaceUnderBar());
+  }, []);
+  // Re-probe after page changes and once a scroll settles.
+  useEffect(() => {
+    const t = window.setTimeout(probe, 120);
+    return () => window.clearTimeout(t);
+  }, [path, probe]);
+  useEffect(() => {
+    let t = 0;
+    const settle = () => {
+      window.clearTimeout(t);
+      t = window.setTimeout(probe, 90);
+    };
+    window.addEventListener("scroll", settle, { passive: true });
+    window.addEventListener("resize", settle);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("scroll", settle);
+      window.removeEventListener("resize", settle);
+    };
+  }, [probe]);
 
   // Framer reads the scroll position once per frame in its batched read
   // phase; reading window.scrollY inside a scroll listener forced an extra
@@ -31,6 +78,9 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, "change", (currentY) => {
     const delta = currentY - lastScrollY.current;
+    setScrolled(currentY > 8);
+    // Probe at most every 40px of travel so the tone flips as sections pass.
+    if (Math.abs(currentY - probeAt.current) > 40) probe();
 
     if (currentY < 80) {
       setHidden(false);
@@ -50,9 +100,28 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
       : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1)",
   };
 
+  const barOn = scrolled && !menuOpen;
+
   return (
     <>
+      {/* Frosted fill under the blended header text. A sibling, not a
+          child: inside the header it would be caught by its blend mode. */}
+      <div
+        aria-hidden="true"
+        data-chrome=""
+        style={{
+          ...translateStyle,
+          opacity: barOn ? 1 : 0,
+          transition: reducedMotion
+            ? "none"
+            : "transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 360ms ease, background-color 360ms ease, border-color 360ms ease",
+        }}
+        className={`pointer-events-none fixed top-0 left-0 right-0 z-[39] h-[48px] min-[810px]:h-[56px] border-b backdrop-blur-[14px] backdrop-saturate-150 ${
+          tone === "dark" ? "bg-[#1C1B19]/62 border-[#F5F3EF]/8" : "bg-[#F5F3EF]/72 border-[#2A2926]/8"
+        }`}
+      />
       <header
+        data-chrome=""
         style={translateStyle}
         className="fixed top-0 left-0 right-0 z-40 h-[48px] min-[810px]:h-[56px] editorial-gutter flex items-center text-[#F5F3EF] mix-blend-difference"
       >
@@ -126,6 +195,7 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
       {/* Non-blended sage-grey availability dot aligned precisely with Status text */}
       <div
         aria-hidden="true"
+        data-chrome=""
         style={translateStyle}
         className="pointer-events-none fixed top-0 left-0 right-0 z-40 hidden min-[810px]:flex h-[56px] editorial-gutter items-center"
       >

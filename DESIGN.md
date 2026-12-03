@@ -159,7 +159,7 @@ Page content starts under the fixed header: `pt-[72px]` phone, `pt-[88px]` table
 
 | Component | File | Notes |
 |---|---|---|
-| Header | `components/Header.tsx` | Fixed, `mix-blend-difference` so it reads on light and dark. Wordmark · IST clock · availability · nav (≥1200) · Menu. Current page underlined with `aria-current`. |
+| Header | `components/Header.tsx` | Fixed, `mix-blend-difference` so it reads on light and dark. Wordmark · IST clock · availability · nav (≥1200) · Menu. Current page underlined with `aria-current`. Hides on scroll down, returns on scroll up. Once the page leaves the top, a frosted bar (blur 14px) fades in beneath it, tinted to the section underneath — `#F5F3EF` at 72% over light, `#1C1B19` at 62% over dark — and fades out again at the top. The bar is a sibling of the header, never a child, or the blend mode would invert it. Fixed chrome carries `data-chrome` so the tone probe skips it. |
 | Menu overlay | `components/MenuOverlay.tsx` | Full-screen dark list, numbered `01–05`, image preview per item; stops Lenis while open. |
 | Page transition | `components/PageTransition.tsx` | Curtain wipes up (520ms), names the destination with its menu number, lifts off (640ms). Easing `cubic-bezier(0.76, 0, 0.24, 1)`. |
 | Preloader | `components/Preloader.tsx` | Once per session (`sessionStorage` flag `wingman_preloader_seen`). |
@@ -265,6 +265,7 @@ Shared rules (`graphics/shared.tsx`):
 - **Current state:** `aria-current` plus a visible underline or ink weight; sage only for live/ready status.
 - **Forms:** the Contact brief validates on submit, scrolls to the first problem, and composes an email (`mailto:`) — nothing is posted anywhere. The live preview beside it is decorative (`aria-hidden`).
 - **Tap targets** are at least 40px tall on touch. Small text links grow with padding under `pointer-coarse:` (the footer lists), or with padding and an equal negative margin so the layout doesn't move.
+- **Video** has play/pause, sound, and full screen (button or double-click; Esc exits). Full screen takes the whole frame with its controls; iPhone Safari falls back to the native player.
 - **Copy actions** confirm inline ("Copied") with `aria-live="polite"`.
 
 ---

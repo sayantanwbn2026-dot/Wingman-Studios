@@ -1,5 +1,5 @@
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Magnetic } from "@/components/ui/magnetic";
 import { useReducedMotion } from "../hooks/useStudioUtils";
@@ -11,6 +11,16 @@ const REEL = {
      size and a decode level every phone handles in hardware. */
   light: { src: "/reel/wingman-studio-reel-720.mp4", poster: "/reel/wingman-studio-reel-poster-720.jpg" },
 };
+/* Fullscreen with vendor fallbacks. iPhone Safari can't fullscreen an
+   element, only a <video> (its native player), so that's the last resort. */
+type FsDoc = Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
+type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+type FsVideo = HTMLVideoElement & { webkitEnterFullscreen?: () => void; webkitSupportsFullscreen?: boolean };
+const fsElement = () => {
+  const d = document as FsDoc;
+  return d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
+};
+
 const pickReel = () =>
   typeof window !== "undefined" && window.matchMedia("(max-width: 1199px), (pointer: coarse)").matches ? REEL.light : REEL.full;
 
@@ -26,6 +36,7 @@ export const Showreel: React.FC = () => {
   const [playing, setPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const arrivedRef = useRef(false);
+  const [isFull, setIsFull] = useState(false);
   const [reel] = useState(pickReel);
   /* The file is only requested once the frame is close to the screen, so it
      never competes with the page's first load. */
@@ -116,6 +127,34 @@ export const Showreel: React.FC = () => {
     }
   }, []);
 
+  useEffect(() => {
+    const sync = () => setIsFull(fsElement() === frameRef.current && frameRef.current !== null);
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("webkitfullscreenchange", sync);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("webkitfullscreenchange", sync);
+    };
+  }, []);
+
+  const toggleFull = useCallback(() => {
+    const frame = frameRef.current as FsEl | null;
+    const v = videoRef.current as FsVideo | null;
+    if (!frame || !v) return;
+    if (fsElement()) {
+      const d = document as FsDoc;
+      if (d.exitFullscreen) d.exitFullscreen().catch(() => undefined);
+      else d.webkitExitFullscreen?.();
+      return;
+    }
+    /* Going fullscreen is a request to watch, so make sure it's playing. */
+    setUserPaused(false);
+    v.play().catch(() => undefined);
+    if (frame.requestFullscreen) frame.requestFullscreen({ navigationUI: "hide" }).catch(() => v.webkitEnterFullscreen?.());
+    else if (frame.webkitRequestFullscreen) frame.webkitRequestFullscreen();
+    else v.webkitEnterFullscreen?.();
+  }, []);
+
   return (
     <section id="showreel" aria-labelledby="showreel-heading" className="section-py w-full bg-[#F5F3EF]">
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
@@ -160,39 +199,54 @@ export const Showreel: React.FC = () => {
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
             onClick={togglePlay}
+            onDoubleClick={toggleFull}
             data-cursor-label={playing ? "Pause" : "Play"}
             aria-label="Wingman Studio showreel: One Line"
-            className="absolute inset-0 h-full w-full cursor-pointer object-cover"
+            className={`absolute inset-0 h-full w-full cursor-pointer ${isFull ? "object-contain" : "object-cover"}`}
           />
 
           {/* Controls */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-4 min-[810px]:p-6">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-2.5 min-[810px]:p-6">
             <Magnetic strength={0.25} className="pointer-events-auto">
               <button
                 type="button"
                 onClick={togglePlay}
                 aria-label={playing ? "Pause showreel" : "Play showreel"}
-                className="grid h-11 w-11 cursor-pointer place-items-center bg-[#1C1B19] text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
+                className="grid h-10 w-10 min-[810px]:h-11 min-[810px]:w-11 cursor-pointer place-items-center bg-[#1C1B19] text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
               >
                 {playing ? <Pause className="h-4 w-4" strokeWidth={1.5} /> : <Play className="h-4 w-4" strokeWidth={1.5} />}
               </button>
             </Magnetic>
-            <Magnetic strength={0.25} className="pointer-events-auto">
+            <div className="pointer-events-auto flex items-end gap-1.5 min-[810px]:gap-2">
+            <Magnetic strength={0.25}>
               <button
                 type="button"
                 onClick={toggleSound}
                 aria-pressed={!muted}
                 aria-label={muted ? "Turn sound on" : "Turn sound off"}
-                className="type-micro flex h-11 cursor-pointer items-center gap-2.5 bg-[#1C1B19] px-4 text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
+                className="type-micro flex h-10 min-w-10 cursor-pointer items-center justify-center gap-2.5 bg-[#1C1B19] px-3 min-[810px]:h-11 min-[810px]:px-4 text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
               >
                 {muted ? <VolumeX className="h-4 w-4" strokeWidth={1.5} /> : <Volume2 className="h-4 w-4" strokeWidth={1.5} />}
-                {muted ? "Sound on" : "Sound off"}
+                <span className="hidden min-[810px]:inline">{muted ? "Sound on" : "Sound off"}</span>
               </button>
             </Magnetic>
+            <Magnetic strength={0.25}>
+              <button
+                type="button"
+                onClick={toggleFull}
+                aria-pressed={isFull}
+                aria-label={isFull ? "Exit full screen" : "Watch full screen"}
+                title={isFull ? "Exit full screen (Esc)" : "Full screen"}
+                className="grid h-10 w-10 min-[810px]:h-11 min-[810px]:w-11 cursor-pointer place-items-center bg-[#1C1B19] text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
+              >
+                {isFull ? <Minimize className="h-4 w-4" strokeWidth={1.5} /> : <Maximize className="h-4 w-4" strokeWidth={1.5} />}
+              </button>
+            </Magnetic>
+            </div>
           </div>
 
           {/* Opening panels */}
-          {!reducedMotion ? (
+          {!reducedMotion && !isFull ? (
             <>
               <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-[8.5%] origin-left bg-[#F5F3EF]" style={{ scaleX: curtain }} />
               <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[8.5%] origin-right bg-[#F5F3EF]" style={{ scaleX: curtain }} />
