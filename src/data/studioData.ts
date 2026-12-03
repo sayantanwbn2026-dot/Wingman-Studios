@@ -105,6 +105,8 @@ export interface FaqItem {
 const IMG = "https://framerusercontent.com/images/";
 const full = (id: string) => `${IMG}${id}.jpg?width=2752&height=1536`;
 const mid = (id: string) => `${IMG}${id}.jpg?scale-down-to=1024&width=2752&height=1536`;
+/** Full-size Framer image URL by id; pair with `srcSetFor` + `sizes`. */
+export const framerImage = full;
 
 /** Responsive candidates for a Framer-hosted image, so the browser decodes no
  *  more pixels than the slot needs. Decoding the 2752px originals for small

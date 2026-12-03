@@ -4,12 +4,14 @@ import { MILESTONES } from "../../data/aboutData";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal } from "../../motion/primitives";
+import { Plate } from "./Plate";
 
 /* Origin: a logbook. On wide screens the year is pinned on the left and rolls
    like an odometer — only the digits that change turn over — as each entry
    crosses the middle of the screen. Entries not in focus sit back in grey so
    the eye always knows where it is. */
 export const Origin: React.FC = () => {
+  const reducedMotion = useReducedMotion();
   const wide = useMediaQuery("(min-width: 1024px)");
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLElement | null)[]>([]);
@@ -50,8 +52,36 @@ export const Origin: React.FC = () => {
       <div className="editorial-gutter grid grid-cols-1 gap-3 min-[1024px]:grid-cols-12">
         {wide ? (
           <div className="col-span-5">
-            <div className="sticky top-[18svh] flex h-[64svh] flex-col justify-between">
+            <div className="sticky top-[13svh] flex h-[74svh] flex-col">
               <Odometer value={m.year} />
+              {/* Photo stack: each year's plate wipes up over the last, and
+                  wipes back down when you scroll back — the stack is the story. */}
+              <div className="relative my-7 min-h-0 flex-1 overflow-hidden bg-[#2A2926]" aria-hidden="true">
+                {MILESTONES.map((x, i) => (
+                  <motion.div
+                    key={x.year}
+                    className="absolute inset-0"
+                    initial={false}
+                    animate={{ clipPath: i <= active ? "inset(0% 0% 0% 0%)" : "inset(100% 0% 0% 0%)" }}
+                    transition={{ duration: reducedMotion ? 0 : 0.9, ease: [0.76, 0, 0.24, 1] }}
+                  >
+                    <Plate
+                      src={x.image}
+                      alt=""
+                      tone="dark"
+                      sizes="40vw"
+                      className="h-full w-full"
+                      imgClassName={`transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        i === active || reducedMotion ? "scale-100" : "scale-[1.12]"
+                      }`}
+                    />
+                  </motion.div>
+                ))}
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0D0D0C]/50 to-transparent" />
+                <span className="type-micro absolute bottom-3 left-3 tabular-nums text-[#F5F3EF]">
+                  Fig. {String(active + 1).padStart(2, "0")}
+                </span>
+              </div>
               <div className="flex flex-col gap-4">
                 <div className="flex items-baseline gap-3">
                   <span className="inline-block h-[6px] w-[6px] rounded-full bg-[#8E9A8B]" aria-hidden="true" />
@@ -110,6 +140,9 @@ export const Origin: React.FC = () => {
                   </span>
                   <span className="type-micro text-[#F5F3EF]/50">({String(i + 1).padStart(2, "0")}) {x.place}</span>
                 </div>
+                {!wide ? (
+                  <Plate src={x.image} alt="" tone="dark" sizes="100vw" className="aspect-[16/10] w-full" />
+                ) : null}
                 <h3 className="text-[clamp(30px,3.4vw,52px)] leading-[1] tracking-[-0.04em]">{x.title}</h3>
                 <p className="type-body max-w-[46ch] text-[#F5F3EF]/65">{x.text}</p>
               </div>
@@ -134,7 +167,7 @@ const Odometer: React.FC<{ value: string }> = ({ value }) => {
     <p
       aria-live="polite"
       aria-label={`Year ${value}`}
-      className="flex text-[clamp(120px,15vw,240px)] font-light leading-[0.8] tracking-[-0.07em] tabular-nums"
+      className="flex text-[clamp(110px,12.5vw,210px)] font-light leading-[0.8] tracking-[-0.07em] tabular-nums"
     >
       {value.split("").map((d, i) => (
         <span key={i} className="relative inline-block overflow-hidden pb-[0.04em]" aria-hidden="true">

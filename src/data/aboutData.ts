@@ -1,3 +1,5 @@
+import { framerImage } from "./studioData";
+
 /* Content for the About page. Facts here are kept consistent with the rest of
    the site (founded 2019, two founders and four specialists, 68 projects,
    the founders' Stockholm and Copenhagen years). */
@@ -19,29 +21,34 @@ export interface Milestone {
   title: string;
   place: string;
   text: string;
+  image: string;
 }
 
 export const MILESTONES: Milestone[] = [
   {
     year: "2012",
+    image: framerImage("P6IQnaavzHj83nHeX0WeLpiy6g"),
     title: "Agency side",
     place: "Stockholm",
     text: "Where the founders learned the trade — and learned how many decks a project can survive before anything ships.",
   },
   {
     year: "2016",
+    image: framerImage("kwFWlnaxm7piVsrjsSS1ywUP7M"),
     title: "Product & brand teams",
     place: "Copenhagen",
     text: "Three years on the client side, inheriting agency work that looked finished and wasn't. The lesson stuck: hand over things people can actually run.",
   },
   {
     year: "2019",
+    image: framerImage("zq4QDpMUDSe8U6vC8q1kuHo"),
     title: "Wingman Studio opens",
     place: "India",
     text: "Two founders, one rule: the people who pitch the work are the people who make it. Web, brand and growth under one roof, so nothing gets lost between agencies.",
   },
   {
     year: "2026",
+    image: framerImage("F5yWiHfXdEKV58XLl1gYOjqdA8I"),
     title: "Six people, 68 projects",
     place: "India",
     text: "Still small on purpose. Two founders, four specialists, and trusted collaborators for film, photography and copy — the same people you meet on the first call.",
@@ -182,4 +189,21 @@ export const HIRING_STEPS = [
   { title: "Write to us", text: "A few lines and two things you made that you're proud of. No cover-letter theatre." },
   { title: "A real conversation", text: "An hour with both founders about the work, not a quiz." },
   { title: "A paid trial", text: "A small, paid piece of real work, so we both find out how it feels." },
+];
+
+export interface StudioFrame {
+  image: string;
+  alt: string;
+  caption: string;
+  shape: "portrait" | "landscape";
+}
+
+/* Studio, in frames: a contact sheet of the room and the work on its walls. */
+export const STUDIO_FRAMES: StudioFrame[] = [
+  { image: framerImage("iyxHK4kQaDDXe2IkOQ4l8Ht18"), alt: "Two white vases with red flowers on a table", caption: "Flowers on the long table", shape: "portrait" },
+  { image: framerImage("FcR74TwqXvO6c6TMNidBKdpl8Gw"), alt: "A laptop open on a table", caption: "Mid-review, Tuesday", shape: "landscape" },
+  { image: framerImage("epJjNhcHyg2cb2rGKJcizcSX3o"), alt: "Art direction and identity study", caption: "The wall that's never finished", shape: "portrait" },
+  { image: framerImage("mRlzVX87wedDEcbUp4gbzYHA"), alt: "Campaign photography study", caption: "Campaign day", shape: "landscape" },
+  { image: framerImage("TUi9hZ9ml7iFjT8UZojOLQR79ws"), alt: "Interface and product design study", caption: "Interface studies", shape: "portrait" },
+  { image: framerImage("I1NQ7MhgJZAM7wsCJSvGGj4CFE"), alt: "Identity work for Kvartal", caption: "Kvartal, in print", shape: "landscape" },
 ];
