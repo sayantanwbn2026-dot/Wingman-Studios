@@ -8,16 +8,15 @@ import {
 import {
   scrollToSection,
   useInViewReveal,
-  useStudioTime,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { Parallax } from "../motion/primitives";
 import { BrandWordmark, RollingText } from "./RollingText";
+import { StudioClock } from "./StudioClock";
 
 export const Footer: React.FC = () => {
   const { ref, visible } = useInViewReveal<HTMLElement>(0.08);
   const reducedMotion = useReducedMotion();
-  const studioShortTime = useStudioTime(false);
   const [copied, setCopied] = useState(false);
 
   const handleCopyEmail = async () => {
@@ -176,7 +175,7 @@ export const Footer: React.FC = () => {
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col min-[810px]:items-end gap-2.5">
             <p className="type-micro text-[#8A867E]">Local time</p>
             <p className="type-small tabular-nums text-[#2A2926]">
-              IST {studioShortTime}
+              IST <StudioClock withSeconds={false} />
             </p>
           </div>
         </div>

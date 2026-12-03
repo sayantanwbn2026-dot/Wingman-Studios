@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { ProjectItem, SELECTED_WORKS } from "../data/studioData";
+import { ProjectItem, SELECTED_WORKS, srcSetFor } from "../data/studioData";
 import {
   scrollToSection,
   useInViewReveal,
@@ -43,14 +43,24 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
     articleRef.current = node;
   };
   const [hovered, setHovered] = useState(false);
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  // The pointer drift is written straight to the plate. Holding it in state
+  // re-rendered the whole project (parallax layers included) on every mousemove.
+  const plateRef = useRef<HTMLDivElement | null>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+
+  const writeOffset = (x: number, y: number) => {
+    if (plateRef.current) {
+      plateRef.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
+    }
+  };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
-    if (reducedMotion || e.pointerType === "touch") return;
-    const rect = e.currentTarget.getBoundingClientRect();
+    if (reducedMotion || e.pointerType === "touch" || !visible) return;
+    const rect = rectRef.current ?? e.currentTarget.getBoundingClientRect();
+    rectRef.current = rect;
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
-    setOffset({ x: nx * 10, y: ny * 10 });
+    writeOffset(nx * 10, ny * 10);
   };
 
   // The backdrop is blurred by 56px, so full resolution is wasted decode time
@@ -61,7 +71,8 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
 
   const handlePointerLeave = () => {
     setHovered(false);
-    setOffset({ x: 0, y: 0 });
+    rectRef.current = null;
+    if (visible) writeOffset(0, 0);
   };
 
   return (
@@ -72,7 +83,10 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
       <a
         href={project.slug}
         data-cursor-label="View →"
-        onPointerEnter={() => setHovered(true)}
+        onPointerEnter={(e) => {
+          rectRef.current = e.currentTarget.getBoundingClientRect();
+          setHovered(true);
+        }}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         onClick={(e) => {
@@ -117,13 +131,12 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
           style={reducedMotion ? undefined : { y: plateY }}
         >
         <div
+          ref={plateRef}
           data-project-index={index}
           className="relative z-10 w-[58vw] max-w-[250px] min-[810px]:w-[34vw] min-[810px]:max-w-[340px] min-[1200px]:w-[28vw] min-[1200px]:max-w-[410px] aspect-[3/4] overflow-hidden bg-[#ECE9E3] -translate-y-5 min-[810px]:translate-y-0"
           style={{
             opacity: 1,
-            transform: visible
-              ? `translate3d(${offset.x}px, ${offset.y}px, 0)`
-              : "translate3d(0, 14px, 0)",
+            transform: visible ? undefined : "translate3d(0, 14px, 0)",
             transition: reducedMotion
               ? "none"
               : hovered
@@ -133,6 +146,10 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         >
           <img
             src={project.image}
+            srcSet={srcSetFor(project.image)}
+            /* The 3:4 plate crops a 16:9 frame, so the source must be ~1.8x
+               wider than the plate itself to stay sharp. */
+            sizes="(min-width: 1200px) 740px, (min-width: 810px) 610px, 450px"
             alt={project.alt}
             loading={index === 0 ? "eager" : "lazy"}
             fetchPriority={index === 0 ? "high" : "low"}

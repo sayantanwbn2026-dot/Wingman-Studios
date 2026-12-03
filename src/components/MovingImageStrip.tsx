@@ -32,54 +32,71 @@ export const MovingImageStrip: React.FC = () => {
   const driftY = useTransform(smooth, [0, 1], [44, -44]);
   const tilt = useTransform(smooth, [0, 1], [-5.6, -2.4]);
 
-  // Pause the marquee loop while the strip is off screen: an always-on rAF
-  // competes with scroll-linked transforms everywhere else on the page.
-  const inViewRef = useRef(true);
+  // The loop only runs while the strip is on screen, and the set width is
+  // cached from a ResizeObserver: reading offsetWidth every frame forced a
+  // layout per frame for the whole page.
+  const setWidthRef = useRef(0);
+  const inViewRef = useRef(false);
+  const startLoopRef = useRef<() => void>(() => undefined);
+
   useEffect(() => {
-    const node = sectionRef.current;
-    if (!node) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        inViewRef.current = entry.isIntersecting;
-      },
-      { rootMargin: "200px 0px" }
-    );
-    io.observe(node);
-    return () => io.disconnect();
+    const set = firstSetRef.current;
+    if (!set) return;
+    const ro = new ResizeObserver(() => {
+      setWidthRef.current = set.offsetWidth;
+    });
+    ro.observe(set);
+    setWidthRef.current = set.offsetWidth;
+    return () => ro.disconnect();
   }, []);
 
   useEffect(() => {
     let rafId = 0;
 
-    const normalizeOffset = (val: number, setWidth: number) => {
-      if (setWidth <= 0) return val;
-      let next = val % setWidth;
-      if (next > 0) next -= setWidth;
-      return next;
+    const write = () => {
+      if (trackRef.current) {
+        trackRef.current.style.transform = `translate3d(${offsetRef.current.toFixed(2)}px, 0, 0)`;
+      }
     };
 
     const step = () => {
-      const setWidth = firstSetRef.current?.offsetWidth ?? 0;
-
-      if (
-        !reducedMotion &&
-        inViewRef.current &&
-        !isHoveredRef.current &&
-        !isDraggingRef.current &&
-        setWidth > 0
-      ) {
-        offsetRef.current = normalizeOffset(offsetRef.current - 0.45, setWidth);
+      rafId = 0;
+      if (!inViewRef.current || reducedMotion) return;
+      const setWidth = setWidthRef.current;
+      if (!isHoveredRef.current && !isDraggingRef.current && setWidth > 0) {
+        let next = (offsetRef.current - 0.45) % setWidth;
+        if (next > 0) next -= setWidth;
+        offsetRef.current = next;
+        write();
       }
-
-      if (trackRef.current) {
-        trackRef.current.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
-      }
-
       rafId = window.requestAnimationFrame(step);
     };
 
-    rafId = window.requestAnimationFrame(step);
-    return () => window.cancelAnimationFrame(rafId);
+    startLoopRef.current = () => {
+      if (!rafId && inViewRef.current && !reducedMotion) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    const node = sectionRef.current;
+    const io = node
+      ? new IntersectionObserver(
+          ([entry]) => {
+            inViewRef.current = entry.isIntersecting;
+            startLoopRef.current();
+          },
+          { rootMargin: "200px 0px" }
+        )
+      : null;
+    if (node && io) io.observe(node);
+    write();
+
+    return () => {
+      io?.disconnect();
+      window.cancelAnimationFrame(rafId);
+      rafId = 0;
+      startLoopRef.current = () => undefined;
+    };
   }, [reducedMotion]);
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -92,7 +109,7 @@ export const MovingImageStrip: React.FC = () => {
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingRef.current) return;
-    const setWidth = firstSetRef.current?.offsetWidth ?? 0;
+    const setWidth = setWidthRef.current;
     const dx = e.clientX - dragStartXRef.current;
     let next = dragStartOffsetRef.current + dx;
     if (setWidth > 0) {
@@ -101,7 +118,7 @@ export const MovingImageStrip: React.FC = () => {
     }
     offsetRef.current = next;
     if (trackRef.current) {
-      trackRef.current.style.transform = `translate3d(${offsetRef.current}px, 0, 0)`;
+      trackRef.current.style.transform = `translate3d(${offsetRef.current.toFixed(2)}px, 0, 0)`;
     }
   };
 

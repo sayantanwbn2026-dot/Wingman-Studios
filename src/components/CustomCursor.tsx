@@ -23,36 +23,68 @@ export const CustomCursor: React.FC = () => {
     if (!finePointer || reducedMotion) return;
 
     let rafId = 0;
+    let shown = false;
+    let lastLabel = "";
+
+    const setLabelIfChanged = (next: string) => {
+      if (next === lastLabel) return;
+      lastLabel = next;
+      setLabel(next);
+    };
 
     const updateLabelFromTarget = (target: EventTarget | null) => {
       if (!(target instanceof Element)) {
-        setLabel("");
+        setLabelIfChanged("");
         return;
       }
       const labelled = target.closest("[data-cursor-label]");
-      if (labelled) {
-        setLabel(labelled.getAttribute("data-cursor-label") || "");
-      } else {
-        setLabel("");
+      setLabelIfChanged(labelled ? labelled.getAttribute("data-cursor-label") || "" : "");
+    };
+
+    // The follow loop only runs while the dot is still catching up with the
+    // pointer; once it lands it sleeps until the pointer moves again.
+    const tick = () => {
+      const cur = currentPos.current;
+      const tgt = targetPos.current;
+      cur.x += (tgt.x - cur.x) * 0.28;
+      cur.y += (tgt.y - cur.y) * 0.28;
+      const settled = Math.abs(tgt.x - cur.x) < 0.1 && Math.abs(tgt.y - cur.y) < 0.1;
+      if (settled) {
+        cur.x = tgt.x;
+        cur.y = tgt.y;
       }
+      if (cursorRef.current) {
+        cursorRef.current.style.transform = `translate3d(${cur.x.toFixed(2)}px, ${cur.y.toFixed(2)}px, 0)`;
+      }
+      rafId = settled ? 0 : window.requestAnimationFrame(tick);
+    };
+
+    const wake = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(tick);
     };
 
     const onPointerMove = (e: PointerEvent) => {
       if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") {
-        setActive(false);
+        if (shown) {
+          shown = false;
+          setActive(false);
+        }
         return;
       }
       targetPos.current.x = e.clientX;
       targetPos.current.y = e.clientY;
-      if (!active) {
+      if (!shown) {
+        shown = true;
         currentPos.current.x = e.clientX;
         currentPos.current.y = e.clientY;
         setActive(true);
       }
       updateLabelFromTarget(e.target);
+      wake();
     };
 
     const onPointerLeave = () => {
+      shown = false;
       setActive(false);
     };
 
@@ -64,20 +96,9 @@ export const CustomCursor: React.FC = () => {
       updateLabelFromTarget(el);
     };
 
-    const tick = () => {
-      currentPos.current.x += (targetPos.current.x - currentPos.current.x) * 0.28;
-      currentPos.current.y += (targetPos.current.y - currentPos.current.y) * 0.28;
-
-      if (cursorRef.current) {
-        cursorRef.current.style.transform = `translate3d(${currentPos.current.x}px, ${currentPos.current.y}px, 0)`;
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("mouseleave", onPointerLeave);
     window.addEventListener("cursor-label-refresh", onCustomUpdate);
-    rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.removeEventListener("pointermove", onPointerMove);
@@ -85,7 +106,7 @@ export const CustomCursor: React.FC = () => {
       window.removeEventListener("cursor-label-refresh", onCustomUpdate);
       window.cancelAnimationFrame(rafId);
     };
-  }, [finePointer, reducedMotion, active]);
+  }, [finePointer, reducedMotion]);
 
   if (!finePointer || reducedMotion) return null;
 

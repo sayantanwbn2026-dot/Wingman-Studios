@@ -104,13 +104,27 @@ const IMG = "https://framerusercontent.com/images/";
 const full = (id: string) => `${IMG}${id}.jpg?width=2752&height=1536`;
 const mid = (id: string) => `${IMG}${id}.jpg?scale-down-to=1024&width=2752&height=1536`;
 
+/** Responsive candidates for a Framer-hosted image, so the browser decodes no
+ *  more pixels than the slot needs. Decoding the 2752px originals for small
+ *  tiles was the biggest single source of scroll hitches. Pair with `sizes`. */
+export function srcSetFor(src: string): string | undefined {
+  if (!src.startsWith(IMG)) return undefined;
+  const base = src.split("?")[0];
+  return [
+    `${base}?scale-down-to=512&width=2752&height=1536 512w`,
+    `${base}?scale-down-to=1024&width=2752&height=1536 1024w`,
+    `${base}?scale-down-to=2048&width=2752&height=1536 2048w`,
+    `${base}?width=2752&height=1536 2752w`,
+  ].join(", ");
+}
+
 export const PRELOADER_FRAMES: { src: string; alt: string }[] = [
-  { src: full("civJJJzJmV1MZqSd3y9nxjXg5c"), alt: "" },
-  { src: full("I1NQ7MhgJZAM7wsCJSvGGj4CFE"), alt: "" },
-  { src: full("iyxHK4kQaDDXe2IkOQ4l8Ht18"), alt: "" },
-  { src: full("P6IQnaavzHj83nHeX0WeLpiy6g"), alt: "" },
-  { src: full("zq4QDpMUDSe8U6vC8q1kuHo"), alt: "" },
-  { src: full("kwFWlnaxm7piVsrjsSS1ywUP7M"), alt: "" },
+  { src: mid("civJJJzJmV1MZqSd3y9nxjXg5c"), alt: "" },
+  { src: mid("I1NQ7MhgJZAM7wsCJSvGGj4CFE"), alt: "" },
+  { src: mid("iyxHK4kQaDDXe2IkOQ4l8Ht18"), alt: "" },
+  { src: mid("P6IQnaavzHj83nHeX0WeLpiy6g"), alt: "" },
+  { src: mid("zq4QDpMUDSe8U6vC8q1kuHo"), alt: "" },
+  { src: mid("kwFWlnaxm7piVsrjsSS1ywUP7M"), alt: "" },
 ];
 
 export const HERO_SLIDES: HeroSlide[] = [

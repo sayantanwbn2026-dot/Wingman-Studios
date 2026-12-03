@@ -26,7 +26,7 @@ export function useSmoothScroll(): void {
     if (reducedMotion) return;
 
     const lenis = new Lenis({
-      lerp: 0.095,
+      lerp: 0.1,
       wheelMultiplier: 1,
       smoothWheel: true,
       // Native momentum on touch already feels right; syncing it adds lag.

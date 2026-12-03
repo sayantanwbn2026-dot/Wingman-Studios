@@ -1,6 +1,7 @@
 import {
   motion,
   useAnimationFrame,
+  useInView,
   useMotionValue,
   useReducedMotion,
   useScroll,
@@ -36,9 +37,12 @@ export function VelocityMarquee({
   const skew = useTransform(smoothVelocity, [-2400, 0, 2400], [6, 0, -6]);
   const x = useTransform(baseX, (v) => `${wrap(-25, 0, v)}%`);
   const direction = React.useRef(1);
+  const rootRef = React.useRef<HTMLDivElement | null>(null);
+  // Off screen there is nothing to move: skip the per-frame work entirely.
+  const inView = useInView(rootRef, { margin: "200px 0px" });
 
   useAnimationFrame((_, delta) => {
-    if (reduced) return;
+    if (reduced || !inView) return;
     let move = direction.current * baseVelocity * (delta / 1000);
     const f = factor.get();
     if (f < 0) direction.current = -1;
@@ -48,7 +52,7 @@ export function VelocityMarquee({
   });
 
   return (
-    <div className={cn("flex overflow-hidden whitespace-nowrap", className)}>
+    <div ref={rootRef} className={cn("flex overflow-hidden whitespace-nowrap", className)}>
       <motion.div className="parallax-layer flex shrink-0 flex-nowrap" style={{ x, skewX: reduced ? 0 : skew }}>
         {[0, 1, 2, 3].map((i) => (
           <span key={i} className="flex shrink-0 items-center" aria-hidden={i > 0}>

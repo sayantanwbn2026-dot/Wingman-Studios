@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from "react";
 import { MENU_DESTINATIONS, SOCIAL_LINKS, STUDIO_EMAIL } from "../data/studioData";
 import {
   scrollToSection,
-  useStudioTime,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { RollingText } from "./RollingText";
+import { StudioClock } from "./StudioClock";
 
 interface MenuOverlayProps {
   open: boolean;
@@ -13,7 +13,6 @@ interface MenuOverlayProps {
 }
 
 export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
-  const studioTime = useStudioTime(true);
   const reducedMotion = useReducedMotion();
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState(0);
@@ -66,9 +65,12 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
       style={{
         clipPath: open ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)",
         opacity: open ? 1 : 0,
+        // Fully hidden once closed, so the full-screen overlay (and its
+        // preview images) drops out of compositing and hit-testing.
+        visibility: open ? "visible" : "hidden",
         transition: reducedMotion
-          ? "opacity 160ms linear"
-          : "clip-path 560ms cubic-bezier(0.65, 0, 0.35, 1), opacity 320ms linear",
+          ? `opacity 160ms linear, visibility 0s linear ${open ? "0s" : "160ms"}`
+          : `clip-path 560ms cubic-bezier(0.65, 0, 0.35, 1), opacity 320ms linear, visibility 0s linear ${open ? "0s" : "560ms"}`,
       }}
     >
       {/* Top Bar */}
@@ -204,7 +206,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
           <div className="min-[810px]:col-span-3 flex flex-col min-[810px]:items-end gap-1.5">
             <span className="type-micro text-[#8A867E]">Local time</span>
             <span className="type-small tabular-nums text-[#F5F3EF]">
-              IST {studioTime}
+              IST <StudioClock active={open} />
             </span>
           </div>
         </div>

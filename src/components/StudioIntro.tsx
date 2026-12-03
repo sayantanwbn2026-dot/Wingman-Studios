@@ -1,5 +1,5 @@
 import React from "react";
-import { CAREER_HISTORY, STUDIO_PORTRAIT } from "../data/studioData";
+import { CAREER_HISTORY, STUDIO_PORTRAIT, srcSetFor } from "../data/studioData";
 import {
   scrollToSection,
   useInViewReveal,
@@ -34,6 +34,8 @@ export const StudioIntro: React.FC = () => {
           <ParallaxMedia distance={80} className="h-full w-full">
             <img
               src={STUDIO_PORTRAIT.src}
+              srcSet={srcSetFor(STUDIO_PORTRAIT.src)}
+              sizes="(min-width: 810px) 50vw, 100vw"
               alt={STUDIO_PORTRAIT.alt}
               loading="eager"
               decoding="async"

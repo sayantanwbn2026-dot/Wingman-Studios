@@ -133,8 +133,9 @@ const ServiceStage: React.FC<{ active: number }> = ({ active }) => {
   const ry = useMotionValue(0);
   const srx = useSpring(rx, { stiffness: 160, damping: 20, mass: 0.5 });
   const sry = useSpring(ry, { stiffness: 160, damping: 20, mass: 0.5 });
-  const glareX = useTransform(sry, [-4, 4], ["20%", "80%"]);
-  const glare = useTransform(glareX, (gx) => `radial-gradient(60% 50% at ${gx} 30%, rgba(245,243,239,.16), transparent 70%)`);
+  // The glare is a fixed gradient on an oversized layer that slides with the
+  // tilt. Rebuilding the gradient string per frame repainted the whole stage.
+  const glareX = useTransform(sry, [-4, 4], ["-15%", "15%"]);
 
   const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reducedMotion || e.pointerType !== "mouse") return;
@@ -181,7 +182,14 @@ const ServiceStage: React.FC<{ active: number }> = ({ active }) => {
 
         {/* Pointer glare */}
         {!reducedMotion ? (
-          <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[3]" style={{ background: glare }} />
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-[-50%] z-[3] w-[200%]"
+            style={{
+              x: glareX,
+              background: "radial-gradient(30% 50% at 50% 30%, rgba(245,243,239,.16), transparent 70%)",
+            }}
+          />
         ) : null}
 
         {/* Vignette for legibility */}

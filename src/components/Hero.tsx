@@ -1,6 +1,6 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { HERO_SLIDES } from "../data/studioData";
+import { HERO_SLIDES, srcSetFor } from "../data/studioData";
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { BrandWordmark, RollingText } from "./RollingText";
 
@@ -14,6 +14,26 @@ export const Hero: React.FC = () => {
   // state re-rendered the whole hero 60x a second, stealing frames from scroll.
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
+  // Off screen (or in a background tab) the slideshow, its timer and the video
+  // all stop, so the hero costs nothing while the visitor reads further down.
+  const [onScreen, setOnScreen] = useState(true);
+
+  useEffect(() => {
+    const node = sectionRef.current;
+    if (!node) return;
+    let intersecting = true;
+    const sync = () => setOnScreen(intersecting && !document.hidden);
+    const io = new IntersectionObserver(([entry]) => {
+      intersecting = entry.isIntersecting;
+      sync();
+    });
+    io.observe(node);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, []);
 
   // Hero media drifts down and settles as the page scrolls past it.
   const { scrollYProgress } = useScroll({
@@ -29,7 +49,8 @@ export const Hero: React.FC = () => {
 
   const setProgress = useCallback((pct: number) => {
     if (progressBarRef.current) {
-      progressBarRef.current.style.width = `${pct}%`;
+      // A transform, not width: a width write forced a full layout every frame.
+      progressBarRef.current.style.transform = `scaleX(${pct / 100})`;
     }
   }, []);
 
@@ -47,8 +68,7 @@ export const Hero: React.FC = () => {
   useEffect(() => {
     videoRefs.current.forEach((vid, idx) => {
       if (!vid) return;
-      if (idx === currentIndex && !reducedMotion) {
-        vid.currentTime = 0;
+      if (idx === currentIndex && !reducedMotion && onScreen) {
         vid.play().catch(() => {
           // Autoplay fallback handled by poster image
         });
@@ -56,7 +76,13 @@ export const Hero: React.FC = () => {
         vid.pause();
       }
     });
-  }, [currentIndex, reducedMotion]);
+  }, [currentIndex, reducedMotion, onScreen]);
+
+  // Each slide's video starts from its first frame when it comes up.
+  useEffect(() => {
+    const vid = videoRefs.current[currentIndex];
+    if (vid) vid.currentTime = 0;
+  }, [currentIndex]);
 
   // 3-second interval + smooth progress bar
   useEffect(() => {
@@ -64,6 +90,7 @@ export const Hero: React.FC = () => {
       setProgress(100);
       return;
     }
+    if (!onScreen) return;
 
     let rafId = 0;
     const startTime = performance.now();
@@ -82,7 +109,7 @@ export const Hero: React.FC = () => {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [currentIndex, reducedMotion, goToNext, setProgress]);
+  }, [currentIndex, reducedMotion, onScreen, goToNext, setProgress]);
 
   const onSectionKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.key === "ArrowRight") {
@@ -130,6 +157,8 @@ export const Hero: React.FC = () => {
               {slide.type === "image" ? (
                 <img
                   src={slide.src}
+                  srcSet={srcSetFor(slide.src)}
+                  sizes="100vw"
                   alt={slide.alt}
                   loading={idx === 0 ? "eager" : "lazy"}
                   decoding="async"
@@ -239,8 +268,8 @@ export const Hero: React.FC = () => {
             <div className="h-[1px] w-16 min-[810px]:w-24 bg-[#F5F3EF]/28 overflow-hidden">
               <div
                 ref={progressBarRef}
-                className="h-full bg-[#F5F3EF]"
-                style={{ width: "0%" }}
+                className="h-full w-full origin-left bg-[#F5F3EF]"
+                style={{ transform: "scaleX(0)" }}
               />
             </div>
           </div>

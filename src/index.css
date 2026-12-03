@@ -222,7 +222,8 @@
   grid-area: 1 / 1;
   display: block;
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), color 160ms linear;
-  will-change: transform;
+  /* No will-change here: there are dozens of these links, and pinning each
+     half to its own compositor layer cost far more than the hover saves. */
 }
 
 .elin-roll > .elin-roll-b {

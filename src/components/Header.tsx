@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useMotionValueEvent, useScroll } from "framer-motion";
+import React, { useRef, useState } from "react";
 import {
   scrollToSection,
-  useStudioTime,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { RollingText } from "./RollingText";
+import { StudioClock } from "./StudioClock";
 
 interface HeaderProps {
   menuOpen: boolean;
@@ -12,30 +13,27 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
-  const studioTime = useStudioTime(true);
   const reducedMotion = useReducedMotion();
   const [hidden, setHidden] = useState(false);
   const lastScrollY = useRef(0);
 
-  useEffect(() => {
-    const onScroll = () => {
-      const currentY = window.scrollY;
-      const delta = currentY - lastScrollY.current;
+  // Framer reads the scroll position once per frame in its batched read
+  // phase; reading window.scrollY inside a scroll listener forced an extra
+  // style + layout pass on every scroll event.
+  const { scrollY } = useScroll();
+  useMotionValueEvent(scrollY, "change", (currentY) => {
+    const delta = currentY - lastScrollY.current;
 
-      if (currentY < 80) {
-        setHidden(false);
-      } else if (delta > 8) {
-        setHidden(true);
-      } else if (delta < -6) {
-        setHidden(false);
-      }
+    if (currentY < 80) {
+      setHidden(false);
+    } else if (delta > 8) {
+      setHidden(true);
+    } else if (delta < -6) {
+      setHidden(false);
+    }
 
-      lastScrollY.current = currentY;
-    };
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    lastScrollY.current = currentY;
+  });
 
   const translateStyle: React.CSSProperties = {
     transform: hidden && !menuOpen ? "translate3d(0, -100%, 0)" : "translate3d(0, 0, 0)",
@@ -69,9 +67,7 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
           {/* India Local Time (IST) (Desktop 1200px+) */}
           <div className="hidden min-[1200px]:flex min-[1200px]:col-span-3 items-center gap-2">
             <span className="type-micro text-[#F5F3EF]/80">IST</span>
-            <span className="type-micro tabular-nums text-[#F5F3EF]">
-              {studioTime}
-            </span>
+            <StudioClock className="type-micro tabular-nums text-[#F5F3EF]" />
           </div>
 
           {/* Availability Status (Tablet 810px+ & Desktop) */}
