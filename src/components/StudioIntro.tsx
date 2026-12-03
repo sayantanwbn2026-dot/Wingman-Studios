@@ -70,7 +70,7 @@ export const StudioIntro: React.FC = () => {
               small team in India.
             </p>
             <p className="type-lead max-w-[46ch] text-[#6E6B64]">
-              Since 2019 we have built websites, brands and campaigns for
+              Founded in 2026, we build websites, brands and campaigns for
               companies that would rather have a partner than a vendor.
             </p>
           </div>

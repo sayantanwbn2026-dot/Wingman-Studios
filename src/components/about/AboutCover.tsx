@@ -10,7 +10,7 @@ export const AboutCover: React.FC = () => (
     {/* Context row */}
     <div className="editorial-gutter grid grid-cols-2 gap-x-3 gap-y-2 min-[810px]:grid-cols-12">
       <p className="type-micro text-[#6E6B64] min-[810px]:col-span-4">(About)</p>
-      <p className="type-micro text-right text-[#2A2926] min-[810px]:col-span-3 min-[810px]:text-left">Est. 2019</p>
+      <p className="type-micro text-right text-[#2A2926] min-[810px]:col-span-3 min-[810px]:text-left">Est. 2026</p>
       <p className="type-micro text-[#2A2926] min-[810px]:col-span-3">India</p>
       <p className="type-micro text-right text-[#2A2926] min-[810px]:col-span-2">2 founders</p>
     </div>
@@ -25,7 +25,7 @@ export const AboutCover: React.FC = () => (
         </Reveal>
         <Reveal delay={0.06}>
           <p className="type-lead max-w-[46ch] text-[#6E6B64]">
-            We started it in 2019 so the people who pitch the work are the people who make it. Your brand is the hero;
+            We started it in 2026 so the people who pitch the work are the people who make it. Your brand is the hero;
             we&rsquo;re the wingman.
           </p>
         </Reveal>

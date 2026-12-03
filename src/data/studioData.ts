@@ -165,7 +165,7 @@ export const SELECTED_WORKS: ProjectItem[] = [
     id: "northbound",
     slug: "/work/northbound",
     title: "Northbound",
-    year: "2025",
+    year: "2026",
     category: "Web Development",
     description:
       "A headless commerce replatform for an outdoor brand: 180 pages rebuilt, checkout rewritten, and a build that ships in nine minutes instead of an afternoon.",
@@ -176,7 +176,7 @@ export const SELECTED_WORKS: ProjectItem[] = [
     id: "kvartal",
     slug: "/work/kvartal",
     title: "Kvartal",
-    year: "2025",
+    year: "2026",
     category: "Branding",
     description:
       "A full identity for a property developer — naming, wordmark, a type system built for signage, and a 60-page book the sales team actually uses.",
@@ -187,7 +187,7 @@ export const SELECTED_WORKS: ProjectItem[] = [
     id: "lett-health",
     slug: "/work/lett-health",
     title: "Lett Health",
-    year: "2024",
+    year: "2026",
     category: "Marketing",
     description:
       "Positioning, paid acquisition and a lifecycle programme for a clinic group. Cost per booked consultation down by just over half in two quarters.",
@@ -198,7 +198,7 @@ export const SELECTED_WORKS: ProjectItem[] = [
     id: "havn",
     slug: "/work/havn",
     title: "Havn",
-    year: "2024",
+    year: "2026",
     category: "Product & Systems",
     description:
       "A design system and component library for a logistics product, shared by four squads and documented so nobody has to ask which button is the real one.",
@@ -271,7 +271,7 @@ export const PROJECT_FILES: ProjectFile[] = [
     label: "Web Development",
     title: "File 01",
     subtitle: "Web development",
-    line: "Wingman Studio · 2024—2026",
+    line: "Wingman Studio · 2026",
     footer: "Four builds",
     summary:
       "Platforms, commerce and web apps. Each sheet is a build we shipped and still maintain.",
@@ -311,7 +311,7 @@ export const PROJECT_FILES: ProjectFile[] = [
     label: "Branding",
     title: "File 02",
     subtitle: "Branding & identity",
-    line: "Wingman Studio · 2023—2026",
+    line: "Wingman Studio · 2026",
     footer: "Four identities",
     summary:
       "Names, marks and type systems, with the guidelines that keep them standing up in the wild.",
@@ -351,7 +351,7 @@ export const PROJECT_FILES: ProjectFile[] = [
     label: "Marketing",
     title: "File 03",
     subtitle: "Marketing & growth",
-    line: "Wingman Studio · 2024—2026",
+    line: "Wingman Studio · 2026",
     footer: "Four programmes",
     summary:
       "Positioning, campaigns and lifecycle work — the numbers each one moved are on the sheet.",
@@ -424,10 +424,10 @@ export const PROCESS_STEPS: ProcessStep[] = [
 ];
 
 export const STUDIO_STATS: StatItem[] = [
-  { value: 68, suffix: "", label: "Projects shipped", note: "Since 2019" },
   { value: 97, suffix: "", label: "Median Lighthouse", note: "On launch" },
-  { value: 54, suffix: "%", label: "Lower cost per lead", note: "Lett Health, 2024" },
-  { value: 9, suffix: " yrs", label: "Longest engagement", note: "And counting" },
+  { value: 54, suffix: "%", label: "Lower cost per lead", note: "Lett Health, 2026" },
+  { value: 12, suffix: "", label: "Weeks for a full site", note: "Start to launch" },
+  { value: 2, suffix: "", label: "Founders on every project", note: "Since day one" },
 ];
 
 export const TESTIMONIALS: Testimonial[] = [
@@ -493,8 +493,8 @@ export const STUDIO_PORTRAIT = {
 };
 
 export const CAREER_HISTORY: CareerItem[] = [
-  { period: "2019 — Now", role: "Wingman Studio", location: "India" },
-  { period: "2016 — 2019", role: "Product & Brand teams", location: "Copenhagen" },
+  { period: "2026 — Now", role: "Wingman Studio", location: "India" },
+  { period: "2016 — 2026", role: "Product & Brand teams", location: "Copenhagen" },
   { period: "2012 — 2016", role: "Agency side", location: "Stockholm" },
 ];
 

@@ -41,7 +41,7 @@ export const Story: React.FC = () => {
         <Reveal delay={0.06} className="min-[810px]:col-span-8">
           <h2 id="story-heading" className="type-lead max-w-[46ch]">
             Fourteen years in the making.{" "}
-            <span className="text-[#F5F3EF]/50">Seven of them on both sides of the table, before we started our own.</span>
+            <span className="text-[#F5F3EF]/50">Agency side, then client side, then our own studio in 2026.</span>
           </h2>
         </Reveal>
       </div>

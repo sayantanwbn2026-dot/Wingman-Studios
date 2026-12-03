@@ -47,7 +47,7 @@ export const StudioFrame: React.FC = () => {
             method.
           </Reveal>
           <Reveal delay={0.1} className="type-micro text-[#A9A59D] min-[810px]:col-span-2 min-[810px]:text-right">
-            Est. 2019
+            Est. 2026
           </Reveal>
         </figcaption>
       </figure>

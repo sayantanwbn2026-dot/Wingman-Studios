@@ -25,7 +25,7 @@ function aboutPage(): Plugin {
         .replace(/<title>[\s\S]*?<\/title>/, "<title>About — Wingman Studio</title>")
         .replace(
           /(<meta\s+name="description"\s+content=")[^"]*(")/,
-          "$1Wingman Studio is a small web, brand and growth studio in India: two founders, four specialists, one team since 2019. Our story, beliefs, people and hours.$2"
+          "$1Wingman Studio is a small web, brand and growth studio in India: founded in 2026 by two founders who work on every project. Our story and the people behind the work.$2"
         )
         // One folder deeper: point icons, manifest and share image back at the root.
         .replace(/((?:href|content)=")\.\/(?=[\w.-]+\.(?:ico|svg|png|jpg|webmanifest)")/g, "$1../");
