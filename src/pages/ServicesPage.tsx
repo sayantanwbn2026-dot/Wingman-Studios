@@ -1,10 +1,10 @@
 import { motion, useMotionValue } from "framer-motion";
 import { ArrowDownRight } from "lucide-react";
-import React, { useRef } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { ContactCta } from "../components/ContactCta";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Faq } from "../components/Faq";
-import { MaskedTitle, PageCover, SectionHead, TYPE, pad2 } from "../components/page/kit";
+import { ContextRow, MaskedTitle, SectionHead, TYPE, pad2 } from "../components/page/kit";
 import { GRAPHICS, GRAPHIC_FOR_SERVICE, useScrubProgress } from "../components/graphics";
 import { ProcessTrack } from "../components/ProcessTrack";
 import { RollingText } from "../components/RollingText";
@@ -44,42 +44,168 @@ const MODELS = [
 
 const anchor = (s: ServiceItem) => `service-${s.number}`;
 
-/* Services: four chapters, one per discipline, each with its photograph
-   opening as you reach it and its details beside it — what you get, how
-   long it takes, where it starts, and the case study that proves it. Then
-   the process (the same pinned track as home), how we can work together,
-   and the questions people ask before signing. */
-export const ServicesPage: React.FC = () => {
+/* Services masthead: "one team" drawn literally. A single hairline runs
+   across the page and splits into four, one branch per discipline, each
+   ending on the link to that chapter. A faint signal keeps travelling down
+   the branches; hovering a discipline lights its branch. Below 1024px the
+   line runs down the left edge instead, with a tick into each discipline. */
+const LINE_Y = 10;
+const LINE_H = 88;
+
+const ServicesMasthead: React.FC = () => {
   const reduced = useReducedMotion();
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const [geo, setGeo] = useState<{ w: number; xs: number[] } | null>(null);
+  const [hot, setHot] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const measure = () => {
+      const r = wrap.getBoundingClientRect();
+      if (!r.width) return;
+      setGeo({ w: r.width, xs: itemRefs.current.map((li) => (li ? li.getBoundingClientRect().left - r.left + 20 : 0)) });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, []);
+
+  const TRUNK = 1.6;
+  const branch = (x: number) => {
+    const sx = Math.max(0, x - 64);
+    return { sx, d: `M ${sx} ${LINE_Y} C ${x - 22} ${LINE_Y}, ${x} ${LINE_Y + 14}, ${x} ${LINE_Y + 42} L ${x} ${LINE_H}` };
+  };
+
   return (
-    <main id="main-content" className="w-full">
-      <PageCover
-        label="Services"
-        context={["04 disciplines", "One team", "India"]}
-        title="Four disciplines,"
-        muted="one team."
-        lead="Web, brand, growth and systems under one roof — so the website never quietly ignores the brand, and the marketing answers to the same numbers as everything else."
-      >
-        <nav aria-label="Services on this page" className="editorial-gutter pb-16 min-[810px]:pb-24">
-          <ol className="grid grid-cols-1 border-t border-[#DEDAD3] min-[810px]:grid-cols-2 min-[1200px]:grid-cols-4">
+    <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] text-[#2A2926] min-[810px]:pt-[88px]">
+      <ContextRow label="Services" context={["04 disciplines", "One team", "India"]} />
+      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-20 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pb-16 min-[1024px]:pt-28">
+        <div className="min-[1024px]:col-span-12">
+          <MaskedTitle id="page-heading" text="Four disciplines," muted="one team." onMount delay={0.1} />
+        </div>
+        <Reveal delay={0.35} className="min-[1024px]:col-span-5 min-[1024px]:col-start-8">
+          <p className="type-lead text-[#6E6B64]">
+            Web, brand, growth and systems under one roof — so the website never quietly ignores the brand, and the marketing answers to the
+            same numbers as everything else.
+          </p>
+        </Reveal>
+      </div>
+
+      <nav aria-label="Services on this page" className="editorial-gutter pb-16 min-[810px]:pb-24">
+        <p className="type-micro mb-3 text-[#6E6B64]">(One line, four ways in)</p>
+        <div ref={wrapRef} className="relative">
+          {/* The line (≥1024) */}
+          {geo ? (
+            <svg aria-hidden="true" width={geo.w} height={LINE_H} viewBox={`0 0 ${geo.w} ${LINE_H}`} className="hidden overflow-visible min-[1024px]:block">
+              <motion.path
+                d={`M 0 ${LINE_Y} H ${geo.w}`}
+                fill="none"
+                stroke="#C9C4BB"
+                strokeWidth={1}
+                initial={reduced ? false : { pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: TRUNK, delay: 0.5, ease: [0.65, 0, 0.35, 1] }}
+              />
+              <motion.circle
+                cx={3}
+                cy={LINE_Y}
+                r={3}
+                fill="#2A2926"
+                initial={reduced ? false : { scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 0.5, delay: 0.4, ease: EASE_EDITORIAL }}
+              />
+              {geo.xs.map((x, i) => {
+                const { sx, d } = branch(x);
+                const at = 0.5 + TRUNK * Math.min(1, sx / geo.w) * 0.85;
+                const lit = hot === i;
+                return (
+                  <g key={i}>
+                    <motion.path
+                      d={d}
+                      fill="none"
+                      stroke={lit ? "#2A2926" : "#C9C4BB"}
+                      strokeWidth={1}
+                      style={{ transition: "stroke 300ms ease" }}
+                      initial={reduced ? false : { pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ duration: 0.8, delay: at, ease: EASE_EDITORIAL }}
+                    />
+                    {!reduced ? (
+                      <path
+                        d={`M 0 ${LINE_Y} L ${sx} ${LINE_Y} ${d.replace(/^M [^C]+/, "")}`}
+                        pathLength={100}
+                        fill="none"
+                        stroke="#2A2926"
+                        strokeWidth={1.25}
+                        strokeLinecap="round"
+                        strokeDasharray="5 100"
+                        className="wm-signal"
+                        style={{ animationDelay: `${2.6 + i * 0.9}s` }}
+                      />
+                    ) : null}
+                    <motion.circle
+                      cx={x}
+                      cy={LINE_H}
+                      r={lit ? 4 : 3}
+                      fill={lit ? "#2A2926" : "#8A867E"}
+                      style={{ transition: "r 300ms ease, fill 300ms ease" }}
+                      initial={reduced ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.4, delay: at + 0.6 }}
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+          ) : (
+            <div aria-hidden="true" className="hidden min-[1024px]:block" style={{ height: LINE_H }} />
+          )}
+
+          <ol className="relative grid grid-cols-1 pl-5 min-[1024px]:grid-cols-4 min-[1024px]:pl-0">
+            {/* The line (<1024): down the left edge */}
+            <motion.span
+              aria-hidden="true"
+              className="absolute bottom-[44px] left-0 top-0 w-px origin-top bg-[#C9C4BB] min-[1024px]:hidden"
+              initial={reduced ? false : { scaleY: 0 }}
+              animate={{ scaleY: 1 }}
+              transition={{ duration: 1.2, delay: 0.5, ease: [0.65, 0, 0.35, 1] }}
+            />
             {SERVICES.map((s, i) => (
               <motion.li
                 key={s.number}
+                ref={(el) => {
+                  itemRefs.current[i] = el;
+                }}
                 initial={reduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.5 + i * 0.06, ease: EASE_EDITORIAL }}
-                className="border-b border-[#DEDAD3] min-[810px]:[&:nth-child(odd)]:border-r min-[1200px]:border-b-0 min-[1200px]:[&:not(:last-child)]:border-r"
+                transition={{ duration: 0.8, delay: 0.9 + i * 0.12, ease: EASE_EDITORIAL }}
+                className="relative border-b border-[#DEDAD3] min-[1024px]:border-b-0 min-[1024px]:[&:not(:last-child)]:border-r"
               >
+                <motion.span
+                  aria-hidden="true"
+                  className="absolute -left-5 top-[44px] h-px w-4 origin-left bg-[#C9C4BB] min-[1024px]:hidden"
+                  initial={reduced ? false : { scaleX: 0 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.5, delay: 0.8 + i * 0.22, ease: EASE_EDITORIAL }}
+                />
                 <a
                   href={`#${anchor(s)}`}
                   onClick={(e) => {
                     e.preventDefault();
                     scrollToSection(anchor(s), reduced);
                   }}
-                  className="group flex min-h-[120px] flex-col justify-between gap-6 p-4 text-[#2A2926] transition-colors duration-500 hover:bg-[#ECE9E3] min-[810px]:p-5"
+                  onPointerEnter={() => setHot(i)}
+                  onPointerLeave={() => setHot(null)}
+                  onFocus={() => setHot(i)}
+                  onBlur={() => setHot(null)}
+                  className="group flex min-h-[96px] flex-col justify-between gap-5 px-4 py-5 text-[#2A2926] transition-colors duration-500 hover:bg-[#ECE9E3] min-[1024px]:min-h-[150px] min-[1024px]:p-5"
                 >
                   <span className="flex items-baseline justify-between">
-                    <span className="type-micro tabular-nums text-[#A9A59D]">({s.number})</span>
+                    <span className="type-micro tabular-nums text-[#A9A59D] transition-colors group-hover:text-[#2A2926]">({s.number})</span>
                     <ArrowDownRight
                       className="h-4 w-4 text-[#8A867E] transition-transform duration-500 group-hover:translate-y-0.5 group-hover:text-[#2A2926]"
                       strokeWidth={1.5}
@@ -93,8 +219,21 @@ export const ServicesPage: React.FC = () => {
               </motion.li>
             ))}
           </ol>
-        </nav>
-      </PageCover>
+        </div>
+      </nav>
+    </section>
+  );
+};
+
+/* Services: four chapters, one per discipline, each with its photograph
+   opening as you reach it and its details beside it — what you get, how
+   long it takes, where it starts, and the case study that proves it. Then
+   the process (the same pinned track as home), how we can work together,
+   and the questions people ask before signing. */
+export const ServicesPage: React.FC = () => {
+  return (
+    <main id="main-content" className="w-full">
+      <ServicesMasthead />
 
       {SERVICES.map((s, i) => (
         <ErrorBoundary key={s.number}>

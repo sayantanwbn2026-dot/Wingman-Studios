@@ -474,3 +474,15 @@ html.lenis body {
     width: min(100%, calc((100svh - 150px) * 0.8));
   }
 }
+
+/* Services masthead: a short dash that travels along each branch of the line. */
+@keyframes wm-signal {
+  from { stroke-dashoffset: 5; }
+  to { stroke-dashoffset: -100; }
+}
+.wm-signal {
+  animation: wm-signal 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wm-signal { animation: none; display: none; }
+}

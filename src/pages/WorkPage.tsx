@@ -3,13 +3,121 @@ import { ArrowUpRight } from "lucide-react";
 import React, { useState } from "react";
 import { ContactCta } from "../components/ContactCta";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import { PageCover, SectionHead, TYPE, pad2 } from "../components/page/kit";
+import { ContextRow, MaskedTitle, SectionHead, TYPE, pad2 } from "../components/page/kit";
+import { CountUp } from "../components/ui/count-up";
+import { RollingText } from "../components/RollingText";
 import { Plate } from "../components/Plate";
 import { ARCHIVE, CASE_STUDIES } from "../data/caseStudies";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
 import { linkProps } from "../router";
+
+/* The masthead's results board: one headline figure per case study, taken
+   from that study's own results so the two never disagree. */
+const LEDGER: { slug: string; pick: number; from?: number; prefix?: string }[] = [
+  { slug: "northbound", pick: 2 },
+  { slug: "kvartal", pick: 0 },
+  { slug: "lett-health", pick: 0, prefix: "−" },
+  { slug: "havn", pick: 1, from: 41 },
+];
+
+const thumb = (src: string) => (src.includes("framerusercontent.com") ? `${src}${src.includes("?") ? "&" : "?"}scale-down-to=512` : src);
+
+/* Work masthead: the title and its promise ("measured after launch"), then
+   the proof straight underneath — four figures that count in, one per case
+   study, each a way into that study. Hovering a figure slides its cover in
+   beside the project name. */
+const WorkMasthead: React.FC = () => {
+  const reduced = useReducedMotion();
+  return (
+    <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] text-[#2A2926] min-[810px]:pt-[88px]">
+      <ContextRow label="Work" context={[`${pad2(CASE_STUDIES.length)} case studies`, `${pad2(ARCHIVE.length)} in the archive`, "2026"]} />
+      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-20 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pb-20 min-[1024px]:pt-28">
+        <div className="min-[1024px]:col-span-8">
+          <MaskedTitle id="page-heading" text="Selected work," muted="measured after launch." onMount delay={0.1} />
+        </div>
+        <Reveal delay={0.35} className="min-[1024px]:col-span-4 min-[1024px]:self-end min-[1024px]:pb-2">
+          <p className="type-lead max-w-[34ch] text-[#6E6B64]">
+            Websites, identities, campaigns and systems — each written up with what it changed for the people who commissioned it.
+          </p>
+        </Reveal>
+      </div>
+
+      <div className="editorial-gutter pb-16 min-[810px]:pb-24">
+        <div className="mb-4 flex items-baseline justify-between">
+          <p className="type-micro text-[#6E6B64]">(The numbers)</p>
+          <p className="type-micro hidden text-[#A9A59D] min-[810px]:block">Each one opens its case study</p>
+        </div>
+        <ol className="grid grid-cols-2 gap-x-3 gap-y-10 min-[1024px]:grid-cols-4">
+          {LEDGER.map((l, i) => {
+            const c = CASE_STUDIES.find((x) => x.slug === l.slug);
+            if (!c) return null;
+            const r = c.results[l.pick];
+            return (
+              <motion.li
+                key={c.slug}
+                initial={reduced ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.9, delay: 0.45 + i * 0.08, ease: EASE_EDITORIAL }}
+              >
+                <a
+                  {...linkProps(`/work/${c.slug}`)}
+                  data-cursor-label="Read"
+                  aria-label={`${c.title}: ${l.prefix ?? ""}${r.value}${r.suffix ?? ""} ${r.label}. Read the case study`}
+                  className="group relative flex h-full flex-col gap-6 pt-4 min-[810px]:gap-8 min-[810px]:pt-5"
+                >
+                  {/* Hairline that draws in, then thickens on hover */}
+                  <span aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-[#DEDAD3]" />
+                  <motion.span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-px origin-left bg-[#2A2926] transition-[height] duration-300 group-hover:h-[2px]"
+                    initial={reduced ? false : { scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: 1.1, delay: 0.55 + i * 0.1, ease: EASE_EDITORIAL }}
+                  />
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="type-micro tabular-nums text-[#A9A59D]">({pad2(i + 1)})</span>
+                    <span className="type-micro truncate text-[#8A867E]">{c.discipline}</span>
+                  </span>
+                  <span className="flex flex-col gap-2">
+                    <CountUp
+                      value={r.value}
+                      from={l.from}
+                      prefix={l.prefix}
+                      suffix={r.suffix}
+                      duration={2}
+                      className="text-[clamp(52px,6.4vw,104px)] font-light leading-[0.85] tracking-[-0.06em] tabular-nums transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1"
+                    />
+                    <span className="type-small max-w-[26ch] text-[#6E6B64]">{r.label}</span>
+                  </span>
+                  <span className="relative mt-auto flex items-center justify-between gap-3 border-t border-[#DEDAD3] pt-3">
+                    <span className="relative flex min-w-0 items-center">
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-0 top-1/2 hidden h-10 w-8 -translate-y-1/2 overflow-hidden bg-[#ECE9E3] transition-[clip-path] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] [clip-path:inset(0_100%_0_0)] group-hover:[clip-path:inset(0_0_0_0)] min-[1024px]:block"
+                      >
+                        <img src={thumb(c.cover)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                      </span>
+                      <span className="truncate text-[17px] leading-tight tracking-[-0.01em] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] min-[810px]:text-[20px] min-[1024px]:group-hover:translate-x-11">
+                        <RollingText>{c.title}</RollingText>
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 text-[#8A867E] transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#2A2926]"
+                      strokeWidth={1.5}
+                    />
+                  </span>
+                </a>
+              </motion.li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+};
 
 const FILTERS = ["All", ...Array.from(new Set(CASE_STUDIES.map((c) => c.discipline)))];
 type View = "list" | "grid";
@@ -54,13 +162,7 @@ export const WorkPage: React.FC = () => {
 
   return (
     <main id="main-content" className="w-full">
-      <PageCover
-        label="Work"
-        context={[`${pad2(CASE_STUDIES.length)} case studies`, `${pad2(ARCHIVE.length)} in the archive`, "2026"]}
-        title="Selected work,"
-        muted="measured after launch."
-        lead="Websites, identities, campaigns and systems — each one written up with what it changed for the people who commissioned it."
-      />
+      <WorkMasthead />
 
       <section
         id="index"

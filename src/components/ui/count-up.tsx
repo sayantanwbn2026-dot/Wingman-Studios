@@ -5,11 +5,16 @@ import * as React from "react";
    directly so a running count never re-renders the section around it. */
 export function CountUp({
   value,
+  from = 0,
+  prefix = "",
   suffix = "",
   duration = 1.8,
   className,
 }: {
   value: number;
+  /** Where the count starts — above `value` to count down (41 → 3). */
+  from?: number;
+  prefix?: string;
   suffix?: string;
   duration?: number;
   className?: string;
@@ -22,22 +27,22 @@ export function CountUp({
     const node = ref.current;
     if (!node || !inView) return;
     if (reduced) {
-      node.textContent = `${value}${suffix}`;
+      node.textContent = `${prefix}${value}${suffix}`;
       return;
     }
-    const controls = animate(0, value, {
+    const controls = animate(from, value, {
       duration,
       ease: [0.16, 1, 0.3, 1],
       onUpdate: (v) => {
-        node.textContent = `${Math.round(v)}${suffix}`;
+        node.textContent = `${prefix}${Math.round(v)}${suffix}`;
       },
     });
     return () => controls.stop();
-  }, [inView, value, suffix, duration, reduced]);
+  }, [inView, value, from, prefix, suffix, duration, reduced]);
 
   return (
-    <span ref={ref} className={className} aria-label={`${value}${suffix}`}>
-      {`0${suffix}`}
+    <span ref={ref} className={className} aria-label={`${prefix}${value}${suffix}`}>
+      {`${prefix}${from}${suffix}`}
     </span>
   );
 }

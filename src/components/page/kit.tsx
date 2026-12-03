@@ -64,6 +64,36 @@ export const MaskedTitle: React.FC<{
   );
 };
 
+/* The row of facts across the top of every page cover: (Label) on the
+   left, then up to three facts on the 12-column grid. `live` marks the fact
+   that's a live state (availability) with the sage dot. */
+export const ContextRow: React.FC<{ label: string; context: string[]; dark?: boolean; live?: number }> = ({
+  label,
+  context,
+  dark = false,
+  live,
+}) => (
+  <div className="editorial-gutter grid grid-cols-2 gap-x-3 gap-y-2 min-[810px]:grid-cols-12">
+    <p className={`type-micro min-[810px]:col-span-4 ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>({label})</p>
+    {context.map((c, i) => (
+      <p
+        key={i}
+        className={`type-micro flex items-center gap-2 ${i % 2 === 0 ? "justify-end" : "justify-start"} ${
+          i === context.length - 1 ? "min-[810px]:col-span-2 min-[810px]:justify-end" : "min-[810px]:col-span-3 min-[810px]:justify-start"
+        }`}
+      >
+        {i === live ? (
+          <span aria-hidden="true" className="relative inline-flex h-1.5 w-1.5">
+            <span className="absolute inset-0 animate-ping rounded-full bg-[#8E9A8B] opacity-60 motion-reduce:hidden" />
+            <span className="relative h-1.5 w-1.5 rounded-full bg-[#8E9A8B]" />
+          </span>
+        ) : null}
+        {c}
+      </p>
+    ))}
+  </div>
+);
+
 /* Page cover: context row, the (Label), a masked title and a lead line, on
    the same 4/8 grid as every home section. */
 export const PageCover: React.FC<{
@@ -80,19 +110,7 @@ export const PageCover: React.FC<{
     aria-labelledby="page-heading"
     className={`w-full pt-[72px] min-[810px]:pt-[88px] ${dark ? "bg-[#1C1B19] text-[#F5F3EF]" : "bg-[#F5F3EF] text-[#2A2926]"}`}
   >
-    <div className="editorial-gutter grid grid-cols-2 gap-x-3 gap-y-2 min-[810px]:grid-cols-12">
-      <p className={`type-micro min-[810px]:col-span-4 ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>({label})</p>
-      {context.map((c, i) => (
-        <p
-          key={i}
-          className={`type-micro ${i % 2 === 0 ? "text-right min-[810px]:text-left" : ""} ${
-            i === context.length - 1 ? "min-[810px]:col-span-2 min-[810px]:text-right" : "min-[810px]:col-span-3"
-          }`}
-        >
-          {c}
-        </p>
-      ))}
-    </div>
+    <ContextRow label={label} context={context} dark={dark} />
     <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-20 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-20 min-[810px]:pt-32">
       <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
       <div className="flex flex-col gap-8 min-[810px]:col-span-8">

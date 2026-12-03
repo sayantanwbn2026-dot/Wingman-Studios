@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Check, Copy } from "lucide-react";
 import React, { useEffect, useId, useMemo, useState } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Faq } from "../components/Faq";
-import { PageCover, TYPE, pad2 } from "../components/page/kit";
-import { RollingText } from "../components/RollingText";
+import { ContextRow, MaskedTitle, TYPE, pad2 } from "../components/page/kit";
+import { BrandWordmark, RollingText } from "../components/RollingText";
 import { StudioClock } from "../components/StudioClock";
 import { SOCIAL_LINKS, STUDIO_EMAIL } from "../data/studioData";
-import { useReducedMotion } from "../hooks/useStudioUtils";
+import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
 
 const NEEDS = ["Website", "Brand identity", "Marketing & growth", "Design system", "Not sure yet"];
@@ -59,19 +59,137 @@ const composeBody = (b: Brief) =>
 const answered = (b: Brief) =>
   [b.name.trim() && b.email.trim(), b.needs.length, b.budget, b.timeline, b.message.trim().length >= 10].filter(Boolean).length;
 
+/* Is the studio open right now (Mon–Fri, 10:00–19:00 IST), and if not,
+   when will a reply come? Re-checked every minute. */
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+function studioStatus(): { open: boolean; line: string } {
+  let day = new Date().getDay();
+  let hour = new Date().getHours();
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    day = DAYS.indexOf(parts.find((p) => p.type === "weekday")?.value ?? "Mon");
+    hour = Number(parts.find((p) => p.type === "hour")?.value ?? 12);
+  } catch {
+    /* fall back to the visitor's clock */
+  }
+  const weekday = day >= 1 && day <= 5;
+  if (weekday && hour >= 10 && hour < 19) return { open: true, line: "Studio open — expect a reply today" };
+  if (weekday && hour < 10) return { open: false, line: "Opens at 10:00 — reply this morning" };
+  if (day === 5 || day === 6 || day === 0) return { open: false, line: "Closed for the weekend — reply Monday" };
+  return { open: false, line: "Closed for the night — reply tomorrow morning" };
+}
+
+function useStudioStatus() {
+  const [st, setSt] = useState(studioStatus);
+  useEffect(() => {
+    const t = window.setInterval(() => setSt(studioStatus()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  return st;
+}
+
+/* Contact masthead, on dark: the ask, a live read of the studio (time in
+   India, open or closed, when to expect a reply), and the address itself set
+   edge to edge, so writing to us never needs the form. */
+const ContactMasthead: React.FC = () => {
+  const reduced = useReducedMotion();
+  const status = useStudioStatus();
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(STUDIO_EMAIL);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.location.href = `mailto:${STUDIO_EMAIL}`;
+    }
+  };
+  return (
+    <section id="top" aria-labelledby="page-heading" className="w-full bg-[#1C1B19] pt-[72px] text-[#F5F3EF] min-[810px]:pt-[88px]">
+      <ContextRow label="Contact" context={["Reply within a day", "Mon–Fri · 10–19 IST", "Open for projects"]} dark live={2} />
+
+      <div className="editorial-gutter grid grid-cols-1 gap-12 pb-14 pt-20 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pb-20 min-[1024px]:pt-28">
+        <div className="flex flex-col gap-8 min-[1024px]:col-span-8">
+          <MaskedTitle id="page-heading" text="Tell us what" muted="you're making." onMount delay={0.1} />
+          <Reveal delay={0.35}>
+            <p className="type-lead max-w-[40ch] text-[#F5F3EF]/60">
+              A few lines is enough. We reply within one working day, usually with questions — and the first call is always with both founders.
+            </p>
+          </Reveal>
+        </div>
+
+        {/* Live read of the studio */}
+        <Reveal delay={0.5} className="min-[1024px]:col-span-4 min-[1024px]:self-end">
+          <div className="flex flex-col gap-4 border-t border-[#F5F3EF]/15 pt-4">
+            <div className="flex items-baseline justify-between">
+              <p className="type-micro text-[#F5F3EF]/60">In India now</p>
+              <p className="type-micro text-[#F5F3EF]/40">IST · UTC+5:30</p>
+            </div>
+            <StudioClock className="text-[clamp(48px,5.4vw,84px)] font-light leading-[0.85] tracking-[-0.05em] tabular-nums" />
+            <p className="type-small flex items-center gap-2.5 text-[#F5F3EF]/80" aria-live="polite">
+              <span aria-hidden="true" className="relative inline-flex h-2 w-2">
+                {status.open ? <span className="absolute inset-0 animate-ping rounded-full bg-[#8E9A8B] opacity-60 motion-reduce:hidden" /> : null}
+                <span className={`relative h-2 w-2 rounded-full ${status.open ? "bg-[#8E9A8B]" : "bg-[#F5F3EF]/30"}`} />
+              </span>
+              {status.line}
+            </p>
+          </div>
+        </Reveal>
+      </div>
+
+      {/* The address, edge to edge */}
+      <div className="editorial-gutter pb-10 min-[810px]:pb-14">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-[#F5F3EF]/15 pt-4">
+          <p className="type-micro text-[#F5F3EF]/60">(Write to us)</p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={copy}
+              className="type-micro inline-flex h-10 cursor-pointer items-center gap-2 border border-[#F5F3EF]/20 px-3.5 text-[#F5F3EF] transition-colors duration-300 hover:border-[#F5F3EF]/60"
+            >
+              {copied ? <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />}
+              {copied ? "Copied" : "Copy address"}
+            </button>
+            <a
+              href="#brief"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection("brief", reduced);
+              }}
+              className="type-micro inline-flex h-10 items-center gap-2 bg-[#F5F3EF] px-3.5 text-[#1C1B19] transition-colors duration-300 hover:bg-[#ECE9E3]"
+            >
+              Or write a brief
+              <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+            </a>
+          </div>
+          <span role="status" aria-live="polite" className="sr-only">
+            {copied ? "Email address copied" : ""}
+          </span>
+        </div>
+        <a
+          href={`mailto:${STUDIO_EMAIL}`}
+          data-cursor-label="Write"
+          aria-label={`Email ${STUDIO_EMAIL}`}
+          className="group relative mt-6 block text-[#F5F3EF] min-[810px]:mt-8"
+        >
+          <BrandWordmark text={STUDIO_EMAIL} fit immediate className="pb-[0.2em] transition-opacity duration-500 group-hover:opacity-85" />
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-[0.08em] h-px origin-left scale-x-0 bg-[#F5F3EF] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+          />
+        </a>
+      </div>
+    </section>
+  );
+};
+
 export const ContactPage: React.FC = () => {
   const [b, setB] = useState<Brief>(EMPTY);
   return (
     <main id="main-content" className="w-full">
-      <PageCover
-        label="Contact"
-        context={["Reply within a day", "Mon–Fri · 10–19 IST", "Open for projects"]}
-        title="Tell us what"
-        muted="you're making."
-        lead="A few lines is enough. We reply within one working day, usually with questions — and the first call is always with both founders."
-      />
-      <section aria-label="Project brief and studio details" className="section-pb editorial-gutter w-full bg-[#F5F3EF]">
-        <div className="grid grid-cols-1 gap-16 border-t border-[#DEDAD3] pt-12 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pt-16">
+      <ContactMasthead />
+      <section id="brief" aria-label="Project brief and studio details" className="scroll-mt-0 section-pb editorial-gutter w-full bg-[#F5F3EF]">
+        <div className="grid grid-cols-1 gap-16 pt-16 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pt-24">
           <div className="flex flex-col gap-20 min-[1024px]:col-span-7">
             <BriefForm b={b} setB={setB} />
             <div className="border-t border-[#DEDAD3] pt-12">
