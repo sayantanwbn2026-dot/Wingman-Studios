@@ -23,10 +23,9 @@ export const WorkPage: React.FC = () => {
   const reduced = useReducedMotion();
   const fine = useMediaQuery("(hover: hover) and (pointer: fine) and (min-width: 1024px)");
   const [filter, setFilter] = useState("All");
-  // The list's image preview needs a pointer; without one, open on the grid
-  // (which shows every cover). A choice made with the toggle always wins.
-  const [chosen, setView] = useState<View | null>(null);
-  const view: View = chosen ?? (fine ? "list" : "grid");
+  // Opens on the grid everywhere (every cover visible); the list is one
+  // click away on the toggle.
+  const [view, setView] = useState<View>("grid");
   const [hovered, setHovered] = useState<{ image: string; key: string } | null>(null);
 
   // Pointer preview: springs behind the cursor and tilts with horizontal speed.
