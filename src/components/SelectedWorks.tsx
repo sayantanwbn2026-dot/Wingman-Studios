@@ -178,14 +178,14 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         </div>
 
         {/* Discipline and summary. Desktop: a narrow column under the title
-            whose last line sits on the plate's bottom edge, riding the same
+            whose last line sits 32px above the plate's bottom edge, riding the same
             parallax so the two stay level. Phones: below the title. */}
         <motion.div
           className="pointer-events-none absolute left-0 z-20 hidden editorial-gutter min-[810px]:block"
           style={{ top: "calc(50% + var(--plate-w) * 2 / 3)", ...(reducedMotion ? {} : { y: plateY }) }}
         >
           <div
-            className="flex -translate-y-full flex-col gap-2.5"
+            className="flex translate-y-[calc(-100%-32px)] flex-col gap-2.5"
             style={{ width: "min(300px, calc(50vw - var(--plate-w) / 2 - 20px - 40px))" }}
           >
             <span className="type-micro text-[#F5F3EF]">{project.category}</span>
