@@ -79,7 +79,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
   return (
     <article
       ref={setRefs}
-      className="relative w-full h-[78svh] min-h-[540px] max-h-[760px] min-[810px]:max-h-none min-[810px]:h-[100svh] min-[810px]:min-h-[680px] overflow-hidden bg-[#1C1B19] text-[#F5F3EF]"
+      className="relative w-full [--plate-w:min(34vw,340px)] min-[1200px]:[--plate-w:min(28vw,410px)] h-[78svh] min-h-[540px] max-h-[760px] min-[810px]:max-h-none min-[810px]:h-[100svh] min-[810px]:min-h-[680px] overflow-hidden bg-[#1C1B19] text-[#F5F3EF]"
     >
       <a
         {...linkProps(project.slug)}
@@ -131,7 +131,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         <div
           ref={plateRef}
           data-project-index={index}
-          className="relative z-10 w-[70vw] max-w-[320px] min-[810px]:w-[34vw] min-[810px]:max-w-[340px] min-[1200px]:w-[28vw] min-[1200px]:max-w-[410px] aspect-[3/4] overflow-hidden bg-[#ECE9E3] -translate-y-5 min-[810px]:translate-y-0"
+          className="relative z-10 w-[70vw] max-w-[320px] min-[810px]:w-[var(--plate-w)] min-[810px]:max-w-none aspect-[3/4] overflow-hidden bg-[#ECE9E3] -translate-y-5 min-[810px]:translate-y-0"
           style={{
             opacity: 1,
             transform: visible ? undefined : "translate3d(0, 14px, 0)",
@@ -168,7 +168,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         </motion.div>
 
         {/* Flanking Title (Left) & Year (Right) */}
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-end min-[810px]:items-center justify-between editorial-gutter pb-[64px] min-[810px]:pb-0">
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-end min-[810px]:items-center justify-between editorial-gutter pb-[92px] min-[810px]:pb-0">
           <h3 className="font-normal text-[20px] min-[810px]:text-[24px] min-[1200px]:text-[28px] leading-[1.15] tracking-[-0.02em] text-[#F5F3EF]">
             {project.title}
           </h3>
@@ -177,15 +177,25 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
           </p>
         </div>
 
-        {/* Lower Category & Editorial Context */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-3.5 min-[810px]:bottom-5 z-20 editorial-gutter flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        {/* Discipline and summary. Desktop: a narrow column under the title
+            whose last line sits on the plate's bottom edge, riding the same
+            parallax so the two stay level. Phones: below the title. */}
+        <motion.div
+          className="pointer-events-none absolute left-0 z-20 hidden editorial-gutter min-[810px]:block"
+          style={{ top: "calc(50% + var(--plate-w) * 2 / 3)", ...(reducedMotion ? {} : { y: plateY }) }}
+        >
+          <div
+            className="flex -translate-y-full flex-col gap-2.5"
+            style={{ width: "min(300px, calc(50vw - var(--plate-w) / 2 - 20px - 40px))" }}
+          >
+            <span className="type-micro text-[#F5F3EF]">{project.category}</span>
+            <p className="type-small leading-[1.5] text-[#F5F3EF]/70 text-pretty">{project.description}</p>
+          </div>
+        </motion.div>
+
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 editorial-gutter flex flex-col gap-1.5 min-[810px]:hidden">
           <span className="type-micro text-[#F5F3EF]">{project.category}</span>
-          <span aria-hidden="true" className="type-micro text-[#A9A59D]">
-            /
-          </span>
-          <p className="type-micro text-[#F5F3EF]/85 max-w-[68ch] line-clamp-2 min-[810px]:line-clamp-none">
-            {project.description}
-          </p>
+          <p className="type-small max-w-[42ch] leading-[1.45] text-[#F5F3EF]/70 line-clamp-2">{project.description}</p>
         </div>
       </a>
     </article>
