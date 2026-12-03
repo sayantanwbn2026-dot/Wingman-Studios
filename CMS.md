@@ -68,14 +68,16 @@ New projects start as **drafts** (not on the site). Switch to **Published** when
 
 ## One-time setup (Supabase)
 
-1. **Create the database tables.** In the Supabase dashboard open **SQL Editor**, paste the contents of `supabase/migrations/20261203000000_cms.sql`, and run it. (Optional: also run `supabase/seed.sql` — otherwise the CMS loads the content the first time you sign in.)
-2. **Connect the site.** Add two environment variables in Vercel (Project → Settings → Environment Variables), then redeploy:
-   - `VITE_SUPABASE_URL` — the project URL (Supabase → Project Settings → API).
-   - `VITE_SUPABASE_ANON_KEY` — the **publishable** (anon) key from the same page. It is safe in the browser: the database only lets the public read; only signed-in editors can write.
-3. **Create your editor account.** Supabase → **Authentication → Users → Add user**: your email and a password, with **Auto confirm** on.
-4. **Lock sign-ups.** Supabase → **Authentication → Sign In / Providers**: turn off **Allow new users to sign up**. Editor accounts are then only ever created by you, in the dashboard.
-5. **Password resets.** Supabase → **Authentication → URL Configuration**: set the Site URL to your domain and add `https://<your-site>/admin/` to the redirect URLs.
-6. Sign in at `/admin`. The first sign-in makes you the first editor and loads the site's content.
+Already done: the Supabase project **Wingman Studios** (`yebllvfefexyorvgqcqj`, Mumbai region) has the tables, security rules, history and `media` bucket, and holds all of the site's content and its four projects. The site and the CMS are connected to it in `src/cms/config.ts`, so no Vercel variables are needed.
+
+What's left for you, in the Supabase dashboard:
+
+1. **Lock sign-ups first.** **Authentication → Sign In / Providers**: turn off **Allow new users to sign up**. The first account to sign in becomes the editor, so nobody else should be able to create one.
+2. **Create your editor account.** **Authentication → Users → Add user → Create new user**: your email and a password, with **Auto Confirm User** on.
+3. **Password resets.** **Authentication → URL Configuration**: set the Site URL to your domain and add `https://<your-site>/admin/` to the redirect URLs.
+4. Sign in at `/admin`. That makes you the first editor; add others later under **Editors & account**.
+
+To point the site at a different Supabase project, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the anon/publishable key) in Vercel, run `supabase/migrations/20261203000000_cms.sql` and then `supabase/seed.sql` in its SQL Editor, and redeploy.
 
 ## How it works (for developers)
 
