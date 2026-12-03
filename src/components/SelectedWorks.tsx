@@ -79,7 +79,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
   return (
     <article
       ref={setRefs}
-      className="relative w-full h-[88svh] min-h-[580px] min-[810px]:h-[100svh] min-[810px]:min-h-[680px] overflow-hidden bg-[#1C1B19] text-[#F5F3EF]"
+      className="relative w-full h-[78svh] min-h-[540px] max-h-[760px] min-[810px]:max-h-none min-[810px]:h-[100svh] min-[810px]:min-h-[680px] overflow-hidden bg-[#1C1B19] text-[#F5F3EF]"
     >
       <a
         {...linkProps(project.slug)}
@@ -96,18 +96,23 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         {/* Diffuse Blurred Photographic Atmosphere (enlarged so soft edges stay outside frame) */}
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
           <ParallaxMedia distance={90} className="absolute inset-0">
-            <img
-              src={backdropSrc}
-              alt=""
-              loading={index === 0 ? "eager" : "lazy"}
-              decoding="async"
-              draggable={false}
-              className="h-full w-full select-none object-cover"
-              style={{
-                transform: "scale(1.3)",
-                filter: "blur(56px) brightness(0.68) saturate(1.08)",
-              }}
-            />
+            {/* Blurred at a quarter of the size and scaled back up: the same
+                soft field for a sixteenth of the filter cost, which is what
+                kept scrolling smooth on phones. */}
+            <div className="absolute left-0 top-0 h-1/4 w-1/4 origin-top-left" style={{ transform: "scale(4)" }}>
+              <img
+                src={backdropSrc}
+                alt=""
+                loading={index === 0 ? "eager" : "lazy"}
+                decoding="async"
+                draggable={false}
+                className="h-full w-full select-none object-cover"
+                style={{
+                  transform: "scale(1.3)",
+                  filter: "blur(14px) brightness(0.68) saturate(1.08)",
+                }}
+              />
+            </div>
           </ParallaxMedia>
           <div
             className="absolute inset-0"
@@ -126,7 +131,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         <div
           ref={plateRef}
           data-project-index={index}
-          className="relative z-10 w-[58vw] max-w-[250px] min-[810px]:w-[34vw] min-[810px]:max-w-[340px] min-[1200px]:w-[28vw] min-[1200px]:max-w-[410px] aspect-[3/4] overflow-hidden bg-[#ECE9E3] -translate-y-5 min-[810px]:translate-y-0"
+          className="relative z-10 w-[70vw] max-w-[320px] min-[810px]:w-[34vw] min-[810px]:max-w-[340px] min-[1200px]:w-[28vw] min-[1200px]:max-w-[410px] aspect-[3/4] overflow-hidden bg-[#ECE9E3] -translate-y-5 min-[810px]:translate-y-0"
           style={{
             opacity: 1,
             transform: visible ? undefined : "translate3d(0, 14px, 0)",
@@ -142,7 +147,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
             srcSet={srcSetFor(project.image)}
             /* The 3:4 plate crops a 16:9 frame, so the source must be ~1.8x
                wider than the plate itself to stay sharp. */
-            sizes="(min-width: 1200px) 740px, (min-width: 810px) 610px, 450px"
+            sizes="(min-width: 1200px) 740px, (min-width: 810px) 610px, 560px"
             alt={project.alt}
             loading={index === 0 ? "eager" : "lazy"}
             fetchPriority={index === 0 ? "high" : "low"}

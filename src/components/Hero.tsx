@@ -279,7 +279,7 @@ export const Hero: React.FC = () => {
               type="button"
               onClick={goToPrev}
               aria-label="Show previous hero slide"
-              className="type-micro min-h-[32px] cursor-pointer px-1 text-[#F5F3EF]/75 hover:text-[#F5F3EF] transition-colors"
+              className="type-micro min-h-[40px] min-w-[40px] cursor-pointer px-1 text-[#F5F3EF]/75 hover:text-[#F5F3EF] transition-colors"
             >
               Prev
             </button>
@@ -290,7 +290,7 @@ export const Hero: React.FC = () => {
               type="button"
               onClick={goToNext}
               aria-label="Show next hero slide"
-              className="type-micro min-h-[32px] cursor-pointer px-1 text-[#F5F3EF]/75 hover:text-[#F5F3EF] transition-colors"
+              className="type-micro min-h-[40px] min-w-[40px] cursor-pointer px-1 text-[#F5F3EF]/75 hover:text-[#F5F3EF] transition-colors"
             >
               Next
             </button>

@@ -562,7 +562,7 @@ const Details: React.FC = () => {
     <div className="grid grid-cols-1 gap-12 min-[810px]:grid-cols-2 min-[810px]:gap-x-6">
       <Reveal className="flex flex-col gap-3">
         <p className="type-micro text-[#6E6B64]">(Write to us)</p>
-        <a href={`mailto:${STUDIO_EMAIL}`} className={`${TYPE.item} w-fit text-[#2A2926]`}>
+        <a href={`mailto:${STUDIO_EMAIL}`} className={`${TYPE.item} w-fit py-2.5 -my-2.5 text-[#2A2926]`}>
           <RollingText>{STUDIO_EMAIL}</RollingText>
         </a>
         <button type="button" onClick={copy} className="type-micro inline-flex min-h-[36px] w-fit cursor-pointer items-center gap-2 text-[#6E6B64] hover:text-[#2A2926]">

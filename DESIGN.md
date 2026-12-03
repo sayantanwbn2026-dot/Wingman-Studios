@@ -198,7 +198,7 @@ Shared rules (`graphics/shared.tsx`):
 - Two tones, `light` and `dark`, from `PALETTES` — the site colours, nothing new.
 - Build pieces with `useSeg(progress, start, end)` (eased 0→1 over a slice of the scroll) and `useLerp`. Use `LiveText` for counters and `Panel` for cards that rise in.
 - Each graphic exports its `*_STEPS` (title, text, progress at which it starts). Steps must use the same facts as the case study.
-- `GraphicStory` pins a graphic for ~3.8 screens beside its steps (clickable to jump). `useScrubProgress` plays one as it scrolls past (Services on phones).
+- `GraphicStory` pins a graphic for ~3.8 screens beside its steps (clickable to jump). Below 1024px the step list collapses to a segmented progress strip plus one caption (`StepStrip`) so the drawing keeps its size on short phones; `.graphic-fit` sizes the plate from `100svh`. `useScrubProgress` plays one as it scrolls past (Services on phones).
 - Register new graphics in `GRAPHICS`, `GRAPHIC_FOR_CASE` and `GRAPHIC_FOR_SERVICE` in `graphics/index.tsx`.
 
 ### Buttons, chips, fields
@@ -242,7 +242,8 @@ Shared rules (`graphics/shared.tsx`):
 - **Scrubbed motion** (ScrubText, ExpandingPlate, graphics) is tied to scroll position so the reader controls the pace, and it reverses when scrolling back.
 - **Counters** count up once in view (`CountUp`) or follow scroll (`LiveText`).
 - **Pinned sections** must say they're scrollable ("Scroll to play ↓") and show progress (step rails, the figure progress line).
-- Only animate `transform`, `opacity`, `clip-path` and SVG `pathLength`. Never animate layout properties during scroll.
+- Only animate `transform`, `opacity` and SVG `pathLength` during scroll. Never animate layout properties.
+- `clip-path` is for one-shot transitions (image wipes, page changes, the menu), never for scroll-scrubbed reveals of large surfaces: it repaints the whole element every frame. Scrubbed reveals use **curtains** — page-coloured blocks at the edges that `scaleX` away (Showreel, Project Files).
 
 ### Reduced motion
 
@@ -263,6 +264,7 @@ Shared rules (`graphics/shared.tsx`):
 - **Hover:** text links roll; rows fill with `#ECE9E3` and nudge their title 8px right; arrows slide in.
 - **Current state:** `aria-current` plus a visible underline or ink weight; sage only for live/ready status.
 - **Forms:** the Contact brief validates on submit, scrolls to the first problem, and composes an email (`mailto:`) — nothing is posted anywhere. The live preview beside it is decorative (`aria-hidden`).
+- **Tap targets** are at least 40px tall on touch. Small text links grow with padding under `pointer-coarse:` (the footer lists), or with padding and an equal negative margin so the layout doesn't move.
 - **Copy actions** confirm inline ("Copied") with `aria-live="polite"`.
 
 ---
@@ -336,4 +338,7 @@ The menu numbers pages `01 Home · 02 Work · 03 Services · 04 About · 05 Cont
 - **Single-file build:** `vite-plugin-singlefile` inlines everything into `dist/index.html`; a build plugin copies it per route with the right `<title>` and description, rewriting icon paths for nested folders. Asset references stay relative (`./`).
 - **Images** load from the Framer CDN through `framerImage()` / `srcSetFor()` with explicit `sizes`.
 - **Performance:** no `will-change` on lists of small elements; scroll-linked values are motion values, not React state; heavy sections are wrapped in `ErrorBoundary` so one failure can't blank a page.
-- **Checks before pushing:** `npx tsc --noEmit -p . && npm run build`, then look at the changed pages at 390px and 1440px.
+- **Video:** the reel has two encodes. Phones and anything under 1200px get the 720p file (H.264 Main, ~1 MB); desktop gets 1080p. Nothing but the poster loads until the section is within ~900px of the viewport, and it only plays while visible.
+- **Blur:** never put a large live `filter: blur()` on a full-screen element that moves. Blur a quarter-size copy and scale it up 4× (Selected Works backdrop) — it looks the same and costs a fraction.
+- **Phones:** no horizontal overflow at 360px; viewport-height sections use `svh` so the browser bar doesn't resize them mid-scroll; pinned sections must fit a 360 × 640 screen.
+- **Checks before pushing:** `npx tsc --noEmit -p . && npm run build`, then look at the changed pages at 360px, 390px and 1440px.

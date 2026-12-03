@@ -58,7 +58,7 @@ const DEFAULT_SHEETS: FolderSheet[] = [
    pose() turns their state into positions. */
 const ASPECT = 0.75
 const SPINE = 0.07
-const HINT_H = 26
+const HINT_H = 40
 const PRINT_RATIO = 1.36
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 

@@ -24,8 +24,10 @@ export const ProjectFiles: React.FC = () => {
     offset: ["start end", "start 0.25"],
   });
   const p = useSpring(scrollYProgress, { stiffness: 220, damping: 40, mass: 0.4 });
-  const inset = useTransform(p, [0, 1], [9, 0]);
-  const clipPath = useTransform(inset, (v) => `inset(0 ${v}% 0 ${v}%)`);
+  // The table opens out from the middle. Two page-coloured curtains scale
+  // away at the edges: transform only, so it stays cheap on phones (an
+  // animated clip-path repaints the whole frosted stage every frame).
+  const curtain = useTransform(p, [0, 1], [1, 0]);
   const stageScale = useTransform(p, [0, 1], [0.96, 1]);
 
   const select = (id: string) => {
@@ -134,10 +136,16 @@ export const ProjectFiles: React.FC = () => {
         aria-label={`${active.label} project file`}
         data-cursor-label={isOpen ? "Close" : "Open file"}
         className="parallax-layer relative w-full overflow-hidden bg-[#1C1B19]"
-        style={reducedMotion ? undefined : { clipPath, scale: stageScale }}
+        style={reducedMotion ? undefined : { scale: stageScale }}
       >
+        {reducedMotion ? null : (
+          <>
+            <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-20 w-[9%] origin-left bg-[#F5F3EF]" style={{ scaleX: curtain }} />
+            <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-20 w-[9%] origin-right bg-[#F5F3EF]" style={{ scaleX: curtain }} />
+          </>
+        )}
         {/* File label pinned to the table corner */}
-        <div className="pointer-events-none absolute left-0 right-0 top-0 z-10 editorial-gutter flex items-center justify-between pt-5">
+        <div className="pointer-events-none absolute left-0 right-0 top-0 z-10 editorial-gutter flex flex-col items-start gap-1.5 pt-5 min-[810px]:flex-row min-[810px]:items-center min-[810px]:justify-between">
           <AnimatePresence mode="wait">
             <motion.span
               key={active.id}

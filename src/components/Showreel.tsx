@@ -5,8 +5,14 @@ import { Magnetic } from "@/components/ui/magnetic";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal } from "../motion/primitives";
 
-const SRC = "/reel/wingman-studio-reel.mp4";
-const POSTER = "/reel/wingman-studio-reel-poster.jpg";
+const REEL = {
+  full: { src: "/reel/wingman-studio-reel.mp4", poster: "/reel/wingman-studio-reel-poster.jpg" },
+  /* 720p60, Main profile: what phones and tablets get — a quarter of the
+     size and a decode level every phone handles in hardware. */
+  light: { src: "/reel/wingman-studio-reel-720.mp4", poster: "/reel/wingman-studio-reel-poster-720.jpg" },
+};
+const pickReel = () =>
+  typeof window !== "undefined" && window.matchMedia("(max-width: 1199px), (pointer: coarse)").matches ? REEL.light : REEL.full;
 
 /* Showreel: the 15-second "One Line." reel, between the selected works and the
    archive link. The frame opens from a narrow slot as it scrolls in; the video
@@ -20,18 +26,40 @@ export const Showreel: React.FC = () => {
   const [playing, setPlaying] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
   const arrivedRef = useRef(false);
+  const [reel] = useState(pickReel);
+  /* The file is only requested once the frame is close to the screen, so it
+     never competes with the page's first load. */
+  const [near, setNear] = useState(false);
 
+  /* The frame opens from a narrow slot as it scrolls in. Two paper-coloured
+     side panels slide away (transforms only) instead of animating a
+     clip-path on the video, which forced a repaint of every frame. */
   const { scrollYProgress } = useScroll({ target: frameRef, offset: ["start end", "start 0.3"] });
   const p = useSpring(scrollYProgress, { stiffness: 220, damping: 40, mass: 0.4 });
-  const inset = useTransform(p, [0, 1], [8, 0]);
-  const clipPath = useTransform(inset, (v) => `inset(0 ${v}% 0 ${v}%)`);
+  const curtain = useTransform(p, [0, 1], [1, 0]);
   const scale = useTransform(p, [0, 1], [0.97, 1]);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    if (!frame || near) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "900px 0px" }
+    );
+    io.observe(frame);
+    return () => io.disconnect();
+  }, [near]);
 
   /* Play only while visible (and not paused by the visitor). */
   useEffect(() => {
     const video = videoRef.current;
     const frame = frameRef.current;
-    if (!video || !frame) return;
+    if (!video || !frame || !near) return;
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !userPaused && !reducedMotion) {
@@ -49,7 +77,7 @@ export const Showreel: React.FC = () => {
     );
     io.observe(frame);
     return () => io.disconnect();
-  }, [userPaused, reducedMotion]);
+  }, [userPaused, reducedMotion, near]);
 
   /* Progress hairline follows the video clock; written to the DOM, not state. */
   useEffect(() => {
@@ -117,18 +145,18 @@ export const Showreel: React.FC = () => {
           style={{
             /* fit the viewport: as wide as the gutter allows, but never taller than the screen */
             width: "min(100%, calc((100svh - 2 * var(--fit-pad, 40px)) * 16 / 9))",
-            ...(reducedMotion ? {} : { clipPath, scale }),
+            ...(reducedMotion ? {} : { scale }),
           }}
         >
           <video
             ref={videoRef}
-            src={SRC}
-            poster={POSTER}
+            src={near ? reel.src : undefined}
+            poster={reel.poster}
             muted
             loop
             playsInline
-            autoPlay={!reducedMotion}
-            preload="auto"
+            disablePictureInPicture
+            preload={near ? "auto" : "none"}
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
             onClick={togglePlay}
@@ -162,6 +190,14 @@ export const Showreel: React.FC = () => {
               </button>
             </Magnetic>
           </div>
+
+          {/* Opening panels */}
+          {!reducedMotion ? (
+            <>
+              <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-[8.5%] origin-left bg-[#F5F3EF]" style={{ scaleX: curtain }} />
+              <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[8.5%] origin-right bg-[#F5F3EF]" style={{ scaleX: curtain }} />
+            </>
+          ) : null}
 
           {/* Progress hairline */}
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F5F3EF]/15">

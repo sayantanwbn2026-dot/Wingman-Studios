@@ -127,7 +127,7 @@ const Cover: React.FC<{ c: CaseStudy; index: number }> = ({ c, index }) => {
   return (
     <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] min-[810px]:pt-[88px]">
       <div className="editorial-gutter grid grid-cols-2 gap-x-3 gap-y-2 min-[810px]:grid-cols-12">
-        <a {...linkProps("/work")} className="type-micro inline-flex items-center gap-1.5 text-[#6E6B64] hover:text-[#2A2926] min-[810px]:col-span-4">
+        <a {...linkProps("/work")} className="type-micro inline-flex w-fit items-center gap-1.5 py-3 -my-3 text-[#6E6B64] hover:text-[#2A2926] min-[810px]:col-span-4">
           <ArrowLeft className="h-3 w-3" strokeWidth={1.5} />
           <RollingText>All work</RollingText>
         </a>

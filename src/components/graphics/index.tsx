@@ -79,6 +79,58 @@ const Step: React.FC<{
   );
 };
 
+/* Phones: the step list collapses to a segmented progress strip plus one
+   caption, so the pinned drawing keeps its height on short screens. All
+   captions share one grid cell, so the block holds the tallest one's height
+   and nothing jumps as steps change. */
+const StripSeg: React.FC<{ step: GraphicStep; nextAt: number; i: number; active: boolean; progress: MotionValue<number>; dark: boolean; onPick: () => void }> = ({
+  step, nextAt, i, active, progress, dark, onPick,
+}) => {
+  const fill = useTransform(progress, [step.at, nextAt], [0, 1], { clamp: true });
+  return (
+    <button
+      type="button"
+      onClick={onPick}
+      aria-current={active ? "step" : undefined}
+      aria-label={`Step ${i + 1}: ${step.title}`}
+      className="flex cursor-pointer flex-col gap-2 py-3 text-left"
+    >
+      <span className={`type-micro tabular-nums transition-colors duration-500 ${active ? (dark ? "text-[#F5F3EF]" : "text-[#2A2926]") : dark ? "text-[#F5F3EF]/40" : "text-[#A9A59D]"}`}>
+        {pad2(i + 1)}
+      </span>
+      <span className={`relative block h-px w-full ${dark ? "bg-[#F5F3EF]/15" : "bg-[#DEDAD3]"}`}>
+        <motion.span className={`absolute inset-0 ${dark ? "bg-[#F5F3EF]" : "bg-[#2A2926]"}`} style={{ scaleX: fill, originX: 0 }} />
+      </span>
+    </button>
+  );
+};
+
+const StepStrip: React.FC<{ steps: GraphicStep[]; active: number; progress: MotionValue<number>; dark: boolean; onPick: (i: number) => void }> = ({
+  steps, active, progress, dark, onPick,
+}) => (
+  <div className="flex flex-col gap-1 min-[1024px]:hidden">
+    <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+      {steps.map((s, i) => (
+        <StripSeg key={s.title} step={s} nextAt={steps[i + 1]?.at ?? 1} i={i} active={i === active} progress={progress} dark={dark} onPick={() => onPick(i)} />
+      ))}
+    </div>
+    <div className="grid" aria-live="polite">
+      {steps.map((s, i) => (
+        <div
+          key={s.title}
+          aria-hidden={i !== active}
+          className={`col-start-1 row-start-1 flex flex-col gap-1 transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            i === active ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1.5 opacity-0"
+          }`}
+        >
+          <p className={TYPE.item}>{s.title}</p>
+          <p className={`type-small ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{s.text}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 /* A graphic played by scrolling: the section pins for a few screens, the
    drawing builds as you go, and the steps beside it light up in turn —
    click one to jump there. With reduced motion it's a still, finished
@@ -137,7 +189,8 @@ export const GraphicStory: React.FC<{
                 {title} <span className={dark ? "text-[#F5F3EF]/45" : "text-[#8A867E]"}>{muted}</span>
               </h2>
             </div>
-            <ol className={`border-t ${dark ? "border-[#F5F3EF]/12" : "border-[#DEDAD3]"}`}>
+            {reduced ? null : <StepStrip steps={g.steps} active={active} progress={driven} dark={dark} onPick={pick} />}
+            <ol className={`border-t ${reduced ? "" : "hidden min-[1024px]:block"} ${dark ? "border-[#F5F3EF]/12" : "border-[#DEDAD3]"}`}>
               {g.steps.map((s, i) => (
                 <Step
                   key={s.title}
