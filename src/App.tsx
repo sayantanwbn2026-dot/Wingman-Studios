@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { CustomCursor } from "./components/CustomCursor";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { BackToTop } from "./components/BackToTop";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { MenuOverlay } from "./components/MenuOverlay";
@@ -81,6 +82,7 @@ export function App() {
 
       {/* 9. Shared Contact Footer */}
       <ErrorBoundary><Footer /></ErrorBoundary>
+      <BackToTop hidden={menuOpen} />
     </div>
     </QueryClientProvider>
   );

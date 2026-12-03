@@ -183,8 +183,31 @@ const ContactMasthead: React.FC = () => {
   );
 };
 
+/* The brief is kept on this device as it's typed, so leaving the page (or
+   the tab closing) never loses it. Browser storage can be missing or blocked;
+   the form works the same without it. */
+const DRAFT_KEY = "wingman_brief_draft";
+const loadDraft = (): Brief => {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY);
+    if (!raw) return EMPTY;
+    const d = JSON.parse(raw) as Partial<Brief>;
+    return { ...EMPTY, ...d, needs: Array.isArray(d.needs) ? d.needs : [] };
+  } catch {
+    return EMPTY;
+  }
+};
+
 export const ContactPage: React.FC = () => {
-  const [b, setB] = useState<Brief>(EMPTY);
+  const [b, setB] = useState<Brief>(loadDraft);
+  useEffect(() => {
+    try {
+      if (answered(b) === 0 && !b.company) window.localStorage.removeItem(DRAFT_KEY);
+      else window.localStorage.setItem(DRAFT_KEY, JSON.stringify(b));
+    } catch {
+      /* storage unavailable: nothing to do */
+    }
+  }, [b]);
   return (
     <main id="main-content" className="w-full">
       <ContactMasthead />
@@ -536,6 +559,21 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
             <p className="type-small max-w-[46ch] text-[#8A867E]">
               Opens your email app with the brief filled in — nothing is sent until you press send.
             </p>
+            {answered(b) > 0 || b.company ? (
+              <p className="type-small flex flex-wrap items-center gap-x-3 text-[#8A867E]">
+                <span className="inline-flex items-center gap-2">
+                  <Check className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden="true" />
+                  Draft saved on this device
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setB(EMPTY)}
+                  className="inline-flex min-h-[40px] cursor-pointer items-center text-[#6E6B64] underline decoration-[#DEDAD3] underline-offset-4 hover:text-[#2A2926] hover:decoration-[#2A2926]"
+                >
+                  Clear the form
+                </button>
+              </p>
+            ) : null}
           </div>
         </motion.form>
       )}

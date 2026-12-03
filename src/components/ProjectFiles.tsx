@@ -249,7 +249,7 @@ export const ProjectFiles: React.FC = () => {
           <span className="type-micro tabular-nums text-[#F5F3EF]/70">
             0{activeIndex + 1} / 0{n}
           </span>
-          <span className="flex gap-1.5">
+          <span className="flex">
             {PROJECT_FILES.map((f, i) => (
               <button
                 key={f.id}
@@ -260,7 +260,7 @@ export const ProjectFiles: React.FC = () => {
                 }}
                 aria-label={`Show ${f.label}`}
                 aria-current={i === activeIndex ? "true" : undefined}
-                className="group grid h-8 cursor-pointer place-items-center"
+                className="group grid h-10 min-w-10 cursor-pointer place-items-center"
               >
                 <span
                   className={`block h-[2px] transition-[width,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${

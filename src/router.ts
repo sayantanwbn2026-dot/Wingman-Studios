@@ -52,9 +52,17 @@ const prefersReducedMotion = () =>
 export const COVER_MS = 520;
 export const REVEAL_MS = 640;
 
-function jumpTo(targetId?: string) {
+function jumpTo(targetId?: string, y?: number) {
   const lenis = window.__lenis;
   const el = targetId ? document.getElementById(targetId) : null;
+  if (y !== undefined) {
+    // Back/forward: return to where the reader was on that page.
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(y, { immediate: true, force: true });
+    } else window.scrollTo(0, y);
+    return;
+  }
   if (lenis) {
     lenis.resize();
     lenis.scrollTo(el ?? 0, { immediate: true, force: true });
@@ -67,20 +75,31 @@ function jumpTo(targetId?: string) {
 
 let busy = false;
 
-async function swap(to: PagePath, targetId: string | undefined, push: boolean) {
+async function swap(to: PagePath, targetId: string | undefined, push: boolean, restoreY?: number) {
   if (busy) return;
   busy = true;
+  const leavingY = window.scrollY;
   const reduced = prefersReducedMotion();
   try {
     if (!reduced) {
       set({ phase: "cover", to });
       await wait(COVER_MS);
     }
-    if (push) window.history.pushState({ targetId }, "", to + (targetId ? `#${targetId}` : ""));
+    if (push) {
+      // Remember where we were on the page we're leaving, for the back button.
+      window.history.replaceState({ ...(window.history.state ?? {}), y: leavingY }, "");
+      window.history.pushState({ targetId }, "", to + (targetId ? `#${targetId}` : ""));
+    }
     set({ path: to });
     document.title = routeMeta(to).title;
     await nextFrames();
-    jumpTo(targetId);
+    jumpTo(targetId, restoreY);
+    if (restoreY !== undefined) {
+      // Lazy sections may still be settling their height; land again once
+      // they have.
+      await wait(120);
+      jumpTo(undefined, restoreY);
+    }
     await nextFrames();
     if (!reduced) {
       set({ phase: "reveal" });
@@ -123,9 +142,10 @@ export function linkProps(to: PagePath, targetId?: string, after?: () => void) {
 
 if (typeof window !== "undefined") {
   window.history.scrollRestoration = "manual";
-  window.addEventListener("popstate", () => {
+  window.addEventListener("popstate", (e) => {
     const to = normalise(window.location.pathname);
     const targetId = window.location.hash.slice(1) || undefined;
-    if (to !== state.path) void swap(to, targetId, false);
+    const y = typeof e.state?.y === "number" ? (e.state.y as number) : undefined;
+    if (to !== state.path) void swap(to, y === undefined ? targetId : undefined, false, y);
   });
 }

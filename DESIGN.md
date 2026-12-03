@@ -170,6 +170,16 @@ Page content starts under the fixed header: `pt-[72px]` phone, `pt-[88px]` table
 | Plate | `components/Plate.tsx` | Image with toned placeholder, fade-in and `srcSet`. Always pass `sizes`. |
 | WingMark | `components/WingMark.tsx` | The wing logo; `unfold` animates it open. |
 
+### Mastheads
+
+Work, Services and Contact each have their own masthead instead of the generic `PageCover` (still used by About and the legal pages). Each one proves its title with the page's own material:
+
+- **Work** — the title, then a results board: one headline figure per case study counting in (`CountUp` with `from`/`prefix`), each a link to the study, cover sliding in on hover.
+- **Services** — "one team" drawn as one hairline that branches into the four disciplines (SVG measured from the real column positions), a faint signal travelling down each branch, hover lights a branch; a left-edge trunk with ticks below 1024px.
+- **Contact** — dark; a live read of the studio (IST clock, open/closed, when to expect a reply) and the address set edge to edge as a mailto link, with Copy and "Or write a brief".
+
+All three share `ContextRow` (with an optional live sage dot) and `MaskedTitle`.
+
 ### Inner-page kit (`components/page/kit.tsx`)
 
 | Component | What it does |
@@ -265,6 +275,10 @@ Shared rules (`graphics/shared.tsx`):
 - **Current state:** `aria-current` plus a visible underline or ink weight; sage only for live/ready status.
 - **Forms:** the Contact brief validates on submit, scrolls to the first problem, and composes an email (`mailto:`) — nothing is posted anywhere. The live preview beside it is decorative (`aria-hidden`).
 - **Tap targets** are at least 40px tall on touch. Small text links grow with padding under `pointer-coarse:` (the footer lists), or with padding and an equal negative margin so the layout doesn't move.
+- **Carousels** always offer every way in: tabs (ARIA arrow/Home/End keys), previous/next buttons named for where they lead, a pager, arrow keys while the pointer is over the stage, and swipe on touch. They wrap round, and content slides in from the side you asked for (Project Files).
+- **Back and forward** return the reader to the exact scroll position they left (saved in `history.state`).
+- **Back to top:** a fixed 44px button bottom-right after two screens of scroll; it steps aside near the footer and while the menu is open.
+- **Forms keep their work:** the Contact brief is saved on the device as it's typed (`localStorage`, wrapped in try/catch) and offers "Clear the form".
 - **Video** has play/pause, sound, and full screen (button or double-click; Esc exits). Full screen takes the whole frame with its controls; iPhone Safari falls back to the native player.
 - **Copy actions** confirm inline ("Copied") with `aria-live="polite"`.
 
