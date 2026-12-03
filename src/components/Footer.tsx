@@ -13,6 +13,7 @@ import {
 import { Parallax } from "../motion/primitives";
 import { BrandWordmark, RollingText } from "./RollingText";
 import { StudioClock } from "./StudioClock";
+import { linkProps } from "../router";
 
 export const Footer: React.FC = () => {
   const { ref, visible } = useInViewReveal<HTMLElement>(0.08);
@@ -120,11 +121,7 @@ export const Footer: React.FC = () => {
               {MENU_DESTINATIONS.map((dest) => (
                 <li key={dest.label}>
                   <a
-                    href={dest.href}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      scrollToSection(dest.targetId, reducedMotion);
-                    }}
+                    {...linkProps(dest.page, dest.targetId)}
                     className="type-small inline-block text-[#2A2926]"
                   >
                     <RollingText>{dest.label}</RollingText>

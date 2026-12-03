@@ -46,8 +46,10 @@ export interface CareerItem {
 export interface MenuDestination {
   number: string;
   label: string;
-  href: string;
-  targetId: string;
+  /** The page this lives on. */
+  page: "/" | "/about";
+  /** A section on that page, if it isn't the page itself. */
+  targetId?: string;
   previewImage: string;
   previewAlt: string;
 }
@@ -509,15 +511,14 @@ export const MENU_DESTINATIONS: MenuDestination[] = [
   {
     number: "01",
     label: "Home",
-    href: "/",
-    targetId: "top",
+    page: "/",
     previewImage: mid("jo93R83Vd9E0Rh1JcLD6MVV7Zs"),
     previewAlt: "Wingman Studio home preview",
   },
   {
     number: "02",
     label: "Work",
-    href: "/work",
+    page: "/",
     targetId: "selected-works",
     previewImage: mid("HUpzqnIpxDQkfbLKs0w3LMIAg"),
     previewAlt: "Wingman Studio selected work preview",
@@ -525,23 +526,22 @@ export const MENU_DESTINATIONS: MenuDestination[] = [
   {
     number: "03",
     label: "Files",
-    href: "/files",
+    page: "/",
     targetId: "project-files",
     previewImage: mid("F5yWiHfXdEKV58XLl1gYOjqdA8I"),
     previewAlt: "Wingman Studio project files preview",
   },
   {
     number: "04",
-    label: "Studio",
-    href: "/studio",
-    targetId: "studio-about",
+    label: "About",
+    page: "/about",
     previewImage: mid("mRlzVX87wedDEcbUp4gbzYHA"),
-    previewAlt: "Wingman Studio team preview",
+    previewAlt: "About Wingman Studio",
   },
   {
     number: "05",
     label: "Contact",
-    href: "/contact",
+    page: "/",
     targetId: "contact-footer",
     previewImage: mid("wsdu6FtKtG9BBt96K4h2Ho7E4"),
     previewAlt: "Wingman Studio contact preview",

@@ -1,9 +1,9 @@
 import { useMotionValueEvent, useScroll } from "framer-motion";
 import React, { useRef, useState } from "react";
 import {
-  scrollToSection,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
+import { linkProps, usePath } from "../router";
 import { RollingText } from "./RollingText";
 import { StudioClock } from "./StudioClock";
 
@@ -14,6 +14,7 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
   const reducedMotion = useReducedMotion();
+  const path = usePath();
   const [hidden, setHidden] = useState(false);
   const lastScrollY = useRef(0);
 
@@ -52,11 +53,7 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
           {/* Studio Wordmark */}
           <div className="min-[810px]:col-span-4 flex items-center">
             <a
-              href="/"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection("top", reducedMotion);
-              }}
+              {...linkProps("/")}
               className="type-micro inline-flex min-h-[40px] items-center tracking-[0.04em] text-[#F5F3EF]"
               aria-label="Wingman Studio home"
             >
@@ -81,8 +78,14 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
             </span>
           </div>
 
-          {/* Menu Trigger */}
-          <div className="min-[810px]:col-span-2 flex items-center justify-end">
+          {/* About (the one page most people look for) + Menu Trigger */}
+          <div className="min-[810px]:col-span-2 flex items-center justify-end gap-5">
+            <a
+              {...linkProps(path === "/about" ? "/" : "/about")}
+              className="type-micro hidden min-h-[40px] items-center text-[#F5F3EF] min-[810px]:inline-flex"
+            >
+              <RollingText>{path === "/about" ? "Home" : "About"}</RollingText>
+            </a>
             <button
               type="button"
               onClick={onOpenMenu}

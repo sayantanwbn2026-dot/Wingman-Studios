@@ -1,24 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
-import { Clients } from "./components/Clients";
-import { ContactCta } from "./components/ContactCta";
-import { ErrorBoundary } from "./components/ErrorBoundary";
+import React, { useEffect, useState } from "react";
 import { CustomCursor } from "./components/CustomCursor";
-import { Faq } from "./components/Faq";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
-import { Hero } from "./components/Hero";
 import { MenuOverlay } from "./components/MenuOverlay";
-import { MovingImageStrip } from "./components/MovingImageStrip";
+import { PageTransition } from "./components/PageTransition";
 import { Preloader } from "./components/Preloader";
-import { ProcessTrack } from "./components/ProcessTrack";
-import { ProjectFiles } from "./components/ProjectFiles";
-import { Results } from "./components/Results";
-import { SelectedWorks } from "./components/SelectedWorks";
-import { Services } from "./components/Services";
-import { Statement } from "./components/Statement";
-import { StudioIntro } from "./components/StudioIntro";
-import { Voices } from "./components/Voices";
+import { AboutPage } from "./pages/AboutPage";
+import { HomePage } from "./pages/HomePage";
+import { PAGE_TITLES, usePath } from "./router";
 import { ScrollProgressBar } from "./motion/primitives";
 import { useSmoothScroll } from "./motion/useSmoothScroll";
 
@@ -30,7 +21,23 @@ const queryClient = new QueryClient({
 
 export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const path = usePath();
   useSmoothScroll();
+
+  useEffect(() => {
+    document.title = PAGE_TITLES[path];
+  }, [path]);
+
+  // Land on a section when the page is opened with one in the URL (/#faq).
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!id) return;
+    const t = window.setTimeout(() => {
+      const el = document.getElementById(id);
+      if (el) (window.__lenis ? window.__lenis.scrollTo(el, { immediate: true }) : el.scrollIntoView());
+    }, 60);
+    return () => window.clearTimeout(t);
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -52,51 +59,16 @@ export function App() {
       {/* Pointer-Only Contextual Cursor */}
       <ErrorBoundary><CustomCursor /></ErrorBoundary>
 
+      {/* Page-change curtain */}
+      <PageTransition />
+
       {/* Shared Fixed Header & Dark Navigation Experience */}
       <Header menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} />
       <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} />
 
-      {/* Main narrative — each chapter hands over to the next */}
-      <main id="main-content" className="w-full">
-        {/* 01 Intro: full-bleed cover */}
-        <ErrorBoundary><Hero /></ErrorBoundary>
-
-        {/* 02 Studio: who we are in two sentences */}
-        <ErrorBoundary><Statement /></ErrorBoundary>
-
-        {/* 04 Work: four case studies */}
-        <ErrorBoundary><SelectedWorks /></ErrorBoundary>
-
-        {/* 05 Files: interactive project folders */}
-        <ErrorBoundary><ProjectFiles /></ErrorBoundary>
-
-        {/* Interlude: tilted image strip */}
-        <ErrorBoundary><MovingImageStrip /></ErrorBoundary>
-
-        {/* 06 Services: pinned, scroll-synced showcase */}
-        <ErrorBoundary><Services /></ErrorBoundary>
-
-        {/* 07 Process: pinned horizontal walk-through */}
-        <ErrorBoundary><ProcessTrack /></ErrorBoundary>
-
-        {/* 08 Results: counted, sourced */}
-        <ErrorBoundary><Results /></ErrorBoundary>
-
-        {/* Studio and team */}
-        <ErrorBoundary><StudioIntro /></ErrorBoundary>
-
-        {/* 09 Voices: client quotes */}
-        <ErrorBoundary><Voices /></ErrorBoundary>
-
-        {/* Clients */}
-        <ErrorBoundary><Clients /></ErrorBoundary>
-
-        {/* 10 Questions */}
-        <ErrorBoundary><Faq /></ErrorBoundary>
-
-        {/* Closing call to action */}
-        <ErrorBoundary><ContactCta /></ErrorBoundary>
-      </main>
+      {/* The page itself. Keyed by path so each page mounts fresh (its own
+          scroll-linked measurements, reveals and timers) under the curtain. */}
+      <React.Fragment key={path}>{path === "/about" ? <AboutPage /> : <HomePage />}</React.Fragment>
 
       {/* 9. Shared Contact Footer */}
       <ErrorBoundary><Footer /></ErrorBoundary>

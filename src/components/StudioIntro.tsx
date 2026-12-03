@@ -6,6 +6,7 @@ import {
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { ParallaxMedia } from "../motion/primitives";
+import { linkProps } from "../router";
 import { RollingText } from "./RollingText";
 
 export const StudioIntro: React.FC = () => {
@@ -94,16 +95,24 @@ export const StudioIntro: React.FC = () => {
             ))}
           </div>
 
-          <a
-            href="/about"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToSection("contact-footer", reducedMotion);
-            }}
-            className="type-small inline-flex min-h-[36px] items-center text-[#2A2926]"
-          >
-            <RollingText>Start a project →</RollingText>
-          </a>
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+            <a
+              {...linkProps("/about")}
+              className="type-small inline-flex min-h-[44px] items-center text-[#2A2926]"
+            >
+              <RollingText>The full story →</RollingText>
+            </a>
+            <a
+              href="#contact-footer"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToSection("contact-footer", reducedMotion);
+              }}
+              className="type-small inline-flex min-h-[44px] items-center text-[#6E6B64] hover:text-[#2A2926]"
+            >
+              <RollingText>Start a project →</RollingText>
+            </a>
+          </div>
         </div>
       </div>
     </section>

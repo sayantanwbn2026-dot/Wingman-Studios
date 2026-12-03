@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { MENU_DESTINATIONS, SOCIAL_LINKS, STUDIO_EMAIL } from "../data/studioData";
 import {
-  scrollToSection,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
+import { navigate, usePath } from "../router";
 import { RollingText } from "./RollingText";
 import { StudioClock } from "./StudioClock";
 
@@ -14,6 +14,7 @@ interface MenuOverlayProps {
 
 export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
   const reducedMotion = useReducedMotion();
+  const path = usePath();
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState(0);
   const [copied, setCopied] = useState(false);
@@ -81,7 +82,8 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
           onClick={(e) => {
             e.preventDefault();
             onClose();
-            scrollToSection("top", reducedMotion);
+            // After the close has released the scroll lock.
+            requestAnimationFrame(() => navigate("/"));
           }}
           className="type-micro inline-flex min-h-[40px] items-center text-[#F5F3EF]"
         >
@@ -130,17 +132,22 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
             aria-label="Primary"
             className="min-[1200px]:col-span-7 border-t border-[#F5F3EF]/16"
           >
-            {MENU_DESTINATIONS.map((item, idx) => (
+            {MENU_DESTINATIONS.map((item, idx) => {
+              // "You are here" only for the page itself, not a section of it.
+              const current = item.page === path && !item.targetId;
+              return (
               <a
                 key={item.number}
-                href={item.href}
+                href={item.page + (item.targetId ? `#${item.targetId}` : "")}
+                aria-current={current ? "page" : undefined}
                 tabIndex={open ? 0 : -1}
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onFocus={() => setHoveredIdx(idx)}
                 onClick={(e) => {
                   e.preventDefault();
                   onClose();
-                  scrollToSection(item.targetId, reducedMotion);
+                  // After the close has released the scroll lock.
+                  requestAnimationFrame(() => navigate(item.page, item.targetId));
                 }}
                 className="group flex items-baseline justify-between border-b border-[#F5F3EF]/16 py-5 min-[810px]:py-6 text-[#F5F3EF] transition-colors"
               >
@@ -152,14 +159,22 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
                     <RollingText>{item.label}</RollingText>
                   </span>
                 </div>
-                <span
-                  aria-hidden="true"
-                  className="type-small text-[#8A867E] transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[#F5F3EF]"
-                >
-                  →
-                </span>
+                {current ? (
+                  <span className="type-micro flex items-center gap-2 text-[#A9A59D]">
+                    <span aria-hidden="true" className="inline-block h-[6px] w-[6px] rounded-full bg-[#8E9A8B]" />
+                    You are here
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="type-small text-[#8A867E] transition-transform duration-300 group-hover:translate-x-1 group-hover:text-[#F5F3EF]"
+                  >
+                    →
+                  </span>
+                )}
               </a>
-            ))}
+              );
+            })}
           </nav>
         </div>
       </div>

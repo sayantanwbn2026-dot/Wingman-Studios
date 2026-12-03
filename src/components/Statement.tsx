@@ -1,10 +1,10 @@
 import React from "react";
 import {
-  scrollToSection,
   useInViewReveal,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
 import { Parallax } from "../motion/primitives";
+import { linkProps } from "../router";
 import { RollingText } from "./RollingText";
 
 export const Statement: React.FC = () => {
@@ -69,11 +69,7 @@ export const Statement: React.FC = () => {
           </h2>
 
           <a
-            href="/about"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToSection("studio-about", reducedMotion);
-            }}
+            {...linkProps("/about")}
             className="type-small inline-flex min-h-[36px] items-center text-[#2A2926]"
           >
             <RollingText>More about us →</RollingText>
