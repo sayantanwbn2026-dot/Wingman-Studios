@@ -463,3 +463,14 @@ html.lenis body {
     animation: none;
   }
 }
+
+/* Scroll-played graphics: as large as the pinned viewport allows, keeping
+   their 4:5 shape and leaving room for the steps above them on phones. */
+.graphic-fit {
+  width: min(100%, calc((100svh - 330px) * 0.8));
+}
+@media (min-width: 1024px) {
+  .graphic-fit {
+    width: min(100%, calc((100svh - 150px) * 0.8));
+  }
+}

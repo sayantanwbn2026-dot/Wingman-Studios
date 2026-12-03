@@ -56,35 +56,194 @@ const composeBody = (b: Brief) =>
    otherwise have to look for — the address, the hours, what happens next.
    The form writes the brief into an email for you; nothing is sent anywhere
    without you pressing send. */
-export const ContactPage: React.FC = () => (
-  <main id="main-content" className="w-full">
-    <PageCover
-      label="Contact"
-      context={["Reply within a day", "Mon–Fri · 10–19 IST", "Open for projects"]}
-      title="Tell us what"
-      muted="you're making."
-      lead="A few lines is enough. We reply within one working day, usually with questions — and the first call is always with both founders."
-    />
-    <section aria-label="Project brief and studio details" className="section-pb editorial-gutter w-full bg-[#F5F3EF]">
-      <div className="grid grid-cols-1 gap-16 border-t border-[#DEDAD3] pt-12 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pt-16">
-        <div className="min-[1024px]:col-span-7">
-          <BriefForm />
+const answered = (b: Brief) =>
+  [b.name.trim() && b.email.trim(), b.needs.length, b.budget, b.timeline, b.message.trim().length >= 10].filter(Boolean).length;
+
+export const ContactPage: React.FC = () => {
+  const [b, setB] = useState<Brief>(EMPTY);
+  return (
+    <main id="main-content" className="w-full">
+      <PageCover
+        label="Contact"
+        context={["Reply within a day", "Mon–Fri · 10–19 IST", "Open for projects"]}
+        title="Tell us what"
+        muted="you're making."
+        lead="A few lines is enough. We reply within one working day, usually with questions — and the first call is always with both founders."
+      />
+      <section aria-label="Project brief and studio details" className="section-pb editorial-gutter w-full bg-[#F5F3EF]">
+        <div className="grid grid-cols-1 gap-16 border-t border-[#DEDAD3] pt-12 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pt-16">
+          <div className="flex flex-col gap-20 min-[1024px]:col-span-7">
+            <BriefForm b={b} setB={setB} />
+            <div className="border-t border-[#DEDAD3] pt-12">
+              <Details />
+            </div>
+          </div>
+          <aside className="hidden min-[1024px]:col-span-4 min-[1024px]:col-start-9 min-[1024px]:block">
+            <div className="sticky top-[96px]">
+              <ErrorBoundary>
+                <BriefPreview b={b} />
+              </ErrorBoundary>
+            </div>
+          </aside>
         </div>
-        <aside className="min-[1024px]:col-span-4 min-[1024px]:col-start-9">
-          <Details />
-        </aside>
+      </section>
+      <ErrorBoundary>
+        <Faq />
+      </ErrorBoundary>
+    </main>
+  );
+};
+
+/* The email, drafting itself beside the form: every answer lands in the
+   message as you give it, empty lines wait as placeholders, and the draft
+   says when it's ready to send. Wide screens only — on a phone the form
+   is the whole screen. */
+const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
+  const reduced = useReducedMotion();
+  const done = answered(b);
+  const ready = done === 5;
+  const rows: { k: string; label: string; value: string }[] = [
+    { k: "name", label: "Name", value: b.name.trim() },
+    { k: "email", label: "Email", value: b.email.trim() },
+    { k: "company", label: "Company", value: b.company.trim() },
+    { k: "needs", label: "Looking for", value: b.needs.join(", ") },
+    { k: "budget", label: "Budget", value: b.budget },
+    { k: "timeline", label: "Timeline", value: b.timeline },
+  ];
+  const C = 2 * Math.PI * 9;
+  return (
+    <div aria-hidden="true">
+      <p className="type-micro pb-3 text-[#6E6B64]">(Your email, drafting)</p>
+      <div className="border border-[#DEDAD3] bg-[#ECE9E3]">
+        <div className="flex items-center justify-between border-b border-[#DEDAD3] px-4 py-3">
+          <span className="type-micro text-[#2A2926]">New message</span>
+          <span className="flex gap-1.5">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="h-2 w-2 bg-[#DEDAD3]" />
+            ))}
+          </span>
+        </div>
+        <div className="flex flex-col border-b border-[#DEDAD3] px-4">
+          <div className="type-small flex gap-3 border-b border-[#DEDAD3] py-2.5">
+            <span className="w-14 shrink-0 text-[#A9A59D]">To</span>
+            <span className="text-[#2A2926]">{STUDIO_EMAIL}</span>
+          </div>
+          <div className="type-small flex gap-3 py-2.5">
+            <span className="w-14 shrink-0 text-[#A9A59D]">Subject</span>
+            <span className="min-w-0 truncate text-[#2A2926]">
+              Project brief — <Live value={b.name.trim()} placeholder="your name" reduced={reduced} />
+            </span>
+          </div>
+        </div>
+        <div className="flex min-h-[260px] flex-col gap-2 bg-[#F5F3EF] px-4 py-4">
+          {rows.map((r) =>
+            r.k === "company" && !r.value ? null : (
+              <div key={r.k} className="type-small flex gap-3">
+                <span className="w-20 shrink-0 text-[#A9A59D]">{r.label}</span>
+                <span className="min-w-0 break-words text-[#2A2926]">
+                  <Live value={r.value} reduced={reduced} />
+                </span>
+              </div>
+            )
+          )}
+          <div className="type-small mt-3 min-h-[3.2em] whitespace-pre-line break-words text-[#2A2926]">
+            {b.message.trim() ? (
+              <>
+                {b.message.trim()}
+                {!reduced ? <span className="ml-0.5 inline-block h-[1em] w-px translate-y-[0.15em] animate-pulse bg-[#8E9A8B]" /> : null}
+              </>
+            ) : (
+              <span className="flex flex-col gap-2 pt-1">
+                <Skeleton w="92%" reduced={reduced} />
+                <Skeleton w="76%" reduced={reduced} />
+                <Skeleton w="54%" reduced={reduced} />
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center justify-between px-4 py-3">
+          <span className="flex items-center gap-2.5">
+            <svg width="22" height="22" viewBox="0 0 22 22" className="-rotate-90">
+              <circle cx="11" cy="11" r="9" fill="none" stroke="#DEDAD3" strokeWidth="2" />
+              <motion.circle
+                cx="11"
+                cy="11"
+                r="9"
+                fill="none"
+                stroke={ready ? "#8E9A8B" : "#2A2926"}
+                strokeWidth="2"
+                strokeDasharray={C}
+                initial={false}
+                animate={{ strokeDashoffset: C * (1 - done / 5) }}
+                transition={{ duration: reduced ? 0 : 0.7, ease: EASE_EDITORIAL }}
+              />
+            </svg>
+            <span className="type-micro text-[#6E6B64]">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={ready ? "ready" : "draft"}
+                  initial={reduced ? false : { opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.3 }}
+                  className="inline-block"
+                >
+                  {ready ? "Ready to send" : `Drafting · ${done} of 5`}
+                </motion.span>
+              </AnimatePresence>
+            </span>
+          </span>
+          <span className={`type-micro inline-flex min-h-[28px] items-center px-3 transition-colors duration-500 ${ready ? "bg-[#2A2926] text-[#F5F3EF]" : "bg-[#DEDAD3] text-[#A9A59D]"}`}>
+            Send
+          </span>
+        </div>
       </div>
-    </section>
-    <ErrorBoundary>
-      <Faq />
-    </ErrorBoundary>
-  </main>
+    </div>
+  );
+};
+
+/** A value that arrives with a soft focus-pull each time it changes. */
+const Live: React.FC<{ value: string; placeholder?: string; reduced: boolean }> = ({ value, placeholder, reduced }) => (
+  <AnimatePresence mode="popLayout" initial={false}>
+    {value ? (
+      <motion.span
+        key={value}
+        initial={reduced ? false : { opacity: 0, filter: "blur(4px)", y: 3 }}
+        animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
+        exit={{ opacity: 0, transition: { duration: 0.12 } }}
+        transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
+        className="inline-block"
+      >
+        {value}
+      </motion.span>
+    ) : placeholder ? (
+      <motion.span key="ph" initial={false} animate={{ opacity: 1 }} className="inline-block text-[#A9A59D]">
+        {placeholder}
+      </motion.span>
+    ) : (
+      <motion.span key="sk" initial={false} animate={{ opacity: 1 }} className="inline-block align-middle">
+        <Skeleton w="96px" reduced={reduced} />
+      </motion.span>
+    )}
+  </AnimatePresence>
 );
 
-const BriefForm: React.FC = () => {
+const Skeleton: React.FC<{ w: string; reduced: boolean }> = ({ w, reduced }) => (
+  <span className="relative block h-[7px] overflow-hidden bg-[#ECE9E3]" style={{ width: w }}>
+    {!reduced ? (
+      <motion.span
+        className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[#DEDAD3] to-transparent"
+        initial={{ x: "-100%" }}
+        animate={{ x: "220%" }}
+        transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
+      />
+    ) : null}
+  </span>
+);
+
+const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<Brief>> }> = ({ b, setB }) => {
   const reduced = useReducedMotion();
   const uid = useId();
-  const [b, setB] = useState<Brief>(EMPTY);
   const [tried, setTried] = useState(false);
   const [sent, setSent] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -99,7 +258,7 @@ const BriefForm: React.FC = () => {
   }, [b]);
 
   // Goal gradient: five parts, filled as you go.
-  const done = [b.name.trim() && b.email.trim(), b.needs.length, b.budget, b.timeline, b.message.trim().length >= 10].filter(Boolean).length;
+  const done = answered(b);
 
   const set = <K extends keyof Brief>(k: K, v: Brief[K]) => setB((x) => ({ ...x, [k]: v }));
   const toggleNeed = (n: string) => set("needs", b.needs.includes(n) ? b.needs.filter((x) => x !== n) : [...b.needs, n]);
@@ -400,7 +559,7 @@ const Details: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-12 min-[1024px]:sticky min-[1024px]:top-[96px]">
+    <div className="grid grid-cols-1 gap-12 min-[810px]:grid-cols-2 min-[810px]:gap-x-6">
       <Reveal className="flex flex-col gap-3">
         <p className="type-micro text-[#6E6B64]">(Write to us)</p>
         <a href={`mailto:${STUDIO_EMAIL}`} className={`${TYPE.item} w-fit text-[#2A2926]`}>
@@ -412,7 +571,7 @@ const Details: React.FC = () => {
         </button>
       </Reveal>
 
-      <Reveal delay={0.05} className="flex flex-col gap-3 border-t border-[#DEDAD3] pt-6">
+      <Reveal delay={0.05} className="flex flex-col gap-3 border-t border-[#DEDAD3] pt-6 min-[810px]:border-t-0 min-[810px]:pt-0">
         <p className="type-micro text-[#6E6B64]">(Studio)</p>
         <div className="flex items-center gap-2.5">
           <span className="relative inline-flex h-[6px] w-[6px]">
@@ -434,7 +593,7 @@ const Details: React.FC = () => {
         </ul>
       </Reveal>
 
-      <div className="flex flex-col gap-3 border-t border-[#DEDAD3] pt-6">
+      <div className="flex flex-col gap-3 border-t border-[#DEDAD3] pt-6 min-[810px]:col-span-2">
         <Reveal>
           <p className="type-micro text-[#6E6B64]">(What happens next)</p>
         </Reveal>

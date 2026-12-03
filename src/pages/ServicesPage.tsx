@@ -1,15 +1,16 @@
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useMotionValue } from "framer-motion";
 import { ArrowDownRight } from "lucide-react";
 import React, { useRef } from "react";
 import { ContactCta } from "../components/ContactCta";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Faq } from "../components/Faq";
 import { MaskedTitle, PageCover, SectionHead, TYPE, pad2 } from "../components/page/kit";
-import { Plate } from "../components/Plate";
+import { GRAPHICS, GRAPHIC_FOR_SERVICE, useScrubProgress } from "../components/graphics";
 import { ProcessTrack } from "../components/ProcessTrack";
 import { RollingText } from "../components/RollingText";
 import { CASE_STUDIES } from "../data/caseStudies";
 import { SERVICES, type ServiceItem } from "../data/studioData";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
 import { linkProps } from "../router";
@@ -142,15 +143,21 @@ export const ServicesPage: React.FC = () => {
   );
 };
 
-/* One discipline. The photograph is pinned on the left and opens from the
-   bottom as the chapter arrives; the details sit beside it. */
+/* One discipline. Its graphic is pinned on the left and plays as you read
+   the chapter — the work drawing itself — with the details beside it. */
 const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }) => {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 0.25"] });
-  const p = useSpring(scrollYProgress, { stiffness: 200, damping: 40, mass: 0.4 });
-  const clip = useTransform(p, [0, 1], ["inset(100% 0% 0% 0%)", "inset(0% 0% 0% 0%)"]);
-  const imgScale = useTransform(p, [0, 1], [1.25, 1]);
+  const figRef = useRef<HTMLDivElement | null>(null);
+  const wide = useMediaQuery("(min-width: 1024px)");
+  // Wide screens: the graphic is pinned, so the whole chapter plays it.
+  // Phones: it scrolls with the page, so it plays as it crosses the screen.
+  const chapterP = useScrubProgress(ref, ["start 0.55", "end 0.9"]);
+  const figureP = useScrubProgress(figRef, ["start 0.9", "end 0.4"]);
+  const finished = useMotionValue(1);
+  const progress = reduced ? finished : wide ? chapterP : figureP;
+  const g = GRAPHICS[GRAPHIC_FOR_SERVICE[s.number]];
+  const Graphic = g.C;
   const d = DETAIL[s.number];
   const cs = CASE_STUDIES.find((c) => c.slug === d.caseSlug);
 
@@ -169,21 +176,12 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
       <div className="grid grid-cols-1 gap-10 min-[1024px]:grid-cols-12 min-[1024px]:gap-3">
         <div className="min-[1024px]:col-span-5">
           <div className="min-[1024px]:sticky min-[1024px]:top-[96px]">
-            <div className={`relative aspect-[4/5] overflow-hidden ${dark ? "bg-[#2A2926]" : "bg-[#ECE9E3]"}`}>
-              <motion.div className="absolute inset-0" style={reduced ? undefined : { clipPath: clip }}>
-                <Plate
-                  src={s.previewImage}
-                  alt={s.previewAlt}
-                  tone={dark ? "dark" : "light"}
-                  sizes="(min-width: 1024px) 40vw, 100vw"
-                  className="h-full w-full"
-                  imgStyle={reduced ? undefined : { scale: imgScale }}
-                />
-              </motion.div>
+            <div ref={figRef} className="mx-auto w-full max-w-[520px] min-[1024px]:max-w-none">
+              <Graphic progress={progress} tone={dark ? "dark" : "light"} />
             </div>
             <div className="flex items-baseline justify-between pt-3">
               <span className={`type-micro tabular-nums ${faint}`}>({s.number}) / 04</span>
-              <span className={`type-micro ${soft}`}>{s.previewAlt}</span>
+              <span className={`type-micro ${soft}`}>{g.caption}</span>
             </div>
           </div>
         </div>

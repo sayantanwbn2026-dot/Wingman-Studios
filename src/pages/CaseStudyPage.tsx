@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import React, { useRef } from "react";
 import { CountUp } from "@/components/ui/count-up";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { GRAPHIC_FOR_CASE, GraphicStory } from "../components/graphics";
 import { ExpandingPlate, MaskedTitle, ScrubText, SectionHead, StickyChapters, TYPE, pad2 } from "../components/page/kit";
 import { Plate } from "../components/Plate";
 import { RollingText } from "../components/RollingText";
@@ -37,11 +38,24 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
         </div>
       </section>
 
+      {/* The work, played by scrolling */}
+      {GRAPHIC_FOR_CASE[c.slug] ? (
+        <ErrorBoundary>
+          <GraphicStory
+            graphic={GRAPHIC_FOR_CASE[c.slug]}
+            id="in-motion"
+            label="02 In motion"
+            title="The work, in motion."
+            muted="Scroll to play it through."
+          />
+        </ErrorBoundary>
+      ) : null}
+
       {/* Process chapters */}
       <section id="process" aria-labelledby="process-heading" className="section-py editorial-gutter w-full bg-[#1C1B19] text-[#F5F3EF]">
         <SectionHead
           id="process-heading"
-          label="02 Process"
+          label="03 Process"
           title="How it came together."
           muted="Three moves, in the order we made them."
           dark
@@ -63,7 +77,7 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
 
       {/* Results */}
       <section id="results" aria-labelledby="results-heading" className="section-py editorial-gutter w-full bg-[#F5F3EF]">
-        <SectionHead id="results-heading" label="03 Results" title="What changed." muted="Measured after launch, not promised before it." />
+        <SectionHead id="results-heading" label="04 Results" title="What changed." muted="Measured after launch, not promised before it." />
         <div className="grid grid-cols-1 border-t border-[#DEDAD3] min-[810px]:grid-cols-3">
           {c.results.map((r, i) => (
             <ResultCell key={r.label} r={r} i={i} />
