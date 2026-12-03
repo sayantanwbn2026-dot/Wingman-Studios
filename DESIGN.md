@@ -360,3 +360,16 @@ The menu numbers pages `01 Home · 02 Work · 03 Services · 04 About · 05 Cont
 - **Services chapters** are one viewport each at ≥1024px: the drawing is sized from the screen height (`.svc-fit`), the text column is compact (title `clamp(34px,3.4vw,54px)`, body 16–17px), and spacing tightens below 800px tall. Checked at 1024×768, 1280×720, 1366×768, 1440×900 and 1920×1080.
 - **Phones:** no horizontal overflow at 360px; viewport-height sections use `svh` so the browser bar doesn't resize them mid-scroll; pinned sections must fit a 360 × 640 screen.
 - **Checks before pushing:** `npx tsc --noEmit -p . && npm run build`, then look at the changed pages at 360px, 390px and 1440px.
+
+---
+
+## 13. Content and the CMS
+
+All content lives in the CMS (`/admin`, see `CMS.md`). Components never hold copy, images, links or lists — they read them with `useContent()` from `src/cms/content.tsx`. When adding anything visible:
+
+- Add its words and media to the right document in `src/cms/seed/` (pages, collections or site), in plain words. Labels are written without brackets — components add `(Label)`.
+- Read it in the component from `useContent()`; links go through `CmsLink` so in-site paths route with the curtain and outside links open normally.
+- Add a hint in `src/admin/schema.ts` if the field needs a friendly label, help text or a special editor (image, video, link, project picker, select).
+- New project-page layouts are new block types: add the type in `src/cms/types.ts`, a renderer in `CaseStudyPage.tsx`, and a template and description in `schema.ts`.
+
+The CMS follows this design system: Switzer only, the same palette and type classes, hairlines, square corners, sage only for live/saved states.

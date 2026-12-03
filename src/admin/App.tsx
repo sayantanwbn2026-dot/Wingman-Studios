@@ -1,0 +1,350 @@
+import type { Session } from "@supabase/supabase-js";
+import { ArrowUpRight, LogOut, Menu as MenuIcon, X } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { CMS_ENABLED } from "../cms/config";
+import type { DocKey } from "../cms/seed";
+import { DOCS } from "./schema";
+import { anyDirty, isDocDirty, isProjectDirty, loadAll, seedMissing, useStore } from "./store";
+import { supabase } from "./supabase";
+import { Button, ConfirmHost, FieldShell, TextInput, ToastHost, cx, errorText, toast } from "./ui";
+import { Dashboard } from "./views/Dashboard";
+import { DocEditor } from "./views/DocEditor";
+import { Editors } from "./views/Editors";
+import { Media } from "./views/Media";
+import { ProjectEditor } from "./views/ProjectEditor";
+import { Projects } from "./views/Projects";
+import { go, useRoute } from "./views/router";
+
+/* The CMS. Sign in → (first time only) become the first editor and load the
+   site's content → edit. */
+export const AdminApp: React.FC = () => {
+  const [session, setSession] = useState<Session | null>(null);
+  const [checked, setChecked] = useState(false);
+  const [recovery, setRecovery] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setChecked(true);
+    });
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+      setSession(s);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  // Never lose unsaved work to a closed tab.
+  useEffect(() => {
+    const onBefore = (e: BeforeUnloadEvent) => {
+      if (anyDirty()) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", onBefore);
+    return () => window.removeEventListener("beforeunload", onBefore);
+  }, []);
+
+  if (!CMS_ENABLED || !supabase) return <NotConfigured />;
+  if (!checked) return <Splash text="Loading…" />;
+  return (
+    <>
+      {recovery ? <NewPassword onDone={() => setRecovery(false)} /> : session ? <Gate session={session} /> : <Login />}
+      <ToastHost />
+      <ConfirmHost />
+    </>
+  );
+};
+
+const Frame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="flex min-h-screen items-center justify-center bg-[#1C1B19] px-4 py-10">
+    <div className="w-full max-w-[420px] border border-[#F5F3EF]/10 bg-[#F5F3EF] p-7 min-[640px]:p-9">
+      <div className="mb-8 flex items-baseline justify-between">
+        <span className="type-micro text-[#2A2926]">WINGMAN STUDIO®</span>
+        <span className="type-micro text-[#6E6B64]">CMS</span>
+      </div>
+      {children}
+    </div>
+  </div>
+);
+
+const Splash: React.FC<{ text: string }> = ({ text }) => (
+  <div className="flex min-h-screen items-center justify-center bg-[#F5F3EF]">
+    <span className="type-micro flex items-center gap-2 text-[#6E6B64]">
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#8E9A8B]" />
+      {text}
+    </span>
+  </div>
+);
+
+const NotConfigured: React.FC = () => (
+  <Frame>
+    <h1 className="pb-3 text-[24px] leading-tight tracking-[-0.02em] text-[#2A2926]">Not connected yet</h1>
+    <p className="type-body text-[#6E6B64]">
+      The CMS needs the Supabase project's URL and publishable key (VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY, or src/cms/config.ts). Once they're set and the site is rebuilt, sign in here.
+    </p>
+  </Frame>
+);
+
+const Login: React.FC = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"in" | "forgot">("in");
+  const [sent, setSent] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    if (mode === "in") {
+      const { error: err } = await supabase!.auth.signInWithPassword({ email: email.trim(), password });
+      if (err) setError(/invalid/i.test(err.message) ? "That email and password don't match an account." : err.message);
+    } else {
+      const { error: err } = await supabase!.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/admin/` });
+      if (err) setError(err.message);
+      else setSent(true);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Frame>
+      <h1 className="pb-2 text-[26px] leading-tight tracking-[-0.025em] text-[#2A2926]">{mode === "in" ? "Sign in" : "Reset your password"}</h1>
+      <p className="type-small pb-7 text-[#6E6B64]">
+        {mode === "in" ? "Use the email and password of your editor account." : "We'll email you a link to set a new password."}
+      </p>
+      {sent ? (
+        <p className="type-body text-[#2A2926]">If that address has an account, a reset link is on its way. Open it on this device.</p>
+      ) : (
+        <form onSubmit={submit} className="flex flex-col gap-5">
+          <FieldShell label="Email" htmlFor="cms-email">
+            <TextInput id="cms-email" type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          </FieldShell>
+          {mode === "in" ? (
+            <FieldShell label="Password" htmlFor="cms-password">
+              <TextInput id="cms-password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            </FieldShell>
+          ) : null}
+          {error ? (
+            <p role="alert" className="type-small text-[#9A4B3C]">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" variant="primary" disabled={busy} className="h-12">
+            {busy ? "One moment…" : mode === "in" ? "Sign in" : "Send reset link"}
+          </Button>
+        </form>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          setMode(mode === "in" ? "forgot" : "in");
+          setSent(false);
+          setError(null);
+        }}
+        className="type-small mt-5 inline-flex min-h-[40px] cursor-pointer items-center text-[#6E6B64] underline-offset-4 hover:text-[#2A2926] hover:underline"
+      >
+        {mode === "in" ? "Forgot your password?" : "Back to sign in"}
+      </button>
+    </Frame>
+  );
+};
+
+const NewPassword: React.FC<{ onDone: () => void }> = ({ onDone }) => {
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Frame>
+      <h1 className="pb-6 text-[26px] leading-tight tracking-[-0.025em] text-[#2A2926]">Choose a new password</h1>
+      <form
+        className="flex flex-col gap-5"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (pw.length < 8) return setError("Use at least 8 characters.");
+          setBusy(true);
+          const { error: err } = await supabase!.auth.updateUser({ password: pw });
+          setBusy(false);
+          if (err) return setError(err.message);
+          toast("Password changed");
+          onDone();
+        }}
+      >
+        <FieldShell label="New password" htmlFor="cms-new-pw">
+          <TextInput id="cms-new-pw" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
+        </FieldShell>
+        {error ? <p className="type-small text-[#9A4B3C]">{error}</p> : null}
+        <Button type="submit" variant="primary" disabled={busy} className="h-12">
+          Save password
+        </Button>
+      </form>
+    </Frame>
+  );
+};
+
+/* After sign-in: claim editor access the very first time, then load. */
+const Gate: React.FC<{ session: Session }> = ({ session }) => {
+  const [state, setState] = useState<"checking" | "denied" | "ready" | "error">("checking");
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    let off = false;
+    (async () => {
+      try {
+        const { data: ok, error } = await supabase!.rpc("claim_cms_admin");
+        if (error) throw error;
+        if (!ok) {
+          if (!off) setState("denied");
+          return;
+        }
+        await loadAll();
+        const s = await import("./store").then((m) => m.getState());
+        const empty = Object.values(s.docs).every((d) => !d.exists) && !s.projects.length;
+        if (empty) {
+          const n = await seedMissing();
+          toast(`Set up: the site's current content (${n} sections and its projects) is now in the CMS`);
+        }
+        if (!off) setState("ready");
+      } catch (e) {
+        if (!off) {
+          setErr(errorText(e));
+          setState("error");
+        }
+      }
+    })();
+    return () => {
+      off = true;
+    };
+  }, [session.user.id]);
+
+  if (state === "checking") return <Splash text="Opening the CMS…" />;
+  if (state === "denied")
+    return (
+      <Frame>
+        <h1 className="pb-3 text-[24px] leading-tight tracking-[-0.02em] text-[#2A2926]">No editor access</h1>
+        <p className="type-body pb-6 text-[#6E6B64]">
+          {session.user.email} can sign in, but isn't an editor. Ask an existing editor to add this address under “Editors & account”.
+        </p>
+        <Button onClick={() => supabase!.auth.signOut()}>Sign out</Button>
+      </Frame>
+    );
+  if (state === "error")
+    return (
+      <Frame>
+        <h1 className="pb-3 text-[24px] leading-tight tracking-[-0.02em] text-[#2A2926]">Couldn't open the CMS</h1>
+        <p className="type-body pb-2 text-[#6E6B64]">The database answered with:</p>
+        <p className="type-small pb-6 text-[#9A4B3C]">{err}</p>
+        <p className="type-small pb-6 text-[#6E6B64]">If this is a new project, the CMS tables may not be set up yet (supabase/migrations).</p>
+        <div className="flex gap-2">
+          <Button variant="primary" onClick={() => window.location.reload()}>
+            Try again
+          </Button>
+          <Button onClick={() => supabase!.auth.signOut()}>Sign out</Button>
+        </div>
+      </Frame>
+    );
+  return <Shell email={session.user.email ?? ""} />;
+};
+
+const GROUPS: DocKey[][] = [
+  ["home", "work", "servicesPage", "about", "contact", "privacy", "terms", "notFound"],
+  ["services", "testimonials", "faqs", "process", "clients", "stats", "archive", "projectFiles", "team"],
+  ["settings", "navigation", "footer", "cta", "ui"],
+];
+
+const Shell: React.FC<{ email: string }> = ({ email }) => {
+  const route = useRoute();
+  const [navOpen, setNavOpen] = useState(false);
+  useStore((s) => s.docs); // re-render the sidebar's unsaved dots
+  const projects = useStore((s) => s.projects);
+  useEffect(() => setNavOpen(false), [route]);
+
+  const [, section, arg] = route.split("/");
+  let view: React.ReactNode;
+  if (section === "doc" && arg && arg in DOCS) view = <DocEditor key={arg} docKey={arg as DocKey} />;
+  else if (section === "projects" && arg) view = <ProjectEditor key={arg} id={arg} />;
+  else if (section === "projects") view = <Projects />;
+  else if (section === "media") view = <Media />;
+  else if (section === "editors") view = <Editors me={email} />;
+  else view = <Dashboard me={email} />;
+
+  const item = (to: string, label: string, dirty = false) => {
+    const active = route === to || (to !== "/" && route.startsWith(`${to}/`));
+    return (
+      <button
+        key={to}
+        type="button"
+        onClick={() => go(to)}
+        className={cx(
+          "type-small flex w-full cursor-pointer items-center justify-between px-3 py-[7px] text-left transition-colors",
+          active ? "bg-[#F5F3EF]/10 text-[#F5F3EF]" : "text-[#F5F3EF]/70 hover:bg-[#F5F3EF]/5 hover:text-[#F5F3EF]"
+        )}
+      >
+        {label}
+        {dirty ? <span className="h-1.5 w-1.5 rounded-full bg-[#F5F3EF]" title="Unsaved changes" /> : null}
+      </button>
+    );
+  };
+
+  const nav = (
+    <nav aria-label="CMS" className="flex h-full flex-col overflow-y-auto bg-[#1C1B19] px-3 pb-6 pt-5 text-[#F5F3EF]">
+      <div className="mb-6 flex items-center justify-between px-3">
+        <button type="button" onClick={() => go("/")} className="type-micro cursor-pointer text-[#F5F3EF]">
+          WINGMAN STUDIO®
+        </button>
+        <span className="type-micro text-[#F5F3EF]/60">CMS</span>
+      </div>
+      {item("/", "Overview")}
+      {item("/projects", "Projects", projects.some((p) => isProjectDirty(p.id)))}
+      {item("/media", "Media")}
+      {GROUPS.map((g, i) => (
+        <div key={i} className="mt-5">
+          <p className="type-micro px-3 pb-1.5 text-[#F5F3EF]/60">{DOCS[g[0]].group}</p>
+          {g.map((k) => item(`/doc/${k}`, DOCS[k].title, isDocDirty(k)))}
+        </div>
+      ))}
+      <div className="mt-auto pt-8">
+        {item("/editors", "Editors & account")}
+        <a href="/" target="_blank" rel="noreferrer" className="type-small flex items-center justify-between px-3 py-[7px] text-[#F5F3EF]/70 hover:text-[#F5F3EF]">
+          View the site
+          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+        </a>
+        <button
+          type="button"
+          onClick={async () => {
+            if (anyDirty() && !window.confirm("You have unsaved changes. Sign out anyway?")) return;
+            await supabase!.auth.signOut();
+          }}
+          className="type-small flex w-full cursor-pointer items-center justify-between px-3 py-[7px] text-[#F5F3EF]/70 hover:text-[#F5F3EF]"
+        >
+          Sign out
+          <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+        </button>
+      </div>
+    </nav>
+  );
+
+  return (
+    <div className="flex h-screen min-h-0 bg-[#F5F3EF] text-[#2A2926]">
+      <aside className="hidden w-[232px] shrink-0 min-[900px]:block">{nav}</aside>
+      {navOpen ? (
+        <div className="fixed inset-0 z-50 flex min-[900px]:hidden">
+          <div className="w-[260px]">{nav}</div>
+          <button type="button" aria-label="Close menu" className="flex-1 bg-[#0D0D0C]/40" onClick={() => setNavOpen(false)} />
+        </div>
+      ) : null}
+      <main className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-center justify-between border-b border-[#DEDAD3] bg-[#1C1B19] px-4 py-2.5 text-[#F5F3EF] min-[900px]:hidden">
+          <span className="type-micro">WINGMAN STUDIO® · CMS</span>
+          <button type="button" onClick={() => setNavOpen((v) => !v)} className="flex h-9 w-9 cursor-pointer items-center justify-center" aria-label="Menu">
+            {navOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <MenuIcon className="h-4 w-4" strokeWidth={1.5} />}
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{view}</div>
+      </main>
+    </div>
+  );
+};

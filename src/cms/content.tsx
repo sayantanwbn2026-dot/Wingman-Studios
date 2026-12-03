@@ -16,17 +16,8 @@ export type SiteContent = Docs & { projects: Project[] };
 
 const CACHE_KEY = "wingman_content_v1";
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-
-/** Live values win; anything missing (a field added after the content was
- *  saved) falls back to the seed. Lists are taken whole from the live side. */
-export function mergeDeep<T>(base: T, over: unknown): T {
-  if (over === undefined || over === null) return base;
-  if (!isObj(base) || !isObj(over)) return over as T;
-  const out: Record<string, unknown> = { ...base };
-  for (const k of Object.keys(over)) out[k] = mergeDeep((base as Record<string, unknown>)[k], over[k]);
-  return out as T;
-}
+import { mergeDeep } from "./merge";
+export { mergeDeep };
 
 export interface RemoteContent {
   docs: Partial<Record<keyof Docs, unknown>>;
@@ -101,8 +92,15 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!preview) return;
     const onMsg = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
-      const m = e.data as { type?: string; content?: RemoteContent };
+      const m = e.data as { type?: string; content?: RemoteContent; id?: string };
       if (m?.type === "wingman:preview" && m.content) setRemote(m.content);
+      if (m?.type === "wingman:scroll" && m.id) {
+        const el = document.getElementById(m.id);
+        if (!el) return;
+        const lenis = (window as unknown as { __lenis?: { scrollTo: (t: Element, o: object) => void } }).__lenis;
+        if (lenis) lenis.scrollTo(el, { offset: -40, duration: 0.9 });
+        else el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     };
     window.addEventListener("message", onMsg);
     window.parent?.postMessage({ type: "wingman:preview-ready" }, window.location.origin);

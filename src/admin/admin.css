@@ -1,0 +1,18 @@
+/* The CMS uses the site's type and colours (from ../index.css); it only
+   needs ordinary scrolling and form controls on top. */
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #f5f3ef;
+}
+#root {
+  height: 100%;
+}
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
+}
