@@ -26,7 +26,9 @@ function aboutPage(): Plugin {
         .replace(
           /(<meta\s+name="description"\s+content=")[^"]*(")/,
           "$1Wingman Studio is a small web, brand and growth studio in India: two founders, four specialists, one team since 2019. Our story, beliefs, people and hours.$2"
-        );
+        )
+        // One folder deeper: point icons, manifest and share image back at the root.
+        .replace(/((?:href|content)=")\.\/(?=[\w.-]+\.(?:ico|svg|png|jpg|webmanifest)")/g, "$1../");
       fs.mkdirSync(path.join(dist, "about"), { recursive: true });
       fs.writeFileSync(path.join(dist, "about", "index.html"), html);
     },
