@@ -3,8 +3,8 @@ import { ArrowDown, ArrowUpRight, Check, Copy } from "lucide-react";
 import React, { useEffect, useId, useMemo, useState } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Faq } from "../components/Faq";
-import { ContextRow, MaskedTitle, TYPE, pad2 } from "../components/page/kit";
-import { BrandWordmark, RollingText } from "../components/RollingText";
+import { ContextRow, TYPE, pad2 } from "../components/page/kit";
+import { RollingText } from "../components/RollingText";
 import { StudioClock } from "../components/StudioClock";
 import { SOCIAL_LINKS, STUDIO_EMAIL } from "../data/studioData";
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
@@ -88,9 +88,10 @@ function useStudioStatus() {
   return st;
 }
 
-/* Contact masthead, on dark: the ask, a live read of the studio (time in
-   India, open or closed, when to expect a reply), and the address itself set
-   edge to edge, so writing to us never needs the form. */
+/* Contact masthead, built like the About cover: the context row, the ask
+   in lead type on the right two-thirds, then one quiet row of the three ways
+   to reach us — the address (with copy), the studio right now (time in
+   India, open or closed, when to expect a reply), and the brief below. */
 const ContactMasthead: React.FC = () => {
   const reduced = useReducedMotion();
   const status = useStudioStatus();
@@ -104,80 +105,82 @@ const ContactMasthead: React.FC = () => {
       window.location.href = `mailto:${STUDIO_EMAIL}`;
     }
   };
+  const cell = "flex flex-col gap-3 border-t border-[#DEDAD3] pt-4";
+  const value = "text-[20px] leading-[1.2] tracking-[-0.015em] text-[#2A2926] min-[810px]:text-[22px]";
   return (
-    <section id="top" aria-labelledby="page-heading" className="w-full bg-[#1C1B19] pt-[72px] text-[#F5F3EF] min-[810px]:pt-[88px]">
-      <ContextRow label="Contact" context={["Reply within a day", "Mon–Fri · 10–19 IST", "Open for projects"]} dark live={2} />
+    <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] min-[810px]:pt-[88px]">
+      <ContextRow label="Contact" context={["Reply within a day", "Mon–Fri · 10–19 IST", "Open for projects"]} live={2} />
 
-      <div className="editorial-gutter grid grid-cols-1 gap-12 pb-14 pt-20 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pb-20 min-[1024px]:pt-28">
-        <div className="flex flex-col gap-8 min-[1024px]:col-span-8">
-          <MaskedTitle id="page-heading" text="Tell us what" muted="you're making." onMount delay={0.1} />
-          <Reveal delay={0.35}>
-            <p className="type-lead max-w-[40ch] text-[#F5F3EF]/60">
-              A few lines is enough. We reply within one working day, usually with questions — and the first call is always with both founders.
+      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-20 min-[810px]:pt-28">
+        <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
+        <div className="flex flex-col gap-5 min-[810px]:col-span-8">
+          <Reveal>
+            <h1 id="page-heading" className="type-lead max-w-[46ch] text-[#2A2926]">
+              Tell us what you&rsquo;re making. A few lines is enough to start.
+            </h1>
+          </Reveal>
+          <Reveal delay={0.06}>
+            <p className="type-lead max-w-[46ch] text-[#6E6B64]">
+              We reply within one working day, usually with questions — and the first call is always with both founders.
             </p>
           </Reveal>
         </div>
-
-        {/* Live read of the studio */}
-        <Reveal delay={0.5} className="min-[1024px]:col-span-4 min-[1024px]:self-end">
-          <div className="flex flex-col gap-4 border-t border-[#F5F3EF]/15 pt-4">
-            <div className="flex items-baseline justify-between">
-              <p className="type-micro text-[#F5F3EF]/60">In India now</p>
-              <p className="type-micro text-[#F5F3EF]/40">IST · UTC+5:30</p>
-            </div>
-            <StudioClock className="text-[clamp(48px,5.4vw,84px)] font-light leading-[0.85] tracking-[-0.05em] tabular-nums" />
-            <p className="type-small flex items-center gap-2.5 text-[#F5F3EF]/80" aria-live="polite">
-              <span aria-hidden="true" className="relative inline-flex h-2 w-2">
-                {status.open ? <span className="absolute inset-0 animate-ping rounded-full bg-[#8E9A8B] opacity-60 motion-reduce:hidden" /> : null}
-                <span className={`relative h-2 w-2 rounded-full ${status.open ? "bg-[#8E9A8B]" : "bg-[#F5F3EF]/30"}`} />
-              </span>
-              {status.line}
-            </p>
-          </div>
-        </Reveal>
       </div>
 
-      {/* The address, edge to edge */}
-      <div className="editorial-gutter pb-10 min-[810px]:pb-14">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-[#F5F3EF]/15 pt-4">
-          <p className="type-micro text-[#F5F3EF]/60">(Write to us)</p>
-          <div className="flex items-center gap-2">
+      <div className="editorial-gutter grid grid-cols-1 gap-8 pb-4 min-[810px]:grid-cols-12 min-[810px]:gap-3">
+        <p className="type-micro text-[#6E6B64] min-[810px]:col-span-4 min-[810px]:pt-4">(Three ways in)</p>
+        <Reveal delay={0.12} className="grid grid-cols-1 gap-8 min-[810px]:col-span-8 min-[810px]:grid-cols-3 min-[810px]:gap-3">
+          {/* Write */}
+          <div className={cell}>
+            <p className="type-micro text-[#8A867E]">Write to us</p>
+            <a href={`mailto:${STUDIO_EMAIL}`} data-cursor-label="Write" className={`${value} w-fit`}>
+              <RollingText>{STUDIO_EMAIL}</RollingText>
+            </a>
             <button
               type="button"
               onClick={copy}
-              className="type-micro inline-flex h-10 cursor-pointer items-center gap-2 border border-[#F5F3EF]/20 px-3.5 text-[#F5F3EF] transition-colors duration-300 hover:border-[#F5F3EF]/60"
+              className="type-small inline-flex min-h-[40px] w-fit cursor-pointer items-center gap-2 text-[#6E6B64] transition-colors hover:text-[#2A2926]"
             >
               {copied ? <Check className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Copy className="h-3.5 w-3.5" strokeWidth={1.5} />}
               {copied ? "Copied" : "Copy address"}
             </button>
+            <span role="status" aria-live="polite" className="sr-only">
+              {copied ? "Email address copied" : ""}
+            </span>
+          </div>
+
+          {/* The studio right now */}
+          <div className={cell}>
+            <p className="type-micro text-[#8A867E]">In India now</p>
+            <p className={`${value} tabular-nums`}>
+              <StudioClock /> <span className="type-micro align-middle text-[#A9A59D]">IST</span>
+            </p>
+            <p className="type-small flex min-h-[40px] items-center gap-2.5 text-[#6E6B64]" aria-live="polite">
+              <span aria-hidden="true" className="relative inline-flex h-1.5 w-1.5 shrink-0">
+                {status.open ? <span className="absolute inset-0 animate-ping rounded-full bg-[#8E9A8B] opacity-60 motion-reduce:hidden" /> : null}
+                <span className={`relative h-1.5 w-1.5 rounded-full ${status.open ? "bg-[#8E9A8B]" : "bg-[#A9A59D]"}`} />
+              </span>
+              {status.line}
+            </p>
+          </div>
+
+          {/* The brief */}
+          <div className={cell}>
+            <p className="type-micro text-[#8A867E]">Send a brief</p>
             <a
               href="#brief"
               onClick={(e) => {
                 e.preventDefault();
                 scrollToSection("brief", reduced);
               }}
-              className="type-micro inline-flex h-10 items-center gap-2 bg-[#F5F3EF] px-3.5 text-[#1C1B19] transition-colors duration-300 hover:bg-[#ECE9E3]"
+              className={`${value} group inline-flex w-fit items-center gap-2`}
             >
-              Or write a brief
-              <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <RollingText>Write a brief</RollingText>
+              <ArrowDown className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" strokeWidth={1.5} />
             </a>
+            <p className="type-small flex min-h-[40px] items-center text-[#6E6B64]">Five questions, about two minutes.</p>
           </div>
-          <span role="status" aria-live="polite" className="sr-only">
-            {copied ? "Email address copied" : ""}
-          </span>
-        </div>
-        <a
-          href={`mailto:${STUDIO_EMAIL}`}
-          data-cursor-label="Write"
-          aria-label={`Email ${STUDIO_EMAIL}`}
-          className="group relative mt-6 block text-[#F5F3EF] min-[810px]:mt-8"
-        >
-          <BrandWordmark text={STUDIO_EMAIL} fit immediate className="pb-[0.2em] transition-opacity duration-500 group-hover:opacity-85" />
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-[0.08em] h-px origin-left scale-x-0 bg-[#F5F3EF] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
-          />
-        </a>
+        </Reveal>
       </div>
     </section>
   );
@@ -211,8 +214,8 @@ export const ContactPage: React.FC = () => {
   return (
     <main id="main-content" className="w-full">
       <ContactMasthead />
-      <section id="brief" aria-label="Project brief and studio details" className="scroll-mt-0 section-pb editorial-gutter w-full bg-[#F5F3EF]">
-        <div className="grid grid-cols-1 gap-16 pt-16 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pt-24">
+      <section id="brief" aria-label="Project brief and studio details" className="scroll-mt-16 pt-16 section-pb editorial-gutter w-full bg-[#F5F3EF] min-[810px]:pt-24">
+        <div className="grid grid-cols-1 gap-16 border-t border-[#DEDAD3] pt-12 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pt-16">
           <div className="flex flex-col gap-20 min-[1024px]:col-span-7">
             <BriefForm b={b} setB={setB} />
             <div className="border-t border-[#DEDAD3] pt-12">

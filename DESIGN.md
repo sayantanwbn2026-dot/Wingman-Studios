@@ -172,11 +172,11 @@ Page content starts under the fixed header: `pt-[72px]` phone, `pt-[88px]` table
 
 ### Mastheads
 
-Work, Services and Contact each have their own masthead instead of the generic `PageCover` (still used by About and the legal pages). Each one proves its title with the page's own material:
+Work and Services each have their own masthead, and Contact follows the About cover, instead of the generic `PageCover` (still used by About and the legal pages). Each one proves its title with the page's own material:
 
 - **Work** — the title, then a results board: one headline figure per case study counting in (`CountUp` with `from`/`prefix`), each a link to the study, cover sliding in on hover.
 - **Services** — "one team" drawn as one hairline that branches into the four disciplines (SVG measured from the real column positions), a faint signal travelling down each branch, hover lights a branch; a left-edge trunk with ticks below 1024px.
-- **Contact** — dark; a live read of the studio (IST clock, open/closed, when to expect a reply) and the address set edge to edge as a mailto link, with Copy and "Or write a brief".
+- **Contact** — built like the About cover (context row, the ask in lead type on the right two-thirds, no display-size type), then one quiet row of three ways in: the address with Copy, the studio right now (IST clock, open/closed, when to expect a reply), and a link down to the brief.
 
 All three share `ContextRow` (with an optional live sage dot) and `MaskedTitle`.
 
