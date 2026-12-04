@@ -3,6 +3,7 @@ import { ArrowDownRight } from "lucide-react";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { ContactCta } from "../components/ContactCta";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { Estimator } from "../components/Estimator";
 import { Faq } from "../components/Faq";
 import { ContextRow, MaskedTitle, SectionHead, TYPE, pad2 } from "../components/page/kit";
 import { GRAPHICS, useScrubProgress, type GraphicKey } from "../components/graphics";
@@ -264,6 +265,10 @@ export const ServicesPage: React.FC = () => {
         </Stagger>
       </section>
       ) : null}
+
+      <ErrorBoundary>
+        <Estimator />
+      </ErrorBoundary>
 
       {sp.showFaq ? (
         <ErrorBoundary>

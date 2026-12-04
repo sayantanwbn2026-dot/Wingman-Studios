@@ -10,6 +10,7 @@ const SECTION_IDS = [
   "projectFiles",
   "strip",
   "services",
+  "estimator",
   "process",
   "results",
   "studio",
@@ -326,6 +327,30 @@ export const about = {
     muted: "No account managers in between — the people on the first call do the work.",
     writeLabel: "Write to {name}",
   },
+  /** The studio wall: a pinboard visitors can rearrange. Positions are in
+   *  percent of the board (x from the left, y from the top). */
+  wall: {
+    show: true,
+    label: "03 The wall",
+    title: "The studio wall.",
+    muted: "Everything pinned above the long table this month. Move things around — tap a swatch to copy its colour.",
+    hint: "Drag anything",
+    tidyLabel: "Tidy up",
+    shuffleLabel: "Mess it up",
+    copiedLabel: "Copied",
+    items: [
+      { kind: "photo", text: "Northbound · launch week", image: "https://framerusercontent.com/images/civJJJzJmV1MZqSd3y9nxjXg5c.jpg?width=2752&height=1536", color: "", x: 3, y: 7, rotate: -5 },
+      { kind: "note", text: "Ship Thursday.\nNever Friday.", image: "", color: "#ECE9E3", x: 30, y: 4, rotate: 3 },
+      { kind: "swatch", text: "Sage", image: "", color: "#8E9A8B", x: 52, y: 10, rotate: -3 },
+      { kind: "photo", text: "Kvartal · type on site", image: "https://framerusercontent.com/images/I1NQ7MhgJZAM7wsCJSvGGj4CFE.jpg?width=2752&height=1536", color: "", x: 70, y: 5, rotate: 4 },
+      { kind: "card", text: "Brief — Lett Health\n1. Fewer, sharper campaigns\n2. Write the emails nobody wrote\n3. One report everyone reads", image: "", color: "#F5F3EF", x: 5, y: 56, rotate: 2 },
+      { kind: "swatch", text: "Ink", image: "", color: "#2A2926", x: 36, y: 50, rotate: 5 },
+      { kind: "note", text: "Coffee count\nIIII IIII II", image: "", color: "#8E9A8B", x: 50, y: 58, rotate: -4 },
+      { kind: "photo", text: "Havn · 41 buttons, before", image: "https://framerusercontent.com/images/TUi9hZ9ml7iFjT8UZojOLQR79ws.jpg?width=2752&height=1536", color: "", x: 68, y: 52, rotate: -2 },
+      { kind: "stamp", text: "Approved", image: "", color: "#8E9A8B", x: 84, y: 40, rotate: -12 },
+      { kind: "swatch", text: "Stone", image: "", color: "#DEDAD3", x: 22, y: 36, rotate: -6 },
+    ],
+  },
 };
 
 export const contact = {
@@ -398,6 +423,38 @@ export const contact = {
     ],
   },
   elsewhereLabel: "Elsewhere",
+  /** Book an intro call: the next few working days, in the visitor's own
+   *  time zone. Times are studio time (Studio & SEO → Studio hours). */
+  call: {
+    show: true,
+    label: "Book a call",
+    title: "Thirty minutes, both founders.",
+    muted: "Pick a time that suits you — it's shown in your time zone. We'll confirm by email.",
+    days: 10,
+    slots: ["10:30", "12:00", "14:30", "16:30", "18:00"],
+    durationLabel: "30 min · video call",
+    yourTimeLabel: "your time",
+    noSlotsLabel: "No times left on this day — pick another.",
+    pickLabel: "Pick a time",
+    requestLabel: "Request this time",
+    subject: "Intro call — {when}",
+    body: "Hi Wingman,\n\nCould we talk on {when} ({studio})?\n\nA little about the project:\n",
+  },
+  /** The studio's business card: flips over, saves to contacts. */
+  card: {
+    show: true,
+    label: "Our card",
+    title: "Take a card.",
+    muted: "The old-fashioned way. Turn it over, or save it straight to your phone's contacts.",
+    line: "Web · Brand · Growth",
+    backTitle: "Say hello",
+    hoursLabel: "Studio hours",
+    flipLabel: "Turn it over",
+    saveLabel: "Save to contacts",
+    copyLabel: "Copy email",
+    copiedLabel: "Copied",
+    phone: "",
+  },
   showFaq: true,
 };
 

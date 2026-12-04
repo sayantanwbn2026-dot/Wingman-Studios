@@ -14,6 +14,8 @@ type ContactDoc = Docs["contact"];
 type FieldLabels = ContactDoc["preview"]["fields"];
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
+import { BusinessCard } from "../components/contact/BusinessCard";
+import { IntroCall } from "../components/contact/IntroCall";
 
 
 type Brief = {
@@ -226,12 +228,40 @@ export const ContactPage: React.FC = () => {
           </aside>
         </div>
       </section>
+      <CallAndCard />
       {useContent().contact.showFaq ? (
         <ErrorBoundary>
           <Faq />
         </ErrorBoundary>
       ) : null}
     </main>
+  );
+};
+
+/* Two more ways in, side by side on wide screens: book a call, or take the
+   studio's card. */
+const CallAndCard: React.FC = () => {
+  const { contact } = useContent();
+  if (!contact.call.show && !contact.card.show) return null;
+  return (
+    <section id="call" aria-label={`${contact.call.label} · ${contact.card.label}`} className="section-pb editorial-gutter w-full scroll-mt-16 bg-[#F5F3EF]">
+      <div className="grid grid-cols-1 gap-20 border-t border-[#DEDAD3] pt-12 min-[1024px]:grid-cols-12 min-[1024px]:gap-3 min-[1024px]:pt-16">
+        {contact.call.show ? (
+          <div className="min-[1024px]:col-span-7">
+            <ErrorBoundary>
+              <IntroCall />
+            </ErrorBoundary>
+          </div>
+        ) : null}
+        {contact.card.show ? (
+          <div className="min-[1024px]:col-span-4 min-[1024px]:col-start-9">
+            <ErrorBoundary>
+              <BusinessCard />
+            </ErrorBoundary>
+          </div>
+        ) : null}
+      </div>
+    </section>
   );
 };
 

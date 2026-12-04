@@ -307,11 +307,18 @@ const Gate: React.FC<{ session: Session }> = ({ session }) => {
   return <Shell email={session.user.email ?? ""} />;
 };
 
-const GROUPS: DocKey[][] = [
+const ORDER: DocKey[][] = [
   ["home", "work", "servicesPage", "about", "contact", "privacy", "terms", "notFound"],
-  ["services", "testimonials", "faqs", "process", "clients", "stats", "archive", "projectFiles", "team"],
+  ["services", "estimator", "testimonials", "faqs", "process", "clients", "stats", "archive", "projectFiles", "team"],
   ["settings", "navigation", "footer", "cta", "ui"],
 ];
+/* The sidebar, in that order — and any document added later still appears,
+   at the end of its group. */
+const GROUP_NAMES = ["Pages", "Collections", "Site"] as const;
+const GROUPS: DocKey[][] = ORDER.map((keys, i) => [
+  ...keys.filter((k) => DOCS[k]),
+  ...(Object.keys(DOCS) as DocKey[]).filter((k) => DOCS[k].group === GROUP_NAMES[i] && !ORDER.flat().includes(k)),
+]);
 
 const Shell: React.FC<{ email: string }> = ({ email }) => {
   const route = useRoute();

@@ -500,3 +500,25 @@ html.lenis body {
     margin-left: 0;
   }
 }
+
+/* Perforated paper edge (the estimate slip): a sawtooth cut from the slip's
+   own colour, so the page shows through the teeth. */
+.wm-perf {
+  background:
+    linear-gradient(135deg, #ecE9e3 50%, transparent 50%) 0 100% / 12px 12px repeat-x,
+    linear-gradient(-135deg, #ece9e3 50%, transparent 50%) 0 100% / 12px 12px repeat-x;
+  transform: rotate(180deg);
+}
+.wm-perf-bottom { transform: none; }
+
+/* Dialog motion (search palette) */
+.wm-dialog-overlay[data-state="open"] { animation: wm-fade-in 220ms ease-out; }
+.wm-dialog-overlay[data-state="closed"] { animation: wm-fade-out 160ms ease-in; }
+.wm-dialog-content[data-state="open"] { animation: wm-drop-in 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+.wm-dialog-content[data-state="closed"] { animation: wm-fade-out 140ms ease-in; }
+@keyframes wm-fade-in { from { opacity: 0; } }
+@keyframes wm-fade-out { to { opacity: 0; } }
+@keyframes wm-drop-in { from { opacity: 0; transform: translateY(-10px) scale(0.985); } }
+@media (prefers-reduced-motion: reduce) {
+  .wm-dialog-overlay, .wm-dialog-content { animation: none !important; }
+}

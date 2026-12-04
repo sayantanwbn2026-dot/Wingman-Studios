@@ -7,6 +7,8 @@ import {
 import { navigate, usePath, warmRoute } from "../router";
 import { RollingText } from "./RollingText";
 import { StudioClock } from "./StudioClock";
+import { openSearch } from "./CommandPalette";
+import { Search } from "lucide-react";
 
 interface MenuOverlayProps {
   open: boolean;
@@ -15,7 +17,7 @@ interface MenuOverlayProps {
 
 export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
   const reducedMotion = useReducedMotion();
-  const { settings, navigation, footer } = useContent();
+  const { settings, navigation, footer, ui } = useContent();
   const STUDIO_EMAIL = settings.email;
   const MENU_DESTINATIONS = navigation.items;
   const path = usePath();
@@ -103,15 +105,31 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
           ) : null}
         </div>
 
-        <button
-          ref={closeBtnRef}
-          type="button"
-          tabIndex={open ? 0 : -1}
-          onClick={onClose}
-          className="type-micro inline-flex min-h-[40px] cursor-pointer items-center pl-4 text-[#F5F3EF]"
-        >
-          <RollingText>{navigation.closeLabel}</RollingText>
-        </button>
+        <div className="flex items-center gap-1">
+          {ui.command.show ? (
+            <button
+              type="button"
+              tabIndex={open ? 0 : -1}
+              onClick={() => {
+                onClose();
+                requestAnimationFrame(openSearch);
+              }}
+              className="type-micro inline-flex min-h-[40px] cursor-pointer items-center gap-2 px-3 text-[#F5F3EF]/70 transition-colors hover:text-[#F5F3EF]"
+            >
+              <Search className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <RollingText>{ui.command.label}</RollingText>
+            </button>
+          ) : null}
+          <button
+            ref={closeBtnRef}
+            type="button"
+            tabIndex={open ? 0 : -1}
+            onClick={onClose}
+            className="type-micro inline-flex min-h-[40px] cursor-pointer items-center pl-4 text-[#F5F3EF]"
+          >
+            <RollingText>{navigation.closeLabel}</RollingText>
+          </button>
+        </div>
       </div>
 
       {/* Main Navigation Area */}

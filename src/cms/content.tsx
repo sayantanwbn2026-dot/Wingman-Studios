@@ -16,8 +16,8 @@ export type SiteContent = Docs & { projects: Project[] };
 
 const CACHE_KEY = "wingman_content_v1";
 
-import { mergeDeep } from "./merge";
-export { mergeDeep };
+import { mergeDeep, mergeDoc } from "./merge";
+export { mergeDeep, mergeDoc };
 
 export interface RemoteContent {
   docs: Partial<Record<keyof Docs, unknown>>;
@@ -28,7 +28,7 @@ export function buildContent(remote: RemoteContent | null): SiteContent {
   const docs = { ...SEED_DOCS } as Docs;
   if (remote) {
     for (const k of Object.keys(SEED_DOCS) as (keyof Docs)[]) {
-      if (remote.docs[k] !== undefined) (docs as Record<string, unknown>)[k] = mergeDeep(SEED_DOCS[k], remote.docs[k]);
+      if (remote.docs[k] !== undefined) (docs as Record<string, unknown>)[k] = mergeDoc(k, SEED_DOCS[k], remote.docs[k]);
     }
   }
   const projects = remote?.projects?.length ? remote.projects : SEED_PROJECTS;

@@ -460,3 +460,59 @@ export const team = {
   }
 ],
 };
+
+/** The project estimator (home and services pages). Prices are in the
+ *  studio's currency; a project's range is the sum of what's picked, scaled
+ *  by size and speed. */
+export const estimator = {
+  show: true,
+  label: "Estimate",
+  title: "Price a project.",
+  muted: "Pick what you need. The estimate prints as you go.",
+  note: "A guide, not a quote. The fixed price comes in writing within a week of the first call.",
+  currency: "€",
+  servicesLabel: "What do you need?",
+  sizeLabel: "How big is it?",
+  speedLabel: "How soon?",
+  extrasLabel: "Add-ons",
+  services: [
+    { label: "Website", need: "Website", low: 25000, high: 45000, weeksLow: 8, weeksHigh: 12 },
+    { label: "Brand identity", need: "Brand identity", low: 18000, high: 30000, weeksLow: 4, weeksHigh: 6 },
+    { label: "Marketing, first quarter", need: "Marketing & growth", low: 12000, high: 24000, weeksLow: 12, weeksHigh: 12 },
+    { label: "Design system", need: "Design system", low: 30000, high: 60000, weeksLow: 10, weeksHigh: 14 },
+  ],
+  sizes: [
+    { label: "Lean", note: "One focused thing, done well", cost: 0.75, time: 0.8 },
+    { label: "Standard", note: "What most projects are", cost: 1, time: 1 },
+    { label: "Ambitious", note: "More pages, markets or moving parts", cost: 1.6, time: 1.35 },
+  ],
+  speeds: [
+    { label: "Usual pace", note: "", cost: 1, time: 1, timeline: "1–3 months" },
+    { label: "Fast-track", note: "More people on it at once", cost: 1.2, time: 0.75, timeline: "As soon as possible" },
+  ],
+  extras: [
+    { label: "Copywriting", low: 3000, high: 6000 },
+    { label: "Photography & film", low: 4000, high: 9000 },
+    { label: "Analytics & reporting set-up", low: 2000, high: 4000 },
+  ],
+  slip: {
+    title: "Estimate",
+    numberLabel: "No.",
+    validLabel: "Valid for 30 days",
+    sizeLine: "Size",
+    speedLine: "Pace",
+    totalLabel: "Estimated range",
+    timelineLabel: "Timeline",
+    weeksUnit: "weeks",
+    empty: "Pick a service to start the estimate.",
+  },
+  sendLabel: "Send this as a brief",
+  resetLabel: "Start again",
+  /** Which budget answer the brief form gets, by the middle of the range. */
+  budgets: [
+    { upTo: 25000, label: "Under €25k" },
+    { upTo: 60000, label: "€25–60k" },
+    { upTo: 0, label: "€60k+" },
+  ],
+  message: "From the estimator: {lines}. Estimated {range}, about {weeks} weeks.",
+};

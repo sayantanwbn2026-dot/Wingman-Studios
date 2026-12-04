@@ -1,7 +1,7 @@
 import { RotateCcw } from "lucide-react";
 import React, { useState } from "react";
 import { SEED_DOCS, type DocKey } from "../../cms/seed";
-import { mergeDeep } from "../../cms/content";
+import { mergeDoc } from "../../cms/content";
 import { Field } from "../fields/Field";
 import { DOCS, labelFor } from "../schema";
 import { ConflictError, discardDoc, resetDocToSeed, saveDoc, setDocDraft, useStore } from "../store";
@@ -93,7 +93,7 @@ export const DocEditor: React.FC<{ docKey: DocKey }> = ({ docKey }) => {
             kind="document"
             refId={docKey}
             onRestore={(v) => {
-              setDocDraft(docKey, mergeDeep(SEED_DOCS[docKey], v.data));
+              setDocDraft(docKey, mergeDoc(docKey, SEED_DOCS[docKey], v.data));
               toast("Earlier version loaded — save to publish it");
             }}
           />

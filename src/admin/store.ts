@@ -3,7 +3,7 @@ import { MEDIA_BUCKET } from "../cms/config";
 import { SEED_DOCS, type DocKey, type Docs } from "../cms/seed";
 import { SEED_PROJECTS } from "../cms/seed/projects";
 import type { Project } from "../cms/types";
-import { mergeDeep } from "../cms/content";
+import { mergeDoc } from "../cms/content";
 import { supabase } from "./supabase";
 
 /* The CMS's working copy of the site. Everything is loaded once at sign-in;
@@ -72,7 +72,7 @@ export async function loadAll() {
   const docs: Record<string, DocState> = {};
   for (const key of Object.keys(SEED_DOCS) as DocKey[]) {
     const row = d.data?.find((r) => r.key === key);
-    const value = row ? mergeDeep(SEED_DOCS[key], row.data) : clone(SEED_DOCS[key]);
+    const value = row ? mergeDoc(key, SEED_DOCS[key], row.data) : clone(SEED_DOCS[key]);
     docs[key] = { saved: value, draft: clone(value), updatedAt: row?.updated_at, exists: Boolean(row) };
   }
   const projects = (p.data ?? []).map((r) => ({ ...r, data: { ...(r.data as Project), slug: r.slug } })) as ProjectRow[];

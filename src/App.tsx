@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { CustomCursor } from "./components/CustomCursor";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BackToTop } from "./components/BackToTop";
+import { CommandPalette } from "./components/CommandPalette";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { MenuOverlay } from "./components/MenuOverlay";
@@ -115,6 +116,7 @@ export function App() {
       {/* Shared Fixed Header & Dark Navigation Experience */}
       <Header menuOpen={menuOpen} onOpenMenu={() => setMenuOpen(true)} />
       <MenuOverlay open={menuOpen} onClose={() => setMenuOpen(false)} />
+      <ErrorBoundary><CommandPalette /></ErrorBoundary>
 
       {/* The page itself. Keyed by path so each page mounts fresh (its own
           scroll-linked measurements, reveals and timers) under the curtain. */}

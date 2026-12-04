@@ -7,6 +7,7 @@ import { linkProps, usePath } from "../router";
 import { RollingText } from "./RollingText";
 import { useContent } from "../cms/content";
 import { StudioClock } from "./StudioClock";
+import { openSearch, searchShortcut } from "./CommandPalette";
 
 interface HeaderProps {
   menuOpen: boolean;
@@ -36,7 +37,7 @@ function surfaceUnderBar(): "light" | "dark" {
 export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
   const reducedMotion = useReducedMotion();
   const path = usePath();
-  const { settings, navigation } = useContent();
+  const { settings, navigation, ui } = useContent();
   const NAV = navigation.items.filter((n) => n.inHeader);
   const homeItem = navigation.items.find((n) => n.href === "/");
   const aboutItem = navigation.items.find((n) => n.href === "/about");
@@ -181,6 +182,17 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
             >
               <RollingText>{path === "/about" ? homeItem?.label ?? "Home" : aboutItem?.label ?? "About"}</RollingText>
             </a>
+            {ui.command.show ? (
+              <button
+                type="button"
+                onClick={openSearch}
+                aria-keyshortcuts="Meta+K Control+K"
+                className="type-micro hidden min-h-[40px] cursor-pointer items-center gap-2 text-[#F5F3EF] opacity-70 transition-opacity duration-300 hover:opacity-100 min-[1200px]:inline-flex"
+              >
+                <RollingText>{ui.command.label}</RollingText>
+                <span className="border border-[#F5F3EF]/40 px-1.5 py-0.5 text-[10px] leading-none tracking-[0.04em]">{searchShortcut()}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={onOpenMenu}

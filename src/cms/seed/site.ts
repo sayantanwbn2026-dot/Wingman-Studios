@@ -183,6 +183,23 @@ export const ui = {
   },
   transition: { corner: "India · IST" },
   skipLink: "Skip to content",
+  /** The search palette: ⌘K / Ctrl K anywhere, or the header and menu. */
+  command: {
+    show: true,
+    label: "Search",
+    placeholder: "Search pages, projects and services…",
+    empty: "Nothing by that name. Try “brand” or “contact”.",
+    pagesGroup: "Pages",
+    projectsGroup: "Projects",
+    servicesGroup: "Services",
+    actionsGroup: "Quick actions",
+    copyEmail: "Copy the email address",
+    copied: "Email copied",
+    startProject: "Start a project",
+    estimate: "Price a project",
+    bookCall: "Book an intro call",
+    footer: "↑↓ to move · ↵ to open · esc to close",
+  },
   backToTop: "Back to top",
   cursor: { view: "View →", read: "Read", next: "Next", prev: "Prev", drag: "Drag", dragging: "Dragging", write: "Write", send: "Send", talk: "Let's talk", top: "Top" },
 };

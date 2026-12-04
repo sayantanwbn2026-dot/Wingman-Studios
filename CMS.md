@@ -23,12 +23,12 @@ Only **editors** can change anything. Nobody can make themselves an editor: an e
 | **Media** | Upload images and video; copy a file's link; delete files. |
 | **Pages → Home** | Section order and visibility, hero slides, statement, selected works, showreel (videos, poster, sound on by default), image strip, and the words of every home section. |
 | **Pages → Work** | Masthead, the numbers board, filters and view labels, archive heading, and the words used on every project page. |
-| **Pages → Services / About / Contact** | Each page's masthead and words; the contact form's questions, options, errors and confirmation; the studio-status lines. |
+| **Pages → Services / About / Contact** | Each page's masthead and words; the contact form's questions, options, errors and confirmation; the studio-status lines. About also holds **The studio wall** (the pinboard: photos, notes, index card, colour swatches, stamp — and where each sits). Contact also holds **Book a call** (the times offered, in studio time) and the **Business card**. |
 | **Pages → Privacy / Terms / Not found** | The legal pages and the 404 page. |
-| **Collections** | Lists used in more than one place: Services, Testimonials, FAQs, Process, Clients, Results numbers, Archive, Project files (the folders and their sheets), Team. |
+| **Collections** | Lists used in more than one place: Services, **Project estimator** (the “Price a project” calculator: services and their price ranges, sizes, paces, add-ons, and the budget bands it fills into the brief), Testimonials, FAQs, Process, Clients, Results numbers, Archive, Project files (the folders and their sheets), Team. |
 | **Site → Studio & SEO** | Studio name, wordmarks, email, location, hours and time zone, availability, social and legal links, copyright, and each page's search title and description. |
 | **Site → Navigation** | The menu pages, their preview images, and which also show in the header. |
-| **Site → Footer / Closing call to action / Interface labels** | The footer, the “Got a project?” section, the opening animation, the page-change curtain and the small labels that follow the cursor. |
+| **Site → Footer / Closing call to action / Interface labels** | The footer, the “Got a project?” section, the opening animation, the page-change curtain, the **search palette** (⌘K / Ctrl K) and the small labels that follow the cursor. |
 
 ---
 

@@ -27,6 +27,7 @@ export const SEED_DOCS = {
   archive: collections.archive,
   projectFiles: collections.projectFiles,
   team: collections.team,
+  estimator: collections.estimator,
 };
 
 export type Docs = typeof SEED_DOCS;

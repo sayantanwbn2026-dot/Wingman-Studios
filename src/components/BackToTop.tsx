@@ -23,7 +23,10 @@ export const BackToTop: React.FC<{ hidden?: boolean }> = ({ hidden = false }) =>
     last.current = y;
     const nearEnd = y + window.innerHeight > doc.scrollHeight - window.innerHeight * 0.9;
     const small = window.matchMedia("(max-width: 1023px)").matches;
-    setShow(y > window.innerHeight * 2 && !nearEnd && (!small || goingUp.current));
+    // Steps aside for bars that ride along the bottom (the estimate total).
+    const bar = small ? document.querySelector("[data-bottom-bar]")?.getBoundingClientRect() : null;
+    const barUp = !!bar && bar.top < window.innerHeight && bar.bottom > window.innerHeight - 90;
+    setShow(y > window.innerHeight * 2 && !nearEnd && !barUp && (!small || goingUp.current));
   });
   const on = show && !hidden;
   return (

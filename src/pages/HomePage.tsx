@@ -3,6 +3,7 @@ import { useContent } from "../cms/content";
 import { Clients } from "../components/Clients";
 import { ContactCta } from "../components/ContactCta";
 import { ErrorBoundary } from "../components/ErrorBoundary";
+import { Estimator } from "../components/Estimator";
 import { Faq } from "../components/Faq";
 import { Hero } from "../components/Hero";
 import { MovingImageStrip } from "../components/MovingImageStrip";
@@ -24,6 +25,7 @@ const SECTIONS: Record<string, React.FC> = {
   projectFiles: ProjectFiles,
   strip: MovingImageStrip,
   services: Services,
+  estimator: Estimator,
   process: ProcessTrack,
   results: Results,
   studio: StudioIntro,
