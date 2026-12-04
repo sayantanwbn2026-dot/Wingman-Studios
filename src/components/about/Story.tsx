@@ -5,6 +5,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
 import { Reveal } from "../../motion/primitives";
 import { Plate } from "../Plate";
+import { paren } from "../../cms/text";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -40,7 +41,7 @@ const StoryInner: React.FC = () => {
     <section id="story" aria-labelledby="story-heading" className="section-py w-full bg-[#1C1B19] text-[#F5F3EF]">
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-12 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16">
         <Reveal className="min-[810px]:col-span-4">
-          <p className="type-micro text-[#F5F3EF]/60">({story.label})</p>
+          <p className="type-micro text-[#F5F3EF]/60">{paren(story.label)}</p>
         </Reveal>
         <Reveal delay={0.06} className="min-[810px]:col-span-8">
           <h2 id="story-heading" className="type-lead max-w-[46ch]">

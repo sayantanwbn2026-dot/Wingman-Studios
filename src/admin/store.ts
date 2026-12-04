@@ -316,12 +316,64 @@ const safeName = (name: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 60) || "file";
 
+/* What a file really is, read from its first bytes, not its name or the type
+   the browser guessed from the name. Only these kinds can be uploaded. */
+const KINDS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+  "image/avif": "avif",
+  "image/svg+xml": "svg",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "application/pdf": "pdf",
+};
+
+async function sniffType(file: Blob): Promise<string | null> {
+  const b = new Uint8Array(await file.slice(0, 64).arrayBuffer());
+  const at = (i: number, ...v: number[]) => v.every((x, k) => b[i + k] === x);
+  const ascii = (i: number, t: string) => at(i, ...[...t].map((c) => c.charCodeAt(0)));
+  if (at(0, 0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (ascii(0, "RIFF") && ascii(8, "WEBP")) return "image/webp";
+  if (ascii(0, "GIF87a") || ascii(0, "GIF89a")) return "image/gif";
+  if (ascii(4, "ftyp")) {
+    const brand = String.fromCharCode(...b.slice(8, 12));
+    if (/^avi[fs]$/.test(brand)) return "image/avif";
+    if (/^(hei[cx]|hev[cx]|mif1|msf1)$/.test(brand)) return null; // iPhone HEIC photos
+    if (brand === "qt  ") return null; // QuickTime .mov
+    return "video/mp4";
+  }
+  if (at(0, 0x1a, 0x45, 0xdf, 0xa3)) return "video/webm";
+  if (ascii(0, "%PDF-")) return "application/pdf";
+  const head = new TextDecoder().decode(await file.slice(0, 2048).arrayBuffer()).replace(/^\uFEFF/, "").trimStart();
+  if (/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(head)) return "image/svg+xml";
+  return null;
+}
+
+/* SVGs are drawings written as code: refuse any that carry scripts, event
+   handlers or embedded pages. */
+async function svgIsSafe(file: Blob): Promise<boolean> {
+  const text = await file.text();
+  return !/<script|<foreignObject|<iframe|<embed|<object|\son[a-z]+\s*=|javascript:|data:text\/html/i.test(text);
+}
+
 export async function uploadMedia(file: File): Promise<MediaFile> {
   const sb = need();
-  const body = await shrinkImage(file);
-  const ext = body.type === "image/webp" && file.type !== "image/webp" ? "webp" : (file.name.split(".").pop() || "bin").toLowerCase();
+  const real = await sniffType(file);
+  if (!real || !KINDS[real]) {
+    throw new Error("That file type can't be uploaded. Use JPG, PNG, WebP, GIF, AVIF or SVG images, MP4 or WebM video, or PDF.");
+  }
+  if (real === "image/svg+xml" && !(await svgIsSafe(file))) {
+    throw new Error("That SVG contains scripts or embedded content, so it can't be used. Export it again as a plain drawing, or use PNG.");
+  }
+  const typed = file.type === real ? file : new File([file], file.name, { type: real });
+  const body = await shrinkImage(typed);
+  const type = body.type || real;
+  const ext = KINDS[type] ?? KINDS[real];
   const path = `uploads/${Date.now().toString(36)}-${safeName(file.name)}.${ext}`;
-  const { error } = await sb.storage.from(MEDIA_BUCKET).upload(path, body, { contentType: body.type || file.type, upsert: false, cacheControl: "31536000" });
+  const { error } = await sb.storage.from(MEDIA_BUCKET).upload(path, body, { contentType: type, upsert: false, cacheControl: "31536000" });
   if (error) {
     if (/maximum allowed size|too large|413/i.test(error.message)) throw new Error("That file is too large (50 MB is the limit).");
     throw error;
@@ -331,7 +383,7 @@ export async function uploadMedia(file: File): Promise<MediaFile> {
     path,
     url: sb.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl,
     size: body.size,
-    type: body.type || file.type,
+    type,
     created: new Date().toISOString(),
   };
 }

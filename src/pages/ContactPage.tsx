@@ -8,7 +8,7 @@ import { RollingText } from "../components/RollingText";
 import { StudioClock } from "../components/StudioClock";
 import { useContent } from "../cms/content";
 import type { Docs } from "../cms/seed";
-import { fill } from "../cms/text";
+import { fill, safeHref, paren } from "../cms/text";
 
 type ContactDoc = Docs["contact"];
 type FieldLabels = ContactDoc["preview"]["fields"];
@@ -123,7 +123,7 @@ const ContactMasthead: React.FC = () => {
       </div>
 
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-4 min-[810px]:grid-cols-12 min-[810px]:gap-3">
-        <p className="type-micro text-[#6E6B64] min-[810px]:col-span-4 min-[810px]:pt-4">({ct.waysLabel})</p>
+        <p className="type-micro text-[#6E6B64] min-[810px]:col-span-4 min-[810px]:pt-4">{paren(ct.waysLabel)}</p>
         <Reveal delay={0.12} className="grid grid-cols-1 gap-8 min-[810px]:col-span-8 min-[810px]:grid-cols-3 min-[810px]:gap-3">
           {/* Write */}
           <div className={cell}>
@@ -257,7 +257,7 @@ const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
   const C = 2 * Math.PI * 9;
   return (
     <div aria-hidden="true">
-      <p className="type-micro pb-3 text-[#6E6B64]">({P.label})</p>
+      <p className="type-micro pb-3 text-[#6E6B64]">{paren(P.label)}</p>
       <div className="border border-[#DEDAD3] bg-[#ECE9E3]">
         <div className="flex items-center justify-between border-b border-[#DEDAD3] px-4 py-3">
           <span className="type-micro text-[#2A2926]">{P.window}</span>
@@ -483,7 +483,7 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
           {/* Progress */}
           <div className="flex flex-col gap-3" id={`${uid}-progress`}>
             <div className="flex items-baseline justify-between">
-              <span className="type-micro text-[#6E6B64]">({F.label})</span>
+              <span className="type-micro text-[#6E6B64]">{paren(F.label)}</span>
               <span className="type-micro tabular-nums text-[#2A2926]">
                 {done} of 5 <span className="text-[#6E6B64]">{F.answered}</span>
               </span>
@@ -714,7 +714,7 @@ const Details: React.FC = () => {
   <div className="grid grid-cols-1 gap-12">
     <div className="flex flex-col gap-3">
       <Reveal>
-        <p className="type-micro text-[#6E6B64]">({contact.next.label})</p>
+        <p className="type-micro text-[#6E6B64]">{paren(contact.next.label)}</p>
       </Reveal>
       <Stagger step={0.08} className="flex flex-col">
         {contact.next.items.map((s, i) => (
@@ -730,11 +730,11 @@ const Details: React.FC = () => {
     </div>
 
     <Reveal className="flex flex-col gap-2 border-t border-[#DEDAD3] pt-6">
-      <p className="type-micro text-[#6E6B64]">({contact.elsewhereLabel})</p>
+      <p className="type-micro text-[#6E6B64]">{paren(contact.elsewhereLabel)}</p>
       <ul className="flex flex-wrap gap-x-6">
         {settings.social.map((s) => (
           <li key={s.label}>
-            <a href={s.href} target="_blank" rel="noreferrer" className="type-body inline-flex min-h-[44px] items-center text-[#2A2926]">
+            <a href={safeHref(s.href)} target="_blank" rel="noopener noreferrer" className="type-body inline-flex min-h-[44px] items-center text-[#2A2926]">
               <RollingText>{s.label}</RollingText>
             </a>
           </li>

@@ -5,6 +5,7 @@ import { Magnetic } from "@/components/ui/magnetic";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal } from "../motion/primitives";
 import { useContent } from "../cms/content";
+import { paren } from "../cms/text";
 
 /* Fullscreen with vendor fallbacks. iPhone Safari can't fullscreen an
    element, only a <video> (its native player), so that's the last resort. */
@@ -199,7 +200,7 @@ export const Showreel: React.FC = () => {
     <section id="showreel" aria-labelledby="showreel-heading" className="section-py w-full bg-[#F5F3EF]">
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
-          <p className="type-micro text-[#6E6B64]">({sr.label})</p>
+          <p className="type-micro text-[#6E6B64]">{paren(sr.label)}</p>
           <div className="flex items-baseline gap-2.5 pt-1">
             <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
               {sr.figure}
@@ -249,7 +250,7 @@ export const Showreel: React.FC = () => {
                 type="button"
                 onClick={togglePlay}
                 aria-label={playing ? "Pause showreel" : "Play showreel"}
-                className="grid h-10 w-10 min-[810px]:h-11 min-[810px]:w-11 cursor-pointer place-items-center bg-[#1C1B19] text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
+                className="grid h-11 w-11 cursor-pointer place-items-center bg-[#1C1B19] text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
               >
                 {playing ? <Pause className="h-4 w-4" strokeWidth={1.5} /> : <Play className="h-4 w-4" strokeWidth={1.5} />}
               </button>
@@ -261,7 +262,7 @@ export const Showreel: React.FC = () => {
                 onClick={toggleSound}
                 aria-pressed={!muted}
                 aria-label={muted ? "Turn sound on" : "Turn sound off"}
-                className="type-micro flex h-10 min-w-10 cursor-pointer items-center justify-center gap-2.5 bg-[#1C1B19] px-3 min-[810px]:h-11 min-[810px]:px-4 text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
+                className="type-micro flex h-11 min-w-11 cursor-pointer items-center justify-center gap-2.5 bg-[#1C1B19] px-3 min-[810px]:px-4 text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
               >
                 {muted ? <VolumeX className="h-4 w-4" strokeWidth={1.5} /> : <Volume2 className="h-4 w-4" strokeWidth={1.5} />}
                 <span className="hidden min-[810px]:inline">{muted ? sr.soundOnLabel : sr.soundOffLabel}</span>
@@ -274,7 +275,7 @@ export const Showreel: React.FC = () => {
                 aria-pressed={isFull}
                 aria-label={isFull ? "Exit full screen" : "Watch full screen"}
                 title={isFull ? "Exit full screen (Esc)" : "Full screen"}
-                className="grid h-10 w-10 min-[810px]:h-11 min-[810px]:w-11 cursor-pointer place-items-center bg-[#1C1B19] text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
+                className="grid h-11 w-11 cursor-pointer place-items-center bg-[#1C1B19] text-[#F5F3EF] transition-colors duration-300 hover:bg-[#8E9A8B] hover:text-[#1C1B19]"
               >
                 {isFull ? <Minimize className="h-4 w-4" strokeWidth={1.5} /> : <Maximize className="h-4 w-4" strokeWidth={1.5} />}
               </button>

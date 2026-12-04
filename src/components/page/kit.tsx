@@ -4,6 +4,7 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal } from "../../motion/primitives";
 import { Plate } from "../Plate";
+import { paren } from "../../cms/text";
 
 /* The inner-page kit. Every size here is lifted from the home page so the
    whole site reads as one system:
@@ -76,7 +77,7 @@ export const ContextRow: React.FC<{ label: string; context: string[]; dark?: boo
   live,
 }) => (
   <div className="editorial-gutter grid grid-cols-2 gap-x-3 gap-y-2 min-[810px]:grid-cols-12">
-    <p className={`type-micro min-[810px]:col-span-4 ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>({label})</p>
+    <p className={`type-micro min-[810px]:col-span-4 ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{paren(label)}</p>
     {context.map((c, i) => (
       <p
         key={i}
@@ -147,13 +148,13 @@ export const SectionHead: React.FC<{
 }> = ({ id, label, title, muted, count, dark = false, className = "" }) => (
   <div className={`grid grid-cols-1 gap-8 pb-12 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16 ${className}`}>
     <Reveal className="flex flex-col gap-3 min-[810px]:col-span-4">
-      <p className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>({label})</p>
+      <p className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{paren(label)}</p>
       {count ? (
         <div className="flex items-baseline gap-2.5 pt-1">
           <span className="text-[22px] font-light leading-none tracking-[-0.02em] tabular-nums min-[810px]:text-[26px]">
             {count.value}
           </span>
-          <span className={`type-micro ${dark ? "text-[#F5F3EF]/50" : "text-[#8A867E]"}`}>{count.text}</span>
+          <span className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{count.text}</span>
         </div>
       ) : null}
     </Reveal>
@@ -197,7 +198,7 @@ export const ExpandingPlate: React.FC<{
           />
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0D0D0C]/45 to-transparent" />
           <span aria-hidden="true" className="type-micro absolute left-4 top-4 text-[#F5F3EF] min-[810px]:left-5 min-[810px]:top-5">
-            ({fig})
+            {paren(fig)}
           </span>
           {corner ? (
             <span aria-hidden="true" className="type-micro absolute right-4 top-4 text-[#F5F3EF] min-[810px]:right-5 min-[810px]:top-5">

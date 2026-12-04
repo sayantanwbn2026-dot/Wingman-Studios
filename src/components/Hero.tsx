@@ -4,6 +4,7 @@ import { useContent } from "../cms/content";
 import { srcSetFor } from "../cms/images";
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { BrandWordmark, RollingText } from "./RollingText";
+import { usePreloaded } from "../motion/stage";
 
 export const Hero: React.FC = () => {
   const reducedMotion = useReducedMotion();
@@ -20,6 +21,8 @@ export const Hero: React.FC = () => {
   // Off screen (or in a background tab) the slideshow, its timer and the video
   // all stop, so the hero costs nothing while the visitor reads further down.
   const [onScreen, setOnScreen] = useState(true);
+  // The first slide gets its full time once the opening preloader lifts.
+  const preloaded = usePreloaded();
 
   useEffect(() => {
     const node = sectionRef.current;
@@ -93,7 +96,7 @@ export const Hero: React.FC = () => {
       setProgress(100);
       return;
     }
-    if (!onScreen) return;
+    if (!onScreen || !preloaded) return;
 
     let rafId = 0;
     const startTime = performance.now();
@@ -112,7 +115,7 @@ export const Hero: React.FC = () => {
 
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
-  }, [currentIndex, reducedMotion, onScreen, goToNext, setProgress, SLIDE_INTERVAL_MS]);
+  }, [currentIndex, reducedMotion, onScreen, preloaded, goToNext, setProgress, SLIDE_INTERVAL_MS]);
 
   const onSectionKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.key === "ArrowRight") {
@@ -164,6 +167,8 @@ export const Hero: React.FC = () => {
                   sizes="100vw"
                   alt={slide.alt}
                   loading={idx === 0 ? "eager" : "lazy"}
+                  fetchPriority={idx === 0 ? "high" : "auto"}
+                  data-critical={idx === 0 ? "" : undefined}
                   decoding="async"
                   draggable={false}
                   className="h-full w-full select-none object-cover"
@@ -175,6 +180,7 @@ export const Hero: React.FC = () => {
                   }}
                   src={slide.src}
                   poster={slide.poster}
+                  data-critical={idx === 0 ? "" : undefined}
                   muted
                   playsInline
                   loop
@@ -231,7 +237,7 @@ export const Hero: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollToSection("statement", reducedMotion)}
-              className="pointer-events-auto type-micro inline-flex min-h-[32px] cursor-pointer items-center text-[#F5F3EF]"
+              className="pointer-events-auto type-micro -my-1.5 inline-flex min-h-[44px] cursor-pointer items-center text-[#F5F3EF]"
             >
               <RollingText>{hero.scrollLabel}</RollingText>
             </button>

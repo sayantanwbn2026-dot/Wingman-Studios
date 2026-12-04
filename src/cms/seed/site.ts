@@ -40,6 +40,11 @@ export const settings = {
   copyright: "© 2026 Wingman Studio",
   seo: {
     siteName: "Wingman Studio",
+    /** The live address, e.g. https://wingman.studio — for search engines and
+     *  link previews. Empty: the Vercel production address is used. */
+    siteUrl: "",
+    /** The picture link previews show (WhatsApp, LinkedIn, iMessage…). */
+    shareImage: "/og.jpg",
     home: {
       title: "Wingman Studio — Web, brand & growth studio, India",
       description:

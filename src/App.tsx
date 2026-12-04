@@ -16,7 +16,8 @@ import { LegalPage } from "./pages/LegalPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ServicesPage } from "./pages/ServicesPage";
 import { WorkPage } from "./pages/WorkPage";
-import { usePath } from "./router";
+import { setRouteWarmer, usePath } from "./router";
+import { srcSetFor } from "./cms/images";
 import { resolve, routeMeta, type Route } from "./routes";
 import { useContent } from "./cms/content";
 import { ScrollProgressBar } from "./motion/primitives";
@@ -40,6 +41,42 @@ export function App() {
     document.title = meta.title;
     document.querySelector('meta[name="description"]')?.setAttribute("content", meta.description);
   }, [meta.title, meta.description]);
+
+  // Unknown addresses show the 404 page; keep them out of search results.
+  const notFound = resolve(path, content.projects.map((p) => p.slug)).kind === "notfound";
+  useEffect(() => {
+    let tag = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    if (notFound) {
+      if (!tag) {
+        tag = document.createElement("meta");
+        tag.name = "robots";
+        document.head.appendChild(tag);
+      }
+      tag.content = "noindex";
+    } else tag?.remove();
+  }, [notFound]);
+
+  // What each page shows first, so links can start loading it on touch/hover.
+  useEffect(() => {
+    const slugs = content.projects.map((p) => p.slug);
+    const img = (src: string, sizes: string) => ({ src, srcSet: srcSetFor(src), sizes });
+    setRouteWarmer((to) => {
+      const r = resolve(to, slugs);
+      if (r.kind === "case") {
+        const p = content.projects.find((x) => x.slug === r.slug);
+        return p?.cover ? [img(p.cover, "100vw")] : [];
+      }
+      if (r.kind === "work")
+        return content.projects.slice(0, 2).filter((p) => p.cover).map((p) => img(p.cover, "(min-width: 810px) 50vw, 100vw"));
+      if (r.kind === "home") {
+        const first = content.home.hero.slides[0];
+        if (!first) return [];
+        return first.type === "image" ? [img(first.src, "100vw")] : first.poster ? [{ src: first.poster }] : [];
+      }
+      return [];
+    });
+    return () => setRouteWarmer(null);
+  }, [content]);
 
   // Land on a section when the page is opened with one in the URL (/#faq).
   useEffect(() => {

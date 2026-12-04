@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
-import { linkProps } from "../router";
+import { linkProps, warmRoute } from "../router";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useContent } from "../cms/content";
 import { smallImage, srcSetFor } from "../cms/images";
 
@@ -49,7 +50,12 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
     mass: 0.35,
     restDelta: 0.001,
   });
-  const plateY = useTransform(smooth, [0, 1], [56, -56]);
+  // Phones get a shorter travel: the plate shares the card with the text
+  // below it and must never ride over it.
+  const phone = useMediaQuery("(max-width: 809px)");
+  const travel = useRef(56);
+  travel.current = phone ? 22 : 56;
+  const plateY = useTransform(smooth, (v) => travel.current * (1 - 2 * v));
 
   const setRefs = (node: HTMLElement | null) => {
     ref.current = node;
@@ -95,13 +101,14 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         {...linkProps(project.slug)}
         data-cursor-label={viewLabel}
         onPointerEnter={(e) => {
+          warmRoute(project.slug);
           rectRef.current = e.currentTarget.getBoundingClientRect();
           setHovered(true);
         }}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
         aria-label={`${project.title} (${project.year}) — ${project.category}`}
-        className="group relative flex h-full w-full items-center justify-center outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#F5F3EF]"
+        className="group relative flex h-full w-full flex-col items-center justify-center outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#F5F3EF] min-[810px]:flex-row"
       >
         {/* Diffuse Blurred Photographic Atmosphere (enlarged so soft edges stay outside frame) */}
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
@@ -135,13 +142,13 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
 
         {/* Central Sharp Portrait Editorial Plate (zero border radius, no shadow, warm placeholder surface) */}
         <motion.div
-          className="parallax-layer relative z-10 flex items-center justify-center"
+          className="parallax-layer relative z-10 flex min-h-0 w-full flex-1 items-center justify-center pt-14 min-[810px]:w-auto min-[810px]:flex-none min-[810px]:pt-0"
           style={reducedMotion ? undefined : { y: plateY }}
         >
         <div
           ref={plateRef}
           data-project-index={index}
-          className="relative z-10 w-[70vw] max-w-[320px] min-[810px]:w-[var(--plate-w)] min-[810px]:max-w-none aspect-[3/4] overflow-hidden bg-[#ECE9E3] -translate-y-5 min-[810px]:translate-y-0"
+          className="relative z-10 aspect-[3/4] h-auto max-h-full w-[66vw] max-w-[300px] overflow-hidden bg-[#ECE9E3] min-[810px]:max-h-none min-[810px]:w-[var(--plate-w)] min-[810px]:max-w-none"
           style={{
             opacity: 1,
             transform: visible ? undefined : "translate3d(0, 14px, 0)",
@@ -178,7 +185,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         </motion.div>
 
         {/* Flanking Title (Left) & Year (Right) */}
-        <div className="pointer-events-none absolute inset-0 z-20 flex items-end min-[810px]:items-center justify-between editorial-gutter pb-[92px] min-[810px]:pb-0">
+        <div className="pointer-events-none relative z-20 flex w-full items-baseline justify-between gap-4 editorial-gutter pt-6 min-[810px]:absolute min-[810px]:inset-0 min-[810px]:items-center min-[810px]:pt-0">
           <h3 className="font-normal text-[20px] min-[810px]:text-[24px] min-[1200px]:text-[28px] leading-[1.15] tracking-[-0.02em] text-[#F5F3EF]">
             {project.title}
           </h3>
@@ -203,7 +210,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
           </div>
         </motion.div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 editorial-gutter flex flex-col gap-1.5 min-[810px]:hidden">
+        <div className="pointer-events-none relative z-20 flex w-full flex-col gap-1.5 editorial-gutter pb-6 pt-2.5 min-[810px]:hidden">
           <span className="type-micro text-[#F5F3EF]">{project.category}</span>
           <p className="type-small max-w-[42ch] leading-[1.45] text-[#F5F3EF]/70 line-clamp-2">{project.description}</p>
         </div>

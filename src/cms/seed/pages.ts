@@ -292,7 +292,7 @@ export const about = {
     aside: "Est. 2026",
   },
   story: {
-    label: "(01) Story",
+    label: "01 Story",
     title: "Fourteen years in the making.",
     muted: "Agency side, then client side, then our own studio in 2026.",
     milestones: [
@@ -320,7 +320,7 @@ export const about = {
 ],
   },
   founders: {
-    label: "(02) Founders",
+    label: "02 Founders",
     figureLabel: "Founders, every project",
     title: "Two founders, on every project.",
     muted: "No account managers in between — the people on the first call do the work.",

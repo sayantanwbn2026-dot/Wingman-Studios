@@ -2,6 +2,7 @@ import React from "react";
 import { useContent } from "../cms/content";
 import { useInViewReveal } from "../hooks/useStudioUtils";
 import { Reveal, Stagger, StaggerItem } from "../motion/primitives";
+import { paren } from "../cms/text";
 
 export const Clients: React.FC = () => {
   const { ref } = useInViewReveal<HTMLElement>(0.12);
@@ -17,7 +18,7 @@ export const Clients: React.FC = () => {
       <div className="flex flex-col gap-8 w-full">
         <Reveal as="h2" y={8} duration={0.6}>
           <span id="clients-heading" className="type-micro text-[#6E6B64]">
-            ({home.clients.label})
+            {paren(home.clients.label)}
           </span>
         </Reveal>
 

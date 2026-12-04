@@ -5,6 +5,7 @@ import { Magnetic } from "@/components/ui/magnetic";
 import { useContent } from "../cms/content";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal } from "../motion/primitives";
+import { paren } from "../cms/text";
 
 const INTERVAL = 7000;
 
@@ -70,7 +71,7 @@ const VoicesInner: React.FC = () => {
       <div className="grid grid-cols-1 gap-10 min-[810px]:grid-cols-12 min-[810px]:gap-3">
         <Reveal className="min-[810px]:col-span-4 flex flex-col justify-between gap-10">
           <div className="flex flex-col gap-3">
-            <p className="type-micro text-[#F5F3EF]/60">({vh.label})</p>
+            <p className="type-micro text-[#F5F3EF]/60">{paren(vh.label)}</p>
             <p className="type-micro tabular-nums text-[#F5F3EF]/40">
               {String(index + 1).padStart(2, "0")} / {String(TESTIMONIALS.length).padStart(2, "0")}
             </p>

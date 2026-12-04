@@ -4,6 +4,7 @@ import { CountUp } from "@/components/ui/count-up";
 import { useContent } from "../cms/content";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal } from "../motion/primitives";
+import { paren } from "../cms/text";
 
 /* Results: four numbers that count up the first time they're seen, each with a
    hairline that draws in underneath. Hovering a cell warms its ground. */
@@ -18,7 +19,7 @@ export const Results: React.FC = () => {
       <div className="grid grid-cols-1 gap-8 pb-12 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16">
         <Reveal className="min-[810px]:col-span-4">
           <h2 id="results-heading" className="type-micro text-[#6E6B64]">
-            ({rh.label})
+            {paren(rh.label)}
           </h2>
         </Reveal>
         <Reveal delay={0.06} className="min-[810px]:col-span-8">

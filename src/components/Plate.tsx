@@ -34,6 +34,8 @@ export const Plate: React.FC<{
         alt={alt}
         draggable={false}
         loading={eager ? "eager" : "lazy"}
+        fetchPriority={eager ? "high" : "auto"}
+        data-critical={eager ? "" : undefined}
         decoding="async"
         onLoad={() => setLoaded(true)}
         style={imgStyle}

@@ -10,7 +10,7 @@ import { ProcessTrack } from "../components/ProcessTrack";
 import { RollingText } from "../components/RollingText";
 import { useContent } from "../cms/content";
 import type { Docs } from "../cms/seed";
-import { fill } from "../cms/text";
+import { fill, paren } from "../cms/text";
 import { Plate } from "../components/Plate";
 
 type ServiceItem = Docs["services"]["items"][number];
@@ -81,7 +81,7 @@ const ServicesMasthead: React.FC = () => {
       </div>
 
       <nav aria-label="Services on this page" className="editorial-gutter pb-16 min-[810px]:pb-20">
-        <p className="type-micro mb-3 text-[#6E6B64]">({sp.lineLabel})</p>
+        <p className="type-micro mb-3 text-[#6E6B64]">{paren(sp.lineLabel)}</p>
         <div ref={wrapRef} className="relative">
           {/* The line (≥1024) */}
           {geo ? (
@@ -191,7 +191,7 @@ const ServicesMasthead: React.FC = () => {
                   className="group flex min-h-[96px] flex-col justify-between gap-5 px-4 py-5 text-[#2A2926] transition-colors duration-500 hover:bg-[#ECE9E3] min-[1024px]:min-h-[132px] min-[1024px]:p-5"
                 >
                   <span className="flex items-baseline justify-between">
-                    <span className="type-micro tabular-nums text-[#A9A59D] transition-colors group-hover:text-[#2A2926]">({s.number})</span>
+                    <span className="type-micro tabular-nums text-[#A9A59D] transition-colors group-hover:text-[#2A2926]">{paren(s.number)}</span>
                     <ArrowDownRight
                       className="h-4 w-4 text-[#8A867E] transition-transform duration-500 group-hover:translate-y-0.5 group-hover:text-[#2A2926]"
                       strokeWidth={1.5}
@@ -199,7 +199,7 @@ const ServicesMasthead: React.FC = () => {
                   </span>
                   <span className="flex flex-col gap-1.5">
                     <span className={TYPE.item}>{s.title}</span>
-                    <span className="type-micro text-[#8A867E]">{s.disciplines}</span>
+                    <span className="type-micro text-[#6E6B64]">{s.disciplines}</span>
                   </span>
                 </a>
               </motion.li>
@@ -321,7 +321,7 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
               <Plate src={s.previewImage} alt={s.previewAlt} tone={dark ? "dark" : "light"} sizes="(min-width: 1024px) 40vw, 100vw" className="aspect-[4/5] w-full" />
             )}
             <div className="flex items-baseline justify-between pt-3">
-              <span className={`type-micro tabular-nums ${faint}`}>({s.number}) / 04</span>
+              <span className={`type-micro tabular-nums ${faint}`}>{paren(s.number)} / 04</span>
               <span className={`type-micro ${soft}`}>{g ? g.caption : s.title}</span>
             </div>
           </div>
@@ -329,7 +329,7 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
 
         <div className="flex flex-col gap-8 min-[1024px]:col-span-6 min-[1024px]:col-start-7 min-[1024px]:gap-7 min-[1024px]:[@media(max-height:800px)]:gap-5">
           <div className="flex flex-col gap-4 min-[1024px]:[@media(max-height:800px)]:gap-3">
-            <p className={`type-micro ${soft}`}>({s.number}) {L.serviceLabel}</p>
+            <p className={`type-micro ${soft}`}>{paren(s.number)} {L.serviceLabel}</p>
             <MaskedTitle
               as="h2"
               id={`${anchor(s)}-title`}

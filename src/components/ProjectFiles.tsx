@@ -6,6 +6,7 @@ import { useContent } from "../cms/content";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal } from "../motion/primitives";
+import { paren } from "../cms/text";
 
 /* Project Files: one folder per discipline on a dark table. The tabs swap which
    folder is out; the folder itself is the frosted-folder component, re-toned to
@@ -36,6 +37,8 @@ const ProjectFilesInner: React.FC = () => {
   // animated clip-path repaints the whole frosted stage every frame).
   const curtain = useTransform(p, [0, 1], [1, 0]);
   const stageScale = useTransform(p, [0, 1], [0.96, 1]);
+  // The corner label waits for the curtains, so it is never half covered.
+  const labelOpacity = useTransform(p, [0.72, 1], [0, 1]);
 
   // Direction of travel (1 = next, -1 = previous) so the incoming folder
   // slides in from the side it was asked for.
@@ -89,12 +92,12 @@ const ProjectFilesInner: React.FC = () => {
       {/* Heading row */}
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
-          <p className="type-micro text-[#6E6B64]">({pf.label})</p>
+          <p className="type-micro text-[#6E6B64]">{paren(pf.label)}</p>
           <div className="flex items-baseline gap-2.5 pt-1">
             <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
               {String(activeIndex + 1).padStart(2, "0")}
             </span>
-            <span className="type-micro text-[#8A867E]">
+            <span className="type-micro text-[#6E6B64]">
               of {String(PROJECT_FILES.length).padStart(2, "0")} {pf.countLabel}
             </span>
           </div>
@@ -200,7 +203,10 @@ const ProjectFilesInner: React.FC = () => {
           </>
         )}
         {/* File label pinned to the table corner */}
-        <div className="pointer-events-none absolute left-0 right-0 top-0 z-10 editorial-gutter flex flex-col items-start gap-1.5 pt-5 min-[810px]:flex-row min-[810px]:items-center min-[810px]:justify-between">
+        <motion.div
+          className="pointer-events-none absolute left-0 right-0 top-0 z-10 editorial-gutter flex flex-col items-start gap-1.5 pt-5 min-[810px]:flex-row min-[810px]:items-center min-[810px]:justify-between"
+          style={reducedMotion ? undefined : { opacity: labelOpacity }}
+        >
           <AnimatePresence mode="wait">
             <motion.span
               key={active.id}
@@ -216,7 +222,7 @@ const ProjectFilesInner: React.FC = () => {
           <span className="type-micro text-[#F5F3EF]/60">
             {touch ? (isOpen ? pf.hintSwipeClose : pf.hintSwipeOpen) : isOpen ? pf.hintEsc : pf.hintClick}
           </span>
-        </div>
+        </motion.div>
 
         {/* Carousel: previous / next, each named for the file it leads to */}
         {[-1, 1].map((d) => {

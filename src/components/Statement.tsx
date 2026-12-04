@@ -7,6 +7,7 @@ import { Parallax } from "../motion/primitives";
 import { RollingText } from "./RollingText";
 import { useContent } from "../cms/content";
 import { CmsLink } from "./CmsLink";
+import { paren } from "../cms/text";
 
 export const Statement: React.FC = () => {
   const { ref, visible } = useInViewReveal<HTMLElement>(0.15);
@@ -33,7 +34,7 @@ export const Statement: React.FC = () => {
               : "opacity 650ms linear, transform 750ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
-          <p className="type-micro text-[#6E6B64]">({st.label})</p>
+          <p className="type-micro text-[#6E6B64]">{paren(st.label)}</p>
           <div className="flex items-baseline gap-2.5 pt-1">
             <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
               {st.figure}

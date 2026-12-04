@@ -13,3 +13,24 @@ export function splitHref(href: string): { page: string; targetId?: string } {
 
 /** Links that leave the site (or open mail) are plain <a> tags. */
 export const isExternal = (href: string) => /^(https?:|mailto:|tel:)/i.test(href);
+
+/** A link from the CMS, made safe to put in an href: site paths, in-page
+ *  anchors, web, mail and phone links pass; anything else (javascript:,
+ *  data:, …) becomes a harmless "#". "about" is read as "/about". */
+export function safeHref(href: string | undefined): string {
+  const h = (href ?? "").trim();
+  if (!h) return "#";
+  if (/^(https?:\/\/|mailto:|tel:)/i.test(h)) return h;
+  if (h.startsWith("//")) return "#";
+  if (h.startsWith("/") || h.startsWith("#")) return h;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(h)) return "#";
+  return `/${h}`;
+}
+
+/** A label in brackets, "(Story)", without doubling brackets the text
+ *  already has: "(01) Story" stays as it is. */
+export function paren(label: string | number | undefined): string {
+  const t = String(label ?? "").trim();
+  if (!t) return "";
+  return t.startsWith("(") ? t : `(${t})`;
+}

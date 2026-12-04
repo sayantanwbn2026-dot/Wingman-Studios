@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useContent } from "../cms/content";
-import { isExternal, splitHref } from "../cms/text";
+import { isExternal, safeHref, splitHref, paren } from "../cms/text";
 import {
   useReducedMotion,
 } from "../hooks/useStudioUtils";
-import { navigate, usePath } from "../router";
+import { navigate, usePath, warmRoute } from "../router";
 import { RollingText } from "./RollingText";
 import { StudioClock } from "./StudioClock";
 
@@ -139,18 +139,25 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
             className="min-[1200px]:col-span-7 border-t border-[#F5F3EF]/16"
           >
             {MENU_DESTINATIONS.map((raw, idx) => {
-              const item = { ...raw, ...splitHref(raw.href) };
-              const external = isExternal(raw.href);
+              const href = safeHref(raw.href);
+              const item = { ...raw, ...splitHref(href) };
+              const external = isExternal(href);
               // "You are here" only for the page itself, not a section of it.
               const current = !external && !item.targetId && (item.page === path || (item.page !== "/" && path.startsWith(`${item.page}/`)));
               return (
               <a
                 key={item.number + item.label}
-                href={raw.href}
+                href={href}
                 aria-current={current ? "page" : undefined}
                 tabIndex={open ? 0 : -1}
-                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseEnter={() => {
+                  setHoveredIdx(idx);
+                  if (!external) warmRoute(item.page);
+                }}
                 onFocus={() => setHoveredIdx(idx)}
+                onTouchStart={() => {
+                  if (!external) warmRoute(item.page);
+                }}
                 onClick={(e) => {
                   if (external) return;
                   e.preventDefault();
@@ -162,7 +169,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
               >
                 <div className="flex items-baseline gap-6 min-[810px]:gap-10">
                   <span className="type-micro tabular-nums text-[#8A867E]">
-                    ({item.number})
+                    {paren(item.number)}
                   </span>
                   <span className="type-editorial-lg">
                     <RollingText>{item.label}</RollingText>
@@ -214,7 +221,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
               {settings.social.map((soc) => (
                 <a
                   key={soc.label}
-                  href={soc.href}
+                  href={safeHref(soc.href)}
                   target="_blank"
                   rel="noopener noreferrer"
                   tabIndex={open ? 0 : -1}

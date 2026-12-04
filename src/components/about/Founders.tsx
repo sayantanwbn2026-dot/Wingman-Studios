@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import React from "react";
 import { useContent } from "../../cms/content";
-import { fill, pad2 } from "../../cms/text";
+import { fill, pad2, paren } from "../../cms/text";
 import { Reveal, Stagger, StaggerItem } from "../../motion/primitives";
 import { Plate } from "../Plate";
 import { RollingText } from "../RollingText";
@@ -19,7 +19,7 @@ export const Founders: React.FC = () => {
     <section id="founders" aria-labelledby="founders-heading" className="section-py editorial-gutter w-full bg-[#F5F3EF]">
       <div className="grid grid-cols-1 gap-8 pb-12 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16">
         <Reveal className="flex flex-col gap-3 min-[810px]:col-span-4">
-          <p className="type-micro text-[#6E6B64]">({fh.label})</p>
+          <p className="type-micro text-[#6E6B64]">{paren(fh.label)}</p>
           <div className="flex items-baseline gap-2.5 pt-1">
             <span className="text-[22px] font-light leading-none tracking-[-0.02em] tabular-nums text-[#2A2926] min-[810px]:text-[26px]">
               {pad2(people.length)}

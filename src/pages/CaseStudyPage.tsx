@@ -27,6 +27,7 @@ import { RollingText } from "../components/RollingText";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, ParallaxMedia, Reveal } from "../motion/primitives";
 import { linkProps } from "../router";
+import { paren } from "../cms/text";
 
 /* A project page, built from the blocks arranged for it in the CMS: the
    cover and its facts, then each block in order (brief, the scroll-played
@@ -103,7 +104,7 @@ const Cover: React.FC<{ c: Project; index: number; total: number }> = ({ c, inde
   return (
     <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] min-[810px]:pt-[88px]">
       <div className="editorial-gutter grid grid-cols-2 gap-x-3 gap-y-2 min-[810px]:grid-cols-12">
-        <a {...linkProps("/work")} className="type-micro inline-flex w-fit items-center gap-1.5 py-3 -my-3 text-[#6E6B64] hover:text-[#2A2926] min-[810px]:col-span-4">
+        <a {...linkProps("/work")} className="type-micro -my-3 inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[#6E6B64] hover:text-[#2A2926] min-[810px]:col-span-4">
           <ArrowLeft className="h-3 w-3" strokeWidth={1.5} />
           <RollingText>{L.backLabel}</RollingText>
         </a>
@@ -157,7 +158,7 @@ const Brief: React.FC<{ b: BriefBlock }> = ({ b }) => (
     {b.approach ? (
       <div className="grid grid-cols-1 gap-6 min-[810px]:grid-cols-12 min-[810px]:gap-3">
         <Reveal className="min-[810px]:col-span-4">
-          <p className="type-micro text-[#6E6B64]">({b.approachLabel})</p>
+          <p className="type-micro text-[#6E6B64]">{paren(b.approachLabel)}</p>
         </Reveal>
         <div className="min-[810px]:col-span-8">
           <ScrubText text={b.approach} className="type-lead max-w-[46ch] text-[#2A2926]" />
@@ -372,7 +373,7 @@ const Quote: React.FC<{ b: QuoteBlock }> = ({ b }) =>
     <section aria-label={b.label || "Quote"} className="section-pb editorial-gutter w-full bg-[#F5F3EF]">
       <div className="grid grid-cols-1 gap-8 border-t border-[#DEDAD3] pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pt-20">
         <Reveal className="min-[810px]:col-span-4">
-          <p className="type-micro text-[#6E6B64]">({b.label})</p>
+          <p className="type-micro text-[#6E6B64]">{paren(b.label)}</p>
         </Reveal>
         <figure className="flex flex-col gap-8 min-[810px]:col-span-8">
           <blockquote>
@@ -424,7 +425,7 @@ const NextProject: React.FC<{ next: Project; index: number; total: number }> = (
     <section ref={ref} aria-label={L.nextLabel} className="w-full bg-[#1C1B19] text-[#F5F3EF]">
       <a {...linkProps(`/work/${next.slug}`)} data-cursor-label="Next" className="group relative block">
         <div className="editorial-gutter flex items-baseline justify-between pt-16 min-[810px]:pt-24">
-          <span className="type-micro text-[#F5F3EF]/60">({L.nextLabel})</span>
+          <span className="type-micro text-[#F5F3EF]/60">{paren(L.nextLabel)}</span>
           <span className="type-micro tabular-nums text-[#F5F3EF]/60">
             {pad2(index + 1)} / {pad2(total)}
           </span>

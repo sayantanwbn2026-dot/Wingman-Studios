@@ -10,7 +10,7 @@ Everything on the website — every word, image, link, list, project page, secti
 2. Sign in with the email and password of your editor account.
 3. Forgot it? Use **Forgot your password?** on the sign-in screen; the reset link brings you back to `/admin`.
 
-The **first** account that ever signs in becomes the first editor, and the CMS loads the site's current content into the database automatically. After that, only editors can change anything; add more under **Editors & account**.
+Only **editors** can change anything. Nobody can make themselves an editor: an existing editor adds people under **Editors & account** (their account must exist in Supabase first). Five wrong passwords in a row pause sign-in on that browser for 30 seconds, doubling each time.
 
 ---
 
@@ -68,21 +68,35 @@ New projects start as **drafts** (not on the site). Switch to **Published** when
 
 ## One-time setup (Supabase)
 
-Already done: the Supabase project **Wingman Studios** (`yebllvfefexyorvgqcqj`, Mumbai region) has the tables, security rules, history and `media` bucket, and holds all of the site's content and its four projects. The site and the CMS are connected to it in `src/cms/config.ts`, so no Vercel variables are needed.
+Done: the Supabase project **Wingman Studios** (`yebllvfefexyorvgqcqj`, Mumbai) holds the tables, security rules, history, the `media` bucket and all of the site's content. Your account is the editor. The site and the CMS are connected in `src/cms/config.ts`.
 
-What's left for you, in the Supabase dashboard:
+Still worth doing in the Supabase dashboard:
 
-1. **Lock sign-ups first.** **Authentication → Sign In / Providers**: turn off **Allow new users to sign up**. The first account to sign in becomes the editor, so nobody else should be able to create one.
-2. **Create your editor account.** **Authentication → Users → Add user → Create new user**: your email and a password, with **Auto Confirm User** on.
-3. **Password resets.** **Authentication → URL Configuration**: set the Site URL to your domain and add `https://<your-site>/admin/` to the redirect URLs.
-4. Sign in at `/admin`. That makes you the first editor; add others later under **Editors & account**.
+1. **Turn off public sign-ups.** **Authentication → Sign In / Providers**: switch off **Allow new users to sign up**. Strangers could only ever create a powerless account (they can't become editors), but there's no reason to let them.
+2. **Password resets.** **Authentication → URL Configuration**: set the Site URL to your domain and add `https://<your-site>/admin/` to the redirect URLs.
+3. **Leaked-password check** (paid plans): **Authentication → Providers → Email**: turn on **Prevent use of leaked passwords**.
+4. In the CMS, **Site → Studio & SEO → Search titles and descriptions**: set **Site address** to your domain once it's live (e.g. `https://wingman.studio`), then redeploy. It's used for the sitemap, Google and link previews (until then the Vercel address is used).
 
-To point the site at a different Supabase project, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the anon/publishable key) in Vercel, run `supabase/migrations/20261203000000_cms.sql` and then `supabase/seed.sql` in its SQL Editor, and redeploy.
+**Adding another editor:** create their account in **Authentication → Users → Add user** (with **Auto Confirm User** on), then add their email in the CMS under **Editors & account**.
+
+**Locked out (no editors left):** in the Supabase **SQL Editor**, run
+`insert into public.cms_admins (user_id, email) select id, email from auth.users where email = 'you@example.com';`
+
+**A new Supabase project:** run every file in `supabase/migrations/` in order, then `supabase/seed.sql`, in its SQL Editor; set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the anon/publishable key) in Vercel; create your account and run the line above to make it the editor; redeploy.
+
+## Security
+
+- The database only lets visitors **read** published content; every write checks that the signed-in account is an editor (row-level security, tested against a signed-in stranger: every write is refused).
+- Uploads are checked by their real contents (not the file name) and must be JPG, PNG, WebP, GIF, AVIF, SVG, MP4, WebM or PDF; SVGs with scripts are refused.
+- Links typed into the CMS can only be site pages, `https://`, `mailto:` or `tel:` — anything else (e.g. `javascript:`) is made harmless.
+- `vercel.json` sends security headers on every page: a content security policy, no framing by other sites, no MIME sniffing, HTTPS only.
+- There are no secret keys in the code: the key in `src/cms/config.ts` is Supabase's public one, which can only do what the security rules allow.
 
 ## How it works (for developers)
 
 - `src/cms/` — the content model. `seed/` holds every document as the site launched; `content.tsx` serves content to the site (browser cache → live fetch from Supabase → seed fallback) and accepts drafts from the CMS preview (`?cms-preview`).
 - `src/admin/` — the CMS app, built separately (`vite.admin.config.ts`) to `dist/admin/index.html`, so visitors never download it.
 - `supabase/migrations/` — tables (`site_documents`, `projects`, `content_versions`, `cms_admins`), row-level security, history triggers and the `media` bucket.
-- At build time, page titles and descriptions (and the list of project pages) come from the live CMS when it's reachable, so search engines see current text after each deploy.
+- At build time, page titles and descriptions (and the list of project pages) come from the live CMS when it's reachable, so search engines see current text after each deploy. The build also writes `robots.txt`, `sitemap.xml` (when the site address is known), canonical links and the share image.
+- The opening preloader is part of `index.html`, so it paints before any script runs; `src/components/Preloader.tsx` takes it over and lifts it once the fonts and the first image on screen have loaded (1.25–4.2s).
 - `npm run dev:admin` runs the CMS locally on port 5174; `npm run cms:seed-sql` regenerates `supabase/seed.sql` from the seed.

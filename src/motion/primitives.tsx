@@ -1,6 +1,7 @@
-import { motion, useReducedMotion as useFramerReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useInView, useReducedMotion as useFramerReducedMotion, useScroll, useSpring, useTransform } from "framer-motion";
 import type { HTMLMotionProps, Variants } from "framer-motion";
 import React, { useRef } from "react";
+import { usePreloaded } from "./stage";
 
 /** Shared editorial easing — matches the CSS transitions already used in the site. */
 export const EASE_EDITORIAL = [0.22, 1, 0.36, 1] as const;
@@ -30,14 +31,18 @@ export const Reveal: React.FC<RevealProps> = ({
 }) => {
   const reduced = useFramerReducedMotion();
   const Tag = (motion as never as Record<string, React.ElementType>)[as as string];
+  const ref = useRef<HTMLElement | null>(null);
+  const inView = useInView(ref, VIEWPORT);
+  // Held back until the opening preloader lifts, so it plays in view.
+  const ready = usePreloaded();
 
   if (reduced) return <Tag {...rest}>{children}</Tag>;
 
   return (
     <Tag
+      ref={ref}
       initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={VIEWPORT}
+      animate={inView && ready ? { opacity: 1, y: 0 } : { opacity: 0, y }}
       transition={{ duration, delay, ease: EASE_EDITORIAL }}
       {...rest}
     >
@@ -51,6 +56,9 @@ export const Stagger: React.FC<
   { children: React.ReactNode; step?: number; delay?: number } & Omit<HTMLMotionProps<"div">, "children">
 > = ({ children, step = 0.07, delay = 0, ...rest }) => {
   const reduced = useFramerReducedMotion();
+  const ref = useRef<HTMLDivElement | null>(null);
+  const inView = useInView(ref, VIEWPORT);
+  const ready = usePreloaded();
   if (reduced) return <div {...(rest as React.HTMLAttributes<HTMLDivElement>)}>{children}</div>;
 
   const variants: Variants = {
@@ -59,7 +67,7 @@ export const Stagger: React.FC<
   };
 
   return (
-    <motion.div initial="hidden" whileInView="shown" viewport={VIEWPORT} variants={variants} {...rest}>
+    <motion.div ref={ref} initial="hidden" animate={inView && ready ? "shown" : "hidden"} variants={variants} {...rest}>
       {children}
     </motion.div>
   );

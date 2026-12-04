@@ -9,6 +9,48 @@
       content="Wingman Studio designs and builds websites, shapes brand identities and runs the marketing that puts them in front of the right people. A web development, branding and marketing agency in India."
     />
     <meta name="theme-color" content="#F5F3EF" />
+    <!-- Opening preloader, first visit of a session: decided before anything
+         paints, so the dark cover is the very first frame. -->
+    <script>
+      (function () {
+        try {
+          var r = document.documentElement;
+          if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          if (location.search.indexOf("cms-preview") > -1) return;
+          if (sessionStorage.getItem("wingman_preloader_seen") === "1") return;
+          r.className += " wm-boot wm-lock";
+          window.__wmBoot = performance.now();
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute("content", "#0D0D0C");
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      #wm-boot { display: none; }
+      .wm-lock, .wm-lock body { overflow: hidden; }
+      .wm-boot body { background: #0D0D0C; }
+      .wm-boot #wm-boot {
+        position: fixed; inset: 0; z-index: 9200;
+        display: flex; flex-direction: column; justify-content: space-between;
+        background: #0D0D0C; color: #F5F3EF;
+        padding-top: 20px; padding-bottom: 20px;
+        clip-path: inset(0 0 0 0);
+        /* If the scripts never arrive, don't trap the visitor behind it. */
+        animation: wm-boot-failsafe 0s linear 12s forwards;
+      }
+      @keyframes wm-boot-failsafe { to { visibility: hidden; } }
+      /* The words wait for the typeface (or 900ms), so they never visibly
+         swap fonts mid-count. */
+      #wm-boot .type-micro { opacity: 0; transition: opacity 420ms ease; }
+      #wm-boot.wm-type .type-micro { opacity: 1; }
+      #wm-boot [data-boot="img"] { opacity: 0; transition: opacity 360ms ease; }
+      #wm-boot [data-boot="img"].is-on { opacity: 1; }
+      #wm-boot [data-boot="bar"] {
+        transform: scaleX(0); transform-origin: left;
+        animation: wm-boot-bar 2600ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+      }
+      @keyframes wm-boot-bar { to { transform: scaleX(0.82); } }
+    </style>
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -18,6 +60,7 @@
     <meta property="og:description" content="Websites, brands and campaigns that do their job. Web development, branding, marketing and design systems from one small team in India." />
     <meta property="og:image" content="/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://framerusercontent.com" crossorigin />
     <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
     <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
     <link
@@ -26,6 +69,43 @@
     />
   </head>
   <body class="bg-[#F5F3EF] text-[#2A2926] antialiased selection:bg-[#2A2926] selection:text-[#F5F3EF]">
+    <div id="wm-boot" aria-hidden="true" class="editorial-gutter">
+      <div class="flex items-center justify-between gap-4">
+        <span class="type-micro" data-boot="title">%WM_BOOT_TITLE%</span>
+        <span class="type-micro tabular-nums text-[#A9A59D]" data-boot="count">00%</span>
+      </div>
+      <div class="mx-auto my-auto aspect-[3/4] w-[148px] overflow-hidden bg-[#1C1B19] min-[810px]:w-[184px]">
+        <img data-boot="img" src="%WM_BOOT_FRAME%" alt="" fetchpriority="high" class="h-full w-full object-cover" />
+      </div>
+      <div class="flex items-center justify-between gap-4">
+        <span class="type-micro text-[#8A867E]" data-boot="corner">%WM_BOOT_CORNER%</span>
+        <div class="h-px w-24 overflow-hidden bg-[#2A2926]"><div data-boot="bar" class="h-full w-full bg-[#F5F3EF]"></div></div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var r = document.documentElement;
+        if (r.className.indexOf("wm-boot") < 0) return;
+        var b = document.getElementById("wm-boot");
+        var img = b.querySelector('[data-boot="img"]');
+        var c = b.querySelector('[data-boot="count"]');
+        var s = (window.__wmBootState = { p: 0, stop: false });
+        var t0 = window.__wmBoot || performance.now();
+        function on() { img.classList.add("is-on"); }
+        var typed = false;
+        function type() { if (!typed) { typed = true; b.classList.add("wm-type"); } }
+        try { document.fonts.load('500 11px "Switzer"').then(type, type); } catch (e) { type(); }
+        setTimeout(type, 900);
+        if (img.complete && img.naturalWidth) on(); else img.addEventListener("load", on, { once: true });
+        (function tick(now) {
+          if (s.stop) return;
+          s.p = 80 * (1 - Math.exp(-(now - t0) / 1200));
+          var n = Math.floor(s.p);
+          c.textContent = (n < 10 ? "0" : "") + n + "%";
+          requestAnimationFrame(tick);
+        })(performance.now());
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

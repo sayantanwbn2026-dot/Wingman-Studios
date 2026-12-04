@@ -8,6 +8,7 @@ import {
 } from "../hooks/useStudioUtils";
 import { ParallaxMedia } from "../motion/primitives";
 import { RollingText } from "./RollingText";
+import { paren } from "../cms/text";
 
 export const StudioIntro: React.FC = () => {
   const { ref, visible } = useInViewReveal<HTMLElement>(0.12);
@@ -59,7 +60,7 @@ export const StudioIntro: React.FC = () => {
           }}
         >
           <h2 id="studio-about-heading" className="type-micro text-[#6E6B64]">
-            ({st.label})
+            {paren(st.label)}
           </h2>
 
           {/* Fills the column beside the portrait. The 46ch measure sits on the

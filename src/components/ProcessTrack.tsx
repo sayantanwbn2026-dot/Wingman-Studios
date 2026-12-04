@@ -4,6 +4,7 @@ import { useContent } from "../cms/content";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal } from "../motion/primitives";
+import { paren } from "../cms/text";
 
 /* Process: on wide screens the chapter pins and the page's vertical scroll is
    turned into a sideways walk through the four stages — one pixel down moves the
@@ -66,7 +67,7 @@ const HorizontalTrack: React.FC = () => {
         <motion.div ref={trackRef} className="parallax-layer flex h-full w-max items-stretch" style={{ x }}>
           {/* Intro panel */}
           <div className="flex w-[42vw] min-w-[420px] shrink-0 flex-col justify-between editorial-gutter pb-28 pt-28">
-            <p className="type-micro text-[#F5F3EF]/60">({ph.label})</p>
+            <p className="type-micro text-[#F5F3EF]/60">{paren(ph.label)}</p>
             <div className="flex flex-col gap-6">
               <h2 id="process-heading" className="type-lead max-w-[16ch] text-[#F5F3EF]">
                 {ph.title}{" "}
@@ -181,7 +182,7 @@ const VerticalTimeline: React.FC = () => {
       className="section-py editorial-gutter w-full bg-[#1C1B19] text-[#F5F3EF]"
     >
       <Reveal className="mb-12 flex flex-col gap-4">
-        <p className="type-micro text-[#F5F3EF]/60">({ph.label})</p>
+        <p className="type-micro text-[#F5F3EF]/60">{paren(ph.label)}</p>
         <h2 id="process-heading" className="type-lead max-w-[18ch]">
           {ph.title}{" "}
           <span className="text-[#F5F3EF]/60">{ph.muted}</span>

@@ -13,12 +13,15 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./src/cms/config";
 import { mergeDeep } from "./src/cms/merge";
 import type { Project } from "./src/cms/types";
 
-const SEED_META = { settings: SEED_DOCS.settings, navigation: SEED_DOCS.navigation, projects: SEED_PROJECTS };
+const SEED_META = { settings: SEED_DOCS.settings, navigation: SEED_DOCS.navigation, ui: SEED_DOCS.ui, projects: SEED_PROJECTS };
 type Meta = typeof SEED_META;
 
 /* At build time, use the live CMS content for page titles, descriptions and
    the list of project pages, so search engines see the latest. Falls back to
    the seed if the CMS isn't set up or can't be reached. */
+let metaOnce: Promise<Meta> | null = null;
+const liveMetaOnce = () => (metaOnce ??= liveMeta());
+
 async function liveMeta(): Promise<Meta> {
   const url = process.env.VITE_SUPABASE_URL || SUPABASE_URL;
   const key = process.env.VITE_SUPABASE_ANON_KEY || SUPABASE_ANON_KEY;
@@ -27,7 +30,7 @@ async function liveMeta(): Promise<Meta> {
     const headers = { apikey: key, Authorization: `Bearer ${key}` };
     const ctl = AbortSignal.timeout(8000);
     const [d, p] = await Promise.all([
-      fetch(`${url}/rest/v1/site_documents?select=key,data&key=in.(settings,navigation)`, { headers, signal: ctl }),
+      fetch(`${url}/rest/v1/site_documents?select=key,data&key=in.(settings,navigation,ui)`, { headers, signal: ctl }),
       fetch(`${url}/rest/v1/projects?select=slug,data&published=eq.true&order=sort.asc`, { headers, signal: ctl }),
     ]);
     if (!d.ok || !p.ok) return SEED_META;
@@ -37,6 +40,7 @@ async function liveMeta(): Promise<Meta> {
     return {
       settings: mergeDeep(SEED_DOCS.settings, doc("settings")),
       navigation: mergeDeep(SEED_DOCS.navigation, doc("navigation")),
+      ui: mergeDeep(SEED_DOCS.ui, doc("ui")),
       projects: projects.length ? projects.map((x) => ({ ...x.data, slug: x.slug })) : SEED_PROJECTS,
     };
   } catch {
@@ -57,16 +61,48 @@ function staticRoutes(): Plugin {
     name: "wingman-static-routes",
     apply: "build",
     async closeBundle() {
-      const META = await liveMeta();
+      const META = await liveMetaOnce();
       const dist = path.resolve(__dirname, "dist");
       const src = path.join(dist, "index.html");
       if (!fs.existsSync(src)) return;
       const base = fs.readFileSync(src, "utf8");
-      for (const route of ["/", ...routeList(META)]) {
+
+      // The live address: set in the CMS (Studio & SEO), else Vercel's
+      // production domain. Search engines and link previews need it whole.
+      const seo = META.settings.seo as { siteUrl?: string; shareImage?: string };
+      const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+      const siteUrl = (seo.siteUrl?.trim() || (vercel ? `https://${vercel}` : "")).replace(/\/+$/, "");
+      const share = seo.shareImage?.trim() || "/og.jpg";
+      const shareUrl = /^https?:\/\//i.test(share) || !siteUrl ? share : `${siteUrl}${share.startsWith("/") ? "" : "/"}${share}`;
+      const routes = ["/", ...routeList(META)];
+
+      fs.writeFileSync(
+        path.join(dist, "robots.txt"),
+        `User-agent: *\nAllow: /\nDisallow: /admin\n${siteUrl ? `\nSitemap: ${siteUrl}/sitemap.xml\n` : ""}`
+      );
+      if (siteUrl) {
+        const today = new Date().toISOString().slice(0, 10);
+        fs.writeFileSync(
+          path.join(dist, "sitemap.xml"),
+          `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes
+            .map((r) => `  <url><loc>${escapeAttr(siteUrl + r)}</loc><lastmod>${today}</lastmod></url>`)
+            .join("\n")}\n</urlset>\n`
+        );
+      }
+
+      for (const route of routes) {
         const meta = routeMeta(route, META);
         const depth = route.split("/").filter(Boolean).length;
+        const page = siteUrl ? `${siteUrl}${route}` : "";
         const html = base
           .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeAttr(meta.title)}</title>`)
+          .replace(/(<meta\s+property="og:image"\s+content=")[^"]*(")/, (_m, a, b) => `${a}${escapeAttr(shareUrl)}${b}`)
+          .replace(
+            /<meta\s+property="og:type"[^>]*>/,
+            (m) =>
+              `${m}\n    <meta property="og:site_name" content="${escapeAttr(String(META.settings.seo.siteName ?? ""))}" />` +
+              (page ? `\n    <meta property="og:url" content="${escapeAttr(page)}" />\n    <link rel="canonical" href="${escapeAttr(page)}" />` : "")
+          )
           .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, (_m, a, b) => `${a}${escapeAttr(meta.description)}${b}`)
           .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, (_m, a, b) => `${a}${escapeAttr(meta.title)}${b}`)
           .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, (_m, a, b) => `${a}${escapeAttr(meta.description)}${b}`)
@@ -84,9 +120,49 @@ function staticRoutes(): Plugin {
   };
 }
 
+/* The opening preloader lives in index.html so it paints before any script
+   runs. Fill in its words and first frame from the CMS, and move the app's
+   (inlined, ~700 KB) script to the end of <body>: it is a deferred module
+   either way, but at the end of the page the cover above it can paint while
+   the rest of the file is still arriving. */
+function bootScreen(): Plugin {
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  return {
+    name: "wingman-boot-screen",
+    transformIndexHtml: {
+      order: "pre",
+      async handler(html) {
+        const { ui } = await liveMetaOnce();
+        const frame = ui.preloader.frames.find((f) => f.src)?.src ?? "";
+        return html
+          .replace("%WM_BOOT_TITLE%", () => esc(ui.preloader.title))
+          .replace("%WM_BOOT_CORNER%", () => esc(ui.preloader.corner))
+          .replace("%WM_BOOT_FRAME%", () => esc(frame));
+      },
+    },
+  };
+}
+
+function scriptToBodyEnd(): Plugin {
+  return {
+    name: "wingman-script-to-body-end",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_opts, bundle) {
+      const page = Object.values(bundle).find((f) => f.type === "asset" && f.fileName.endsWith(".html"));
+      if (!page || page.type !== "asset") return;
+      const html = String(page.source);
+      const m = html.match(/<script type="module"[^>]*>[\s\S]*?<\/script>/);
+      if (!m || m.index === undefined || m.index > html.indexOf("<body")) return;
+      const rest = html.slice(0, m.index) + html.slice(m.index + m[0].length);
+      page.source = rest.replace("</body>", () => `${m[0]}\n</body>`);
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), viteSingleFile(), staticRoutes()],
+  plugins: [react(), tailwindcss(), bootScreen(), viteSingleFile(), scriptToBodyEnd(), staticRoutes()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

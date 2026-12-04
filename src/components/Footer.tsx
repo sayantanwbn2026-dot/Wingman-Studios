@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useContent } from "../cms/content";
-import { isExternal, splitHref } from "../cms/text";
+import { isExternal, safeHref, splitHref, paren } from "../cms/text";
 import {
   scrollToSection,
   useInViewReveal,
@@ -64,7 +64,7 @@ export const Footer: React.FC = () => {
             : "opacity 700ms linear, transform 820ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
-        <p className="type-micro text-[#6E6B64]">({footer.label})</p>
+        <p className="type-micro text-[#6E6B64]">{paren(footer.label)}</p>
 
         <div className="flex flex-col items-start gap-4 min-[810px]:gap-5">
           <h2 id="footer-contact-heading" className="type-display text-[#2A2926]">
@@ -119,7 +119,7 @@ export const Footer: React.FC = () => {
               {navigation.items.map((dest) => (
                 <li key={dest.label}>
                   <a
-                    {...(isExternal(dest.href) ? { href: dest.href } : linkProps(splitHref(dest.href).page, splitHref(dest.href).targetId))}
+                    {...(isExternal(dest.href) ? { href: safeHref(dest.href) } : linkProps(splitHref(dest.href).page, splitHref(dest.href).targetId))}
                     className="type-small inline-block text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-[11px]"
                   >
                     <RollingText>{dest.label}</RollingText>
@@ -136,7 +136,7 @@ export const Footer: React.FC = () => {
               {settings.social.map((soc) => (
                 <li key={soc.label}>
                   <a
-                    href={soc.href}
+                    href={safeHref(soc.href)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="type-small inline-block text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-[11px]"
@@ -187,7 +187,7 @@ export const Footer: React.FC = () => {
         <button
           type="button"
           onClick={() => scrollToSection("top", reducedMotion)}
-          className="type-micro inline-flex min-h-[36px] cursor-pointer items-center text-[#2A2926]"
+          className="type-micro -my-1 inline-flex min-h-[44px] cursor-pointer items-center text-[#2A2926]"
         >
           <RollingText>{footer.backToTop}</RollingText>
         </button>

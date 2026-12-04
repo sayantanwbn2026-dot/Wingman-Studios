@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Magnetic } from "@/components/ui/magnetic";
 import { VelocityMarquee } from "@/components/ui/velocity-marquee";
 import { useContent } from "../cms/content";
-import { isExternal } from "../cms/text";
+import { isExternal, paren } from "../cms/text";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal } from "../motion/primitives";
 import { navigate } from "../router";
@@ -46,7 +46,7 @@ export const ContactCta: React.FC = () => {
 
       <div className="editorial-gutter grid grid-cols-1 gap-10 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pt-24">
         <Reveal className="min-[810px]:col-span-4">
-          <p className="type-micro text-[#F5F3EF]/60">({cta.label})</p>
+          <p className="type-micro text-[#F5F3EF]/60">{paren(cta.label)}</p>
         </Reveal>
 
         <div className="min-[810px]:col-span-8 flex flex-col items-start gap-10">

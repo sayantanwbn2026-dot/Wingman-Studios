@@ -3,6 +3,7 @@ import { COVER_MS, REVEAL_MS, useTransitionState } from "../router";
 import { routeMeta } from "../routes";
 import { useContent } from "../cms/content";
 import { WingMark } from "./WingMark";
+import { paren } from "../cms/text";
 
 /* The page curtain. It wipes up from the bottom to cover (the same direction
    and easing as the buttons' hover fill), names where you're going, then
@@ -35,7 +36,8 @@ export const PageTransition: React.FC = () => {
         clipPath,
         transition,
         visibility: phase === "idle" ? "hidden" : "visible",
-        pointerEvents: phase === "idle" ? "none" : "auto",
+        // Only blocks clicks while covering; as it lifts, the page is live.
+        pointerEvents: phase === "cover" ? "auto" : "none",
       }}
     >
       <div className="flex items-center justify-between">
@@ -45,14 +47,14 @@ export const PageTransition: React.FC = () => {
 
       <div className="flex items-end justify-between gap-6">
         <div className="flex flex-col gap-4">
-          <span className="type-micro tabular-nums text-[#8A867E]">({dest.number})</span>
+          <span className="type-micro tabular-nums text-[#8A867E]">{paren(dest.number)}</span>
           <span className="type-lead overflow-hidden">
             <span
               className="block"
               style={{
                 transform: phase === "cover" ? "translate3d(0,0,0)" : "translate3d(0,105%,0)",
                 transition:
-                  phase === "cover" ? "transform 700ms cubic-bezier(0.22, 1, 0.36, 1) 180ms" : "none",
+                  phase === "cover" ? "transform 420ms cubic-bezier(0.22, 1, 0.36, 1) 60ms" : "none",
               }}
             >
               {dest.label}

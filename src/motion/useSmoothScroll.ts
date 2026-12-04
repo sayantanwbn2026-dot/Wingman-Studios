@@ -37,6 +37,8 @@ export function useSmoothScroll(): void {
     });
 
     window.__lenis = lenis;
+    // Held still while the opening preloader is up; it starts it again.
+    if (document.documentElement.classList.contains("wm-lock")) lenis.stop();
 
     const update = (data: { timestamp: number }) => {
       lenis.raf(data.timestamp);

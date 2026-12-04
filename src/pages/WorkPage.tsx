@@ -9,11 +9,11 @@ import { RollingText } from "../components/RollingText";
 import { Plate } from "../components/Plate";
 import { useContent } from "../cms/content";
 import { smallImage } from "../cms/images";
-import { fill } from "../cms/text";
+import { fill, paren } from "../cms/text";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
-import { linkProps } from "../router";
+import { linkProps, warmRoute } from "../router";
 
 const thumb = smallImage;
 
@@ -49,7 +49,7 @@ const WorkMasthead: React.FC = () => {
       {work.ledger.show && work.ledger.items.length ? (
       <div className="editorial-gutter pb-16 min-[810px]:pb-20">
         <div className="mb-4 flex items-baseline justify-between">
-          <p className="type-micro text-[#6E6B64]">({work.ledger.label})</p>
+          <p className="type-micro text-[#6E6B64]">{paren(work.ledger.label)}</p>
           <p className="type-micro hidden text-[#6E6B64] min-[810px]:block">{work.ledger.hint}</p>
         </div>
         <ol className="grid grid-cols-2 gap-x-3 gap-y-10 min-[1024px]:grid-cols-4">
@@ -81,7 +81,7 @@ const WorkMasthead: React.FC = () => {
                   />
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="type-micro tabular-nums text-[#A9A59D]">({pad2(i + 1)})</span>
-                    <span className="type-micro truncate text-[#8A867E]">{c.discipline}</span>
+                    <span className="type-micro truncate text-[#6E6B64]">{c.discipline}</span>
                   </span>
                   <span className="flex flex-col gap-2">
                     <CountUp
@@ -248,7 +248,10 @@ export const WorkPage: React.FC = () => {
                       {...linkProps(`/work/${c.slug}`)}
                       tabIndex={match ? undefined : -1}
                       data-cursor-label={ui.cursor.read}
-                      onPointerEnter={(e) => match && enter(e, c.cover, c.slug)}
+                      onPointerEnter={(e) => {
+                        warmRoute(`/work/${c.slug}`);
+                        if (match) enter(e, c.cover, c.slug);
+                      }}
                       onPointerLeave={() => setHovered(null)}
                       className="group grid grid-cols-12 items-baseline gap-x-3 gap-y-2 py-6 text-[#2A2926] min-[810px]:py-8"
                     >
@@ -262,7 +265,7 @@ export const WorkPage: React.FC = () => {
                       <span className="type-small col-span-10 col-start-3 text-[#6E6B64] min-[810px]:col-span-4 min-[810px]:col-start-auto">
                         {c.outcome}
                       </span>
-                      <span className="type-micro col-span-1 hidden items-center justify-end gap-2 tabular-nums text-[#8A867E] min-[810px]:flex">
+                      <span className="type-micro col-span-1 hidden items-center justify-end gap-2 tabular-nums text-[#6E6B64] min-[810px]:flex">
                         {c.year}
                         <ArrowUpRight
                           className="h-3.5 w-3.5 -translate-x-1 opacity-0 transition-all duration-500 group-hover:translate-x-0 group-hover:opacity-100"
@@ -305,7 +308,7 @@ export const WorkPage: React.FC = () => {
                     />
                     <div className="flex items-baseline justify-between gap-3 border-b border-[#DEDAD3] py-4">
                       <span className={TYPE.item}>{c.title}</span>
-                      <span className="type-micro tabular-nums text-[#8A867E]">
+                      <span className="type-micro tabular-nums text-[#6E6B64]">
                         {c.discipline} · {c.year}
                       </span>
                     </div>

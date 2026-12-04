@@ -88,6 +88,38 @@ const NotConfigured: React.FC = () => (
   </Frame>
 );
 
+/* Repeated wrong passwords slow down: after 5 misses this browser waits 30s,
+   doubling each time (up to 15 min). Supabase also rate-limits sign-ins per
+   address on its side; this keeps a guessing script from even trying. */
+const THROTTLE_KEY = "wingman_cms_signin";
+type Throttle = { fails: number; until: number };
+const readThrottle = (): Throttle => {
+  try {
+    const t = JSON.parse(localStorage.getItem(THROTTLE_KEY) || "{}") as Partial<Throttle>;
+    return { fails: Number(t.fails) || 0, until: Number(t.until) || 0 };
+  } catch {
+    return { fails: 0, until: 0 };
+  }
+};
+const writeThrottle = (t: Throttle) => {
+  try {
+    if (t.fails) localStorage.setItem(THROTTLE_KEY, JSON.stringify(t));
+    else localStorage.removeItem(THROTTLE_KEY);
+  } catch {
+    /* private mode: Supabase's own limits still apply */
+  }
+};
+
+const useNow = (active: boolean) => {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [active]);
+  return now;
+};
+
 const Login: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -95,17 +127,38 @@ const Login: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"in" | "forgot">("in");
   const [sent, setSent] = useState(false);
+  const [throttle, setThrottle] = useState<Throttle>(readThrottle);
+  const [resetAt, setResetAt] = useState(0);
+  const now = useNow(throttle.until > Date.now() || resetAt > Date.now());
+  const waitS = Math.max(0, Math.ceil(((mode === "in" ? throttle.until : resetAt) - now) / 1000));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (waitS > 0) return;
     setBusy(true);
     setError(null);
     if (mode === "in") {
       const { error: err } = await supabase!.auth.signInWithPassword({ email: email.trim(), password });
-      if (err) setError(/invalid/i.test(err.message) ? "That email and password don't match an account." : err.message);
+      if (err) {
+        const fails = throttle.fails + 1;
+        const until = fails >= 5 ? Date.now() + Math.min(15 * 60_000, 30_000 * 2 ** (fails - 5)) : 0;
+        const t = { fails, until };
+        writeThrottle(t);
+        setThrottle(t);
+        setError(
+          /rate limit|too many/i.test(err.message)
+            ? "Too many attempts. Wait a few minutes, then try again."
+            : /invalid/i.test(err.message)
+            ? "That email and password don't match an account."
+            : err.message
+        );
+      } else {
+        writeThrottle({ fails: 0, until: 0 });
+      }
     } else {
       const { error: err } = await supabase!.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/admin/` });
-      if (err) setError(err.message);
+      setResetAt(Date.now() + 60_000);
+      if (err) setError(/rate limit|too many/i.test(err.message) ? "Too many reset emails. Wait a while, then try again." : err.message);
       else setSent(true);
     }
     setBusy(false);
@@ -134,8 +187,13 @@ const Login: React.FC = () => {
               {error}
             </p>
           ) : null}
-          <Button type="submit" variant="primary" disabled={busy} className="h-12">
-            {busy ? "One moment…" : mode === "in" ? "Sign in" : "Send reset link"}
+          {waitS > 0 && mode === "in" ? (
+            <p role="status" className="type-small text-[#6E6B64]">
+              Too many wrong attempts. You can try again in {waitS}s.
+            </p>
+          ) : null}
+          <Button type="submit" variant="primary" disabled={busy || waitS > 0} className="h-12">
+            {busy ? "One moment…" : waitS > 0 ? `Wait ${waitS}s` : mode === "in" ? "Sign in" : "Send reset link"}
           </Button>
         </form>
       )}
@@ -186,7 +244,7 @@ const NewPassword: React.FC<{ onDone: () => void }> = ({ onDone }) => {
   );
 };
 
-/* After sign-in: claim editor access the very first time, then load. */
+/* After sign-in: check this account is an editor, then load. */
 const Gate: React.FC<{ session: Session }> = ({ session }) => {
   const [state, setState] = useState<"checking" | "denied" | "ready" | "error">("checking");
   const [err, setErr] = useState("");

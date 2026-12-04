@@ -1,5 +1,6 @@
 import { useSyncExternalStore, type MouseEvent } from "react";
 
+import { safeHref } from "./cms/text";
 import { normalisePath } from "./routes";
 
 /* A deliberately small router. Paths live in the History API, the current
@@ -47,10 +48,38 @@ const nextFrames = () =>
 const prefersReducedMotion = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* Curtain timings. Feedback starts on the click itself (well inside the
-   400ms Doherty threshold); the swap happens under full cover. */
-export const COVER_MS = 520;
-export const REVEAL_MS = 640;
+/* Curtain timings. Feedback starts on the click itself; the swap happens
+   under full cover, and the new page is already showing (and clickable) as
+   the curtain lifts. Cover + reveal stay well under 700ms. */
+export const COVER_MS = 280;
+export const REVEAL_MS = 400;
+
+/* Warm-up: the moment a pointer rests on, a finger touches or the keyboard
+   focuses a site link, the destination's first image starts downloading,
+   so it's usually there by the time the curtain lifts. App registers what
+   each path needs (it knows the content). */
+type Warmer = (path: PagePath) => { src: string; srcSet?: string; sizes?: string }[];
+let warmer: Warmer | null = null;
+const warmed = new Set<string>();
+export function setRouteWarmer(fn: Warmer | null) {
+  warmer = fn;
+}
+export function warmRoute(rawTo: PagePath) {
+  if (!warmer || typeof document === "undefined") return;
+  const to = normalise(rawTo);
+  if (to === state.path || warmed.has(to)) return;
+  warmed.add(to);
+  for (const img of warmer(to)) {
+    if (!img.src) continue;
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.href = img.src;
+    if (img.srcSet) link.setAttribute("imagesrcset", img.srcSet);
+    if (img.sizes) link.setAttribute("imagesizes", img.sizes);
+    document.head.appendChild(link);
+  }
+}
 
 function jumpTo(targetId?: string, y?: number) {
   const lenis = window.__lenis;
@@ -128,9 +157,22 @@ export function navigate(rawTo: PagePath, targetId?: string) {
 
 /** Props for an <a> that routes in-app but stays a real link (new tab, copy). */
 export function linkProps(to: PagePath, targetId?: string, after?: () => void) {
+  // Targets can come from the CMS: anything that isn't a site path is inert.
+  const href = safeHref(to + (targetId ? `#${targetId}` : ""));
+  const blocked = href === "#";
+  const warm = () => {
+    if (!blocked) warmRoute(to);
+  };
   return {
-    href: to + (targetId ? `#${targetId}` : ""),
+    href,
+    onPointerEnter: warm,
+    onTouchStart: warm,
+    onFocus: warm,
     onClick: (e: MouseEvent<HTMLAnchorElement>) => {
+      if (blocked) {
+        e.preventDefault();
+        return;
+      }
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       after?.();

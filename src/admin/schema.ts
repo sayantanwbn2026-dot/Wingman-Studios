@@ -134,6 +134,9 @@ export const HINTS: Record<string, Hint> = {
   "settings.social": { itemTitle: "label", itemNoun: "social link" },
   "settings.legal": { itemTitle: "label", itemNoun: "legal link" },
   "settings.seo": { label: "Search titles and descriptions", help: "What Google and link previews show for each page." },
+  "settings.seo.siteName": { label: "Site name", help: "Shown after page titles and in link previews." },
+  "settings.seo.siteUrl": { label: "Site address", help: "The live address, e.g. https://wingman.studio. Used for the sitemap, search engines and link previews. Leave empty to use the Vercel address. Takes effect on the next deploy." },
+  "settings.seo.shareImage": { kind: "image", label: "Share image", help: "The picture shown when a link to the site is shared. 1200 × 630 works best. Takes effect on the next deploy." },
   "settings.seo.*.title": { label: "Title" },
   "settings.seo.*.description": { label: "Description", kind: "textarea" },
 

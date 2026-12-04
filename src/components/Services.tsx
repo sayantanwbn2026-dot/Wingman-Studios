@@ -17,6 +17,7 @@ import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, ParallaxMedia, Reveal, Stagger, StaggerItem } from "../motion/primitives";
 import { RollingText } from "./RollingText";
+import { paren } from "../cms/text";
 
 /* Services — the studio's four disciplines as a scroll-synced showcase.
    Wide screens: the image stage pins on the left while the disciplines scroll
@@ -45,7 +46,7 @@ const ServicesHeader: React.FC = () => {
     <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[1024px]:pb-20">
       <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
         <h2 id="services-heading" className="type-micro text-[#6E6B64]">
-          ({sh.label})
+          {paren(sh.label)}
         </h2>
         <div className="flex items-baseline gap-2.5 pt-1">
           <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
@@ -300,8 +301,8 @@ const ServiceBlock = React.forwardRef<
         transition={{ duration: 0.6, ease: "linear" }}
       >
         <div className="flex items-baseline justify-between">
-          <span className="type-small font-light tabular-nums text-[#8A867E]">({service.number})</span>
-          <span className="type-micro text-[#8A867E]">{service.disciplines.split(" / ").length} specialisms</span>
+          <span className="type-small font-light tabular-nums text-[#8A867E]">{paren(service.number)}</span>
+          <span className="type-micro text-[#6E6B64]">{service.disciplines.split(" / ").length} specialisms</span>
         </div>
 
         {/* The heading (never clipped) watches the viewport and drives the
@@ -395,9 +396,9 @@ const StackedCards: React.FC = () => {
               className="h-full w-full object-cover"
             />
           </ParallaxMedia>
-          <Reveal className="flex items-baseline justify-between">
-            <span className="type-small font-light tabular-nums text-[#8A867E]">({service.number})</span>
-            <span className="type-micro text-right text-[#8A867E]">
+          <Reveal className="flex flex-col items-start gap-1.5 min-[810px]:flex-row min-[810px]:items-baseline min-[810px]:justify-between min-[810px]:gap-4">
+            <span className="type-small font-light tabular-nums text-[#8A867E]">{paren(service.number)}</span>
+            <span className="type-micro text-left text-[#6E6B64] min-[810px]:text-right">
               {service.outcome.value} — {service.outcome.label}
             </span>
           </Reveal>
