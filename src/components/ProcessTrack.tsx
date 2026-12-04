@@ -175,6 +175,13 @@ const HorizontalTrack: React.FC = () => {
    momentum, a key press, a swipe on a tablet) moves exactly one stage. Past
    the last stage the page carries on; scrolling back up walks it in reverse.
    Anything else that moves the page (a menu link, the scrollbar) lets go. */
+/* The lock's feel: each stage glides in STEP_MS; a flick made after
+   CHAIN_AT of a step has passed starts the next one straight away; a wheel
+   pause of GAP_MS ends a gesture. */
+const STEP_MS = 560;
+const CHAIN_AT = 0.45;
+const GAP_MS = 110;
+
 function useStepLock(
   sectionRef: React.RefObject<HTMLElement | null>,
   trackRef: React.RefObject<HTMLDivElement | null>,
@@ -198,38 +205,49 @@ function useStepLock(
     const top = () => section.getBoundingClientRect().top + window.scrollY;
     let locked = false;
     let stop = 0;
-    let moving = false;
+    let stepAt = -1e9; // when the current step began
+    let pending: 0 | 1 | -1 = 0; // a gesture made during the first half of a step
+    let flushT = 0;
+    let used = false; // this wheel gesture has already moved a stage
     let lastWheel = 0;
-    let used = false;
+    let level = 0; // how hard the wheel is currently pushing (momentum included)
     let lastY = window.scrollY;
     let releasing = false;
 
+    const busy = () => performance.now() - stepAt < STEP_MS;
     const goTo = (k: number) => {
       stop = k;
-      moving = true;
+      stepAt = performance.now();
       lenis.scrollTo(top() + stopsRef.current[k], {
-        duration: 0.95,
-        easing: (t: number) => 1 - Math.pow(1 - t, 3),
+        duration: STEP_MS / 1000,
+        easing: (t: number) => 1 - Math.pow(1 - t, 4),
         force: true,
         lock: true,
-        onComplete: () => {
-          moving = false;
-        },
       });
+      // A gesture that arrives early in this step runs once it's halfway.
+      window.clearTimeout(flushT);
+      flushT = window.setTimeout(() => {
+        const d = pending;
+        pending = 0;
+        if (d && locked) step(d);
+      }, STEP_MS * CHAIN_AT + 10);
     };
     const lock = (from: "above" | "below") => {
       measureStops();
       locked = true;
+      pending = 0;
+      used = true; // the gesture that brought the page here is spent
       lenis.stop();
       goTo(from === "above" ? 0 : stopsRef.current.length - 1);
     };
     const release = (dir: 1 | -1) => {
       locked = false;
       releasing = true;
+      pending = 0;
       lenis.start();
       const y = dir > 0 ? top() + distance + 2 : top() - 2;
       lenis.scrollTo(y, {
-        duration: 0.6,
+        duration: 0.5,
         force: true,
         onComplete: () => {
           releasing = false;
@@ -237,14 +255,19 @@ function useStepLock(
       });
       window.setTimeout(() => {
         releasing = false;
-      }, 900);
+      }, 800);
     };
-    const step = (dir: 1 | -1) => {
-      if (moving) return;
+    function step(dir: 1 | -1) {
+      // Too early in the current step: hold it, so two quick flicks still
+      // make two stages without the second one cutting the first short.
+      if (performance.now() - stepAt < STEP_MS * CHAIN_AT) {
+        pending = dir;
+        return;
+      }
       const next = stop + dir;
       if (next < 0 || next >= stopsRef.current.length) release(dir);
       else goTo(next);
-    };
+    }
 
     // Entering the pinned stretch locks it; leaving it any other way lets go.
     const onScroll = () => {
@@ -252,22 +275,31 @@ function useStepLock(
       const t = top();
       const inside = y > t - 1 && y < t + distance - 1;
       if (!locked && !releasing && inside) lock(lastY <= t ? "above" : lastY >= t + distance - 1 ? "below" : "above");
-      else if (locked && !moving && (y < t - 40 || y > t + distance + 40)) {
+      else if (locked && !busy() && (y < t - 40 || y > t + distance + 40)) {
         locked = false;
         lenis.start();
       }
       lastY = y;
     };
 
+    // One stage per gesture. A gesture starts after a pause in the wheel, or
+    // when the wheel surges well above the dying momentum of the last one —
+    // so a fresh flick counts at once instead of waiting for the trackpad to
+    // finish coasting, while one long swipe still moves only one stage.
     const onWheel = (e: WheelEvent) => {
+      // Tracked even while unlocked, so the flick that carries the page in
+      // is recognised as the same gesture (and spent on arriving).
+      const now = performance.now();
+      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      const a = Math.abs(d);
+      const gap = now - lastWheel;
+      lastWheel = now;
+      const prev = gap > GAP_MS ? 0 : level;
+      level = Math.max(a, prev * 0.9);
+      if (gap > GAP_MS || (a >= 14 && a > prev * 1.8 && now - stepAt > 220)) used = false;
       if (!locked) return;
       e.preventDefault();
-      const now = performance.now();
-      const fresh = now - lastWheel > 180;
-      lastWheel = now;
-      if (fresh) used = false;
-      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-      if (used || Math.abs(d) < 4) return;
+      if (used || a < 4) return;
       used = true;
       step(d > 0 ? 1 : -1);
     };
@@ -307,6 +339,7 @@ function useStepLock(
       window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("resize", measureStops);
+      window.clearTimeout(flushT);
       if (locked) lenis.start();
     };
   }, [sectionRef, trackRef, distance, stopsRef]);
