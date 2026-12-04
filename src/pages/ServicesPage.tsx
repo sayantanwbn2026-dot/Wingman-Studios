@@ -305,7 +305,7 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
 
   const ink = dark ? "text-[#F5F3EF]" : "text-[#2A2926]";
   const soft = dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]";
-  const faint = dark ? "text-[#F5F3EF]/45" : "text-[#A9A59D]";
+  const faint = dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]";
   const line = dark ? "border-[#F5F3EF]/12" : "border-[#DEDAD3]";
 
   return (

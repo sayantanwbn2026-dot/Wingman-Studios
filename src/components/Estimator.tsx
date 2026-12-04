@@ -69,7 +69,7 @@ const lineAnim = (reduced: boolean | null) =>
 /** One printed line: label, dotted leader, amount. */
 const SlipLine: React.FC<{ label: React.ReactNode; value: React.ReactNode; dim?: boolean; reduced: boolean | null }> = ({ label, value, dim, reduced }) => (
   <motion.li {...lineAnim(reduced)} className="overflow-hidden">
-    <div className={`flex items-baseline gap-2 py-1.5 text-[14px] leading-snug ${dim ? "text-[#6E6B64]" : "text-[#2A2926]"}`}>
+    <div className={`flex items-baseline gap-2 py-1.5 text-[14px] leading-snug ${dim ? "text-[#64615B]" : "text-[#2A2926]"}`}>
       <span className="min-w-0">{label}</span>
       <span aria-hidden="true" className="mb-[3px] min-w-[16px] flex-1 border-b border-dotted border-[#2A2926]/30" />
       <span className="shrink-0 tabular-nums">{value}</span>
@@ -282,13 +282,13 @@ export const Estimator: React.FC<{ id?: string }> = ({ id = "estimate" }) => {
                 <div className="flex items-start justify-between gap-4 border-b border-dashed border-[#2A2926]/25 pb-4">
                   <div className="flex flex-col gap-1">
                     <span className="type-micro text-[#2A2926]">{E.slip.title}</span>
-                    <span className="type-micro text-[#6E6B64]">{today}</span>
+                    <span className="type-micro text-[#64615B]">{today}</span>
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     <span className="type-micro tabular-nums text-[#2A2926]">
                       {E.slip.numberLabel} {slipNo}
                     </span>
-                    <span className="type-micro text-[#6E6B64]">{E.slip.validLabel}</span>
+                    <span className="type-micro text-[#64615B]">{E.slip.validLabel}</span>
                   </div>
                 </div>
 
@@ -311,7 +311,7 @@ export const Estimator: React.FC<{ id?: string }> = ({ id = "estimate" }) => {
                         ) : null,
                       ]
                     ) : (
-                      <motion.li key="empty" {...lineAnim(reduced)} className="type-small py-6 text-[#6E6B64]">
+                      <motion.li key="empty" {...lineAnim(reduced)} className="type-small py-6 text-[#64615B]">
                         {E.slip.empty}
                       </motion.li>
                     )}
@@ -336,12 +336,12 @@ export const Estimator: React.FC<{ id?: string }> = ({ id = "estimate" }) => {
                     ) : null}
                   </AnimatePresence>
 
-                  <span className="type-micro text-[#6E6B64]">{E.slip.totalLabel}</span>
+                  <span className="type-micro text-[#64615B]">{E.slip.totalLabel}</span>
                   <p className="text-[clamp(36px,4.4vw,56px)] font-light leading-none tracking-[-0.04em] tabular-nums text-[#2A2926]">
                     {est ? (
                       <>
                         <Rolling value={est.low} format={(n) => money(round500(n), cur)} />
-                        <span className="mx-[0.12em] text-[#A9A59D]">–</span>
+                        <span className="mx-[0.12em] text-[#64615B]">–</span>
                         <Rolling value={est.high} format={(n) => money(round500(n), cur)} />
                       </>
                     ) : (
@@ -362,7 +362,7 @@ export const Estimator: React.FC<{ id?: string }> = ({ id = "estimate" }) => {
                   <button
                     type="button"
                     onClick={reset}
-                    className="type-micro inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[#6E6B64] hover:text-[#2A2926]"
+                    className="type-micro inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-[#64615B] hover:text-[#2A2926]"
                   >
                     <RotateCcw className="h-3 w-3" strokeWidth={1.5} />
                     {E.resetLabel}

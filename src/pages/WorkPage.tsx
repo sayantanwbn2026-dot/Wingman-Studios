@@ -194,7 +194,7 @@ export const WorkPage: React.FC = () => {
                   }`}
                 >
                   {f}
-                  <span className="tabular-nums text-[#A9A59D]">{counts[i]}</span>
+                  <span className={`tabular-nums ${on ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{counts[i]}</span>
                 </button>
               );
             })}

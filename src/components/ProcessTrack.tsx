@@ -93,10 +93,10 @@ const HorizontalTrack: React.FC = () => {
                 />
 
                 <div className="relative flex items-baseline justify-between">
-                  <span className="type-micro tabular-nums text-[#F5F3EF]/50">{step.duration}</span>
+                  <span className="type-micro tabular-nums text-[#F5F3EF]/60">{step.duration}</span>
                   <span
                     className="type-micro transition-colors duration-500"
-                    style={{ color: isActive ? "#8E9A8B" : isPast ? "rgba(245,243,239,.45)" : "rgba(245,243,239,.25)" }}
+                    style={{ color: isActive ? "#8E9A8B" : isPast ? "rgba(245,243,239,.72)" : "rgba(245,243,239,.6)" }}
                   >
                     {isPast ? "Done" : isActive ? "In focus" : "Next"}
                   </span>

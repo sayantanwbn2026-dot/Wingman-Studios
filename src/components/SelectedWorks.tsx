@@ -262,7 +262,7 @@ export const SelectedWorks: React.FC = () => {
             <span className="font-normal text-[20px] min-[810px]:text-[24px] min-[1200px]:text-[28px] leading-[1.15] tracking-[-0.02em] text-[#2A2926]">
               <RollingText>{sw.allLabel}</RollingText>
             </span>
-            <span className="type-small tabular-nums text-[#8A867E]">({projects.length + archive.items.length})</span>
+            <span className="type-small tabular-nums text-[#6E6B64]">({projects.length + archive.items.length})</span>
           </div>
 
           <span

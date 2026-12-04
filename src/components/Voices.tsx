@@ -72,7 +72,7 @@ const VoicesInner: React.FC = () => {
         <Reveal className="min-[810px]:col-span-4 flex flex-col justify-between gap-10">
           <div className="flex flex-col gap-3">
             <p className="type-micro text-[#F5F3EF]/60">{paren(vh.label)}</p>
-            <p className="type-micro tabular-nums text-[#F5F3EF]/40">
+            <p className="type-micro tabular-nums text-[#F5F3EF]/60">
               {String(index + 1).padStart(2, "0")} / {String(TESTIMONIALS.length).padStart(2, "0")}
             </p>
           </div>

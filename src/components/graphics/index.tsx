@@ -32,7 +32,7 @@ const Step: React.FC<{
 }> = ({ step, nextAt, i, active, progress, dark, onPick }) => {
   const fill = useTransform(progress, [step.at, nextAt], [0, 1], { clamp: true });
   const ink = dark ? "text-[#F5F3EF]" : "text-[#2A2926]";
-  const faint = dark ? "text-[#F5F3EF]/40" : "text-[#A9A59D]";
+  const faint = dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]";
   const soft = dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]";
   const hover = dark ? "group-hover:text-[#F5F3EF]/80" : "group-hover:text-[#2A2926]";
   const dim = dark ? "text-[#F5F3EF]/55" : "text-[#8A867E]";
@@ -83,7 +83,7 @@ const StripSeg: React.FC<{ step: GraphicStep; nextAt: number; i: number; active:
       aria-label={`Step ${i + 1}: ${step.title}`}
       className="flex cursor-pointer flex-col gap-2 py-3 text-left"
     >
-      <span className={`type-micro tabular-nums transition-colors duration-500 ${active ? (dark ? "text-[#F5F3EF]" : "text-[#2A2926]") : dark ? "text-[#F5F3EF]/40" : "text-[#A9A59D]"}`}>
+      <span className={`type-micro tabular-nums transition-colors duration-500 ${active ? (dark ? "text-[#F5F3EF]" : "text-[#2A2926]") : dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]"}`}>
         {pad2(i + 1)}
       </span>
       <span className={`relative block h-px w-full ${dark ? "bg-[#F5F3EF]/15" : "bg-[#DEDAD3]"}`}>
@@ -182,7 +182,7 @@ export const GraphicStory: React.FC<{
             <div className="flex flex-col gap-2 min-[1024px]:gap-3">
               <p className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{paren(label)}</p>
               <h2 id={`${id}-heading`} className={TYPE.item}>
-                {title} <span className={dark ? "text-[#F5F3EF]/45" : "text-[#8A867E]"}>{muted}</span>
+                {title} <span className={dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}>{muted}</span>
               </h2>
             </div>
             {reduced ? null : <StepStrip steps={g.steps} active={active} progress={driven} dark={dark} onPick={pick} />}
@@ -217,7 +217,7 @@ export const GraphicStory: React.FC<{
                 ) : null}
               </div>
               <figcaption className="flex items-center gap-4">
-                <span className={`type-micro shrink-0 ${dark ? "text-[#F5F3EF]/45" : "text-[#A9A59D]"}`}>Fig. —</span>
+                <span className={`type-micro shrink-0 ${dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]"}`}>Fig. —</span>
                 <span className={`relative h-px flex-1 ${dark ? "bg-[#F5F3EF]/12" : "bg-[#DEDAD3]"}`}>
                   <motion.span
                     className={`absolute inset-0 ${dark ? "bg-[#F5F3EF]" : "bg-[#2A2926]"}`}

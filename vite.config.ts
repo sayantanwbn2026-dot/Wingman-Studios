@@ -92,7 +92,6 @@ function staticRoutes(): Plugin {
 
       for (const route of routes) {
         const meta = routeMeta(route, META);
-        const depth = route.split("/").filter(Boolean).length;
         const page = siteUrl ? `${siteUrl}${route}` : "";
         const html = base
           .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeAttr(meta.title)}</title>`)
@@ -106,8 +105,9 @@ function staticRoutes(): Plugin {
           .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, (_m, a, b) => `${a}${escapeAttr(meta.description)}${b}`)
           .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, (_m, a, b) => `${a}${escapeAttr(meta.title)}${b}`)
           .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, (_m, a, b) => `${a}${escapeAttr(meta.description)}${b}`)
-          // Deeper folders: point icons, manifest and share image back at the root.
-          .replace(/((?:href|content)=")\.\/(?=[\w.-]+\.(?:ico|svg|png|jpg|webmanifest)")/g, `$1${"../".repeat(depth)}`);
+          // Icons, manifest and share image always from the site root, so they
+          // resolve whichever copy of the page the host serves for a path.
+          .replace(/((?:href|content)=")(?:\.\/)?(?=[\w.-]+\.(?:ico|svg|png|jpg|webmanifest)")/g, "$1/");
         const dir = path.join(dist, ...route.split("/").filter(Boolean));
         if (route === "/") {
           fs.writeFileSync(src, html);
