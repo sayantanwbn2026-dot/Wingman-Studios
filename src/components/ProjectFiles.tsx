@@ -128,7 +128,7 @@ const ProjectFilesInner: React.FC = () => {
                     aria-controls="project-files-stage"
                     onClick={() => select(file.id)}
                     data-cursor-label={selected ? undefined : "Switch"}
-                    className="group relative flex cursor-pointer items-baseline gap-2 px-3 pb-3.5 pt-2 outline-none first:pl-0"
+                    className="group relative flex cursor-pointer items-baseline gap-2 px-3 pb-3.5 pt-2 outline-offset-0 first:pl-0"
                   >
                     <span
                       className={`type-micro tabular-nums transition-colors duration-300 ${

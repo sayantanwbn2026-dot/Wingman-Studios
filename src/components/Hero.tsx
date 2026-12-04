@@ -134,7 +134,8 @@ export const Hero: React.FC = () => {
       role="region"
       aria-roledescription="carousel"
       aria-label={hero.heading}
-      tabIndex={0}
+      // Arrow keys work from the Prev / Next controls inside; the section
+      // itself isn't a tab stop (it had no visible focus).
       onKeyDown={onSectionKeyDown}
       className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#1C1B19] text-[#F5F3EF] outline-none"
     >
@@ -204,10 +205,12 @@ export const Hero: React.FC = () => {
         }}
       />
 
-      {/* Pointer Prev / Next Click Regions */}
-      <div className="absolute inset-0 z-[4] grid grid-cols-2">
+      {/* Pointer Prev / Next Click Regions — for the mouse only; keyboard and
+          screen-reader users have the visible Prev / Next below. */}
+      <div aria-hidden="true" className="absolute inset-0 z-[4] grid grid-cols-2">
         <button
           type="button"
+          tabIndex={-1}
           onClick={goToPrev}
           data-cursor-label={ui.cursor.prev}
           aria-label={hero.prevLabel}
@@ -215,6 +218,7 @@ export const Hero: React.FC = () => {
         />
         <button
           type="button"
+          tabIndex={-1}
           onClick={goToNext}
           data-cursor-label={ui.cursor.next}
           aria-label={hero.nextLabel}

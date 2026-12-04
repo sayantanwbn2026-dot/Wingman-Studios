@@ -79,7 +79,7 @@ Still worth doing in the Supabase dashboard:
 1. **Turn off public sign-ups.** **Authentication → Sign In / Providers**: switch off **Allow new users to sign up**. Strangers could only ever create a powerless account (they can't become editors), but there's no reason to let them.
 2. **Password resets.** **Authentication → URL Configuration**: set the Site URL to your domain and add `https://<your-site>/admin/` to the redirect URLs.
 3. **Leaked-password check** (paid plans): **Authentication → Providers → Email**: turn on **Prevent use of leaked passwords**.
-4. In the CMS, **Site → Studio & SEO → Search titles and descriptions**: set **Site address** to your domain once it's live (e.g. `https://wingman.studio`), then redeploy. It's used for the sitemap, Google and link previews (until then the Vercel address is used).
+4. In the CMS, **Site → Studio & SEO → Search titles and descriptions**: set **Site address** to your domain once it's live (e.g. `https://wingman.studio`), then redeploy. It's used for the sitemap, Google and link previews (until then the Vercel address is used). While you're there, replace the placeholder social links (they point at instagram.com, linkedin.com and github.com themselves) with the studio's own profiles, or remove them.
 
 **Adding another editor:** create their account in **Authentication → Users → Add user** (with **Auto Confirm User** on), then add their email in the CMS under **Editors & account**.
 
@@ -101,6 +101,6 @@ Still worth doing in the Supabase dashboard:
 - `src/cms/` — the content model. `seed/` holds every document as the site launched; `content.tsx` serves content to the site (browser cache → live fetch from Supabase → seed fallback) and accepts drafts from the CMS preview (`?cms-preview`).
 - `src/admin/` — the CMS app, built separately (`vite.admin.config.ts`) to `dist/admin/index.html`, so visitors never download it.
 - `supabase/migrations/` — tables (`site_documents`, `projects`, `content_versions`, `cms_admins`), row-level security, history triggers and the `media` bucket.
-- At build time, page titles and descriptions (and the list of project pages) come from the live CMS when it's reachable, so search engines see current text after each deploy. The build also writes `robots.txt`, `sitemap.xml` (when the site address is known), canonical links and the share image.
+- At build time, page titles and descriptions (and the list of project pages) come from the live CMS when it's reachable, so search engines see current text after each deploy. The build also writes `robots.txt`, `sitemap.xml` (when the site address is known), canonical links, the share image, `llms.txt` (a plain-text map of the site for AI tools) and the studio's structured data on the home page (name, address, email, logo, and any social links that point at a real profile).
 - The opening preloader is part of `index.html`, so it paints before any script runs; `src/components/Preloader.tsx` takes it over and opens it once the set time has passed (3 seconds by default) and the fonts and first image on screen have loaded; it never waits longer than 6 seconds.
 - `npm run dev:admin` runs the CMS locally on port 5174; `npm run cms:seed-sql` regenerates `supabase/seed.sql` from the seed.

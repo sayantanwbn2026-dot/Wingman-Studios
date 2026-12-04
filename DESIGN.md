@@ -317,7 +317,7 @@ Shared rules (`graphics/shared.tsx`):
 | `/work` | `pages/WorkPage.tsx` | Cover → filters + List/Grid → archive → CTA |
 | `/work/<slug>` | `pages/CaseStudyPage.tsx` | Cover + facts + expanding plate → 01 Brief → 02 In motion (graphic) → 03 Process (dark, sticky chapters) → gallery → 04 Results → client quote → Next project |
 | `/services` | `pages/ServicesPage.tsx` | Cover + index → one chapter per discipline (alternating light/dark, graphic pinned; what you get, timeline, investment) → Three ways in → Price a project (estimator) → CTA. Process and FAQ can be switched back on in the CMS. |
-| `/about` | `pages/AboutPage.tsx` | Cover + studio frame → Story (dark) → Founders → CTA |
+| `/about` | `pages/AboutPage.tsx` | Cover + studio frame → Story (dark; on desktop a pinned photo, never taller than the screen below the header, with measured room after the last entry so it stays whole while every entry is read) → Founders → CTA |
 | `/contact` | `pages/ContactPage.tsx` | Cover → five-step brief + live email preview → studio details → FAQ |
 | `/privacy-policy`, `/terms` | `pages/LegalPage.tsx` | Cover → sticky contents + sections (template text) |
 | anything else | `pages/NotFoundPage.tsx` | Cover + three ways back |

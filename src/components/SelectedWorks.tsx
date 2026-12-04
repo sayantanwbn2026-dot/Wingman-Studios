@@ -107,7 +107,6 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         }}
         onPointerMove={handlePointerMove}
         onPointerLeave={handlePointerLeave}
-        aria-label={`${project.title} (${project.year}) — ${project.category}`}
         className="group relative flex h-full w-full flex-col items-center justify-center outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#F5F3EF] min-[810px]:flex-row"
       >
         {/* Diffuse Blurred Photographic Atmosphere (enlarged so soft edges stay outside frame) */}

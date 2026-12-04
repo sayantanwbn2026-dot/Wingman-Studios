@@ -71,6 +71,7 @@ export const BrandWordmark: React.FC<BrandWordmarkProps> = ({
   return (
     <div
       ref={ref}
+      role="img"
       aria-label={text}
       className={`type-giga select-none leading-[0.85] overflow-hidden py-[0.04em] ${className}`}
     >

@@ -29,7 +29,7 @@ const AccordionTrigger = React.forwardRef<
       ref={ref}
       className={cn(
         "group/trigger flex flex-1 cursor-pointer items-baseline gap-4 py-6 text-left min-[810px]:py-7",
-        "text-[#2A2926] outline-none transition-colors focus-visible:text-[#0D0D0C]",
+        "text-[#2A2926] outline-offset-2 transition-colors focus-visible:text-[#0D0D0C]",
         className
       )}
       {...props}

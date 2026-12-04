@@ -90,6 +90,53 @@ function staticRoutes(): Plugin {
         );
       }
 
+      // A plain-text map of the site for AI tools (llmstxt.org), from the CMS.
+      const S = META.settings as { studioName: string; email?: string; location?: string; social?: { href?: string }[] };
+      const at = (r: string) => `${siteUrl}${r}`;
+      const name = (r: string) => (r === "/" ? "Home" : routeMeta(r, META).title.split(" — ")[0]);
+      const line = (r: string) => `- [${name(r)}](${at(r)}): ${routeMeta(r, META).description}`;
+      const cases = routes.filter((r) => r.startsWith("/work/"));
+      const mains = routes.filter((r) => !r.startsWith("/work/") && r !== "/privacy-policy" && r !== "/terms");
+      fs.writeFileSync(
+        path.join(dist, "llms.txt"),
+        [
+          `# ${S.studioName}`,
+          "",
+          `> ${routeMeta("/", META).description}`,
+          "",
+          [S.location ? `Based in ${S.location}.` : "", S.email ? `Contact: ${S.email}` : ""].filter(Boolean).join(" "),
+          "",
+          "## Pages",
+          "",
+          ...mains.map(line),
+          ...(cases.length ? ["", "## Case studies", "", ...cases.map(line)] : []),
+          "",
+          "## Optional",
+          "",
+          ...["/privacy-policy", "/terms"].filter((r) => routes.includes(r)).map(line),
+          "",
+        ].join("\n")
+      );
+
+      // Who the studio is, for search engines (home page only). Social links
+      // count only when they point at a profile, not a network's front page.
+      const profiles = (S.social ?? [])
+        .map((x) => x.href ?? "")
+        .filter((h) => /^https?:\/\/[^/]+\/[^/?#]+/i.test(h));
+      const orgJson = siteUrl
+        ? JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: S.studioName,
+            url: `${siteUrl}/`,
+            logo: `${siteUrl}/icon-512.png`,
+            description: routeMeta("/", META).description,
+            ...(S.email ? { email: S.email } : {}),
+            ...(S.location ? { address: { "@type": "PostalAddress", addressCountry: S.location } } : {}),
+            ...(profiles.length ? { sameAs: profiles } : {}),
+          }).replace(/</g, "\\u003c")
+        : "";
+
       for (const route of routes) {
         const meta = routeMeta(route, META);
         const page = siteUrl ? `${siteUrl}${route}` : "";
@@ -110,7 +157,10 @@ function staticRoutes(): Plugin {
           .replace(/((?:href|content)=")(?:\.\/)?(?=[\w.-]+\.(?:ico|svg|png|jpg|webmanifest)")/g, "$1/");
         const dir = path.join(dist, ...route.split("/").filter(Boolean));
         if (route === "/") {
-          fs.writeFileSync(src, html);
+          fs.writeFileSync(
+            src,
+            orgJson ? html.replace("</head>", () => `  <script type="application/ld+json">${orgJson}</script>\n  </head>`) : html
+          );
           continue;
         }
         fs.mkdirSync(dir, { recursive: true });

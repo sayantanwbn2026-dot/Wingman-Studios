@@ -59,7 +59,8 @@ const VoicesInner: React.FC = () => {
       ref={sectionRef}
       aria-roledescription="carousel"
       aria-label={vh.label}
-      tabIndex={0}
+      // Arrow keys work from the quote controls inside; the section itself
+      // isn't a tab stop (it had no visible focus).
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") go(1);
         if (e.key === "ArrowLeft") go(-1);

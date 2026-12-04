@@ -121,6 +121,8 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
       <header
         data-chrome=""
         style={translateStyle}
+        // Tabbing into a header that slid away on scroll brings it back.
+        onFocusCapture={() => setHidden(false)}
         className="fixed top-0 left-0 right-0 z-40 h-[48px] min-[810px]:h-[56px] editorial-gutter flex items-center text-[#F5F3EF] mix-blend-difference"
       >
         <div className="grid w-full grid-cols-2 min-[810px]:grid-cols-12 items-center gap-3">

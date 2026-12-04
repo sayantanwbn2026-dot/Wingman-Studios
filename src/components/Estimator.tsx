@@ -188,6 +188,7 @@ export const Estimator: React.FC<{ id?: string }> = ({ id = "estimate" }) => {
                   value={[size]}
                   onValueChange={(v) => setSize(v[0] ?? 0)}
                   aria-label={E.sizeLabel}
+                  valueText={E.sizes[size]?.label}
                 />
                 <div className="grid" style={{ gridTemplateColumns: `repeat(${E.sizes.length}, minmax(0, 1fr))` }}>
                   {E.sizes.map((s, i) => (
