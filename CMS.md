@@ -28,9 +28,13 @@ Only **editors** can change anything. Nobody can make themselves an editor: an e
 | **Collections** | Lists used in more than one place: Services, **Project estimator** (the “Price a project” calculator: services and their price ranges, sizes, paces, add-ons, and the budget bands it fills into the brief), Testimonials, FAQs, Process, Clients, Results numbers, Archive, Project files (the folders and their sheets), Team. |
 | **Site → Studio & SEO** | Studio name, wordmarks, email, location, hours and time zone, availability, social and legal links, copyright, and each page's search title and description. |
 | **Site → Navigation** | The menu pages, their preview images, and which also show in the header. |
-| **Site → Footer / Closing call to action / Interface labels** | The footer, the “Got a project?” section, the opening animation, the page-change curtain, the **search palette** (⌘K / Ctrl K) and the small labels that follow the cursor. |
+| **Site → Footer / Closing call to action / Interface labels** | The footer, the “Got a project?” section, the **opening** (its words, the Enter button, the sound switch, whether it plays sound and how loud), the page-change curtain, the **search palette** (⌘K / Ctrl K) and the small labels that follow the cursor. |
 
 ---
+
+## The opening
+
+Visitors see it on their first visit (and again after twenty minutes away): a hairline grows across a dark screen as the site loads, then **Enter** opens the site with a quiet sound. Browsers only allow sound after a tap, which is why there's an Enter. To see it again yourself, add `?intro` to any address (e.g. `https://<your-site>/?intro`). Its words, and the sound's on/off and volume, are under **Site → Interface labels → Opening**.
 
 ## Editing
 

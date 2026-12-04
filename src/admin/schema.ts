@@ -182,8 +182,14 @@ export const HINTS: Record<string, Hint> = {
   "navigation.items.*.image": { kind: "image", label: "Menu preview image" },
 
   // Interface
-  "ui.preloader.frames": { itemTitle: "alt", itemNoun: "frame", help: "Images that flick past on the opening animation." },
-  "ui.preloader.frames.*.src": { kind: "image", label: "Image" },
+  "ui.preloader.frames": { kind: "hidden" },
+  "ui.preloader.title": { label: "Top left", help: "The line across the top of the opening screen." },
+  "ui.preloader.corner": { label: "Top right" },
+  "ui.preloader.enterLabel": { label: "Enter button", help: "Visitors tap this (or anywhere) to open the site — the tap is what lets the sound play." },
+  "ui.preloader.soundOnLabel": { label: "Sound switch — when on" },
+  "ui.preloader.soundOffLabel": { label: "Sound switch — when off" },
+  "ui.preloader.sound": { kind: "toggle", label: "Play the opening sound", help: "Visitors can still switch it off; their choice is remembered." },
+  "ui.preloader.volume": { label: "Sound volume (0–1)", help: "Quiet by design; 0.7 is the intended level." },
   "ui.cursor": { label: "Cursor labels", help: "The words that follow the pointer on desktop." },
 
   // CTA
@@ -219,7 +225,7 @@ export const HINTS: Record<string, Hint> = {
   "contact.form": { label: "The brief form" },
   "contact.preview": { label: "The email preview beside the form" },
   "contact.next": { label: "What happens next" },
-  "ui.preloader": { label: "Opening animation" },
+  "ui.preloader": { label: "Opening", help: "The dark screen a visitor sees first: a hairline that grows as the site loads, then splits the screen open when they enter, with a quiet sound. Shown once, then again after twenty minutes away." },
   "ui.transition": { label: "Page-change curtain" },
   "home.sections": { kind: "sections", label: "Sections", help: "Drag the order with the arrows; untick to hide a section." },
   "home.hero.heading": { label: "Page heading (for search engines and screen readers)" },

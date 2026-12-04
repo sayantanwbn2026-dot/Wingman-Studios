@@ -9,15 +9,24 @@
       content="Wingman Studio designs and builds websites, shapes brand identities and runs the marketing that puts them in front of the right people. A web development, branding and marketing agency in India."
     />
     <meta name="theme-color" content="#F5F3EF" />
-    <!-- Opening preloader, first visit of a session: decided before anything
-         paints, so the dark cover is the very first frame. -->
+    <!-- The opening. Decided before anything paints, so the dark screen is the
+         very first frame: on a visitor's first visit (and again after twenty
+         minutes away), never with reduced motion, never in the CMS preview.
+         Add ?intro to any address to see it again. -->
     <script>
       (function () {
         try {
           var r = document.documentElement;
           if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-          if (location.search.indexOf("cms-preview") > -1) return;
-          if (sessionStorage.getItem("wingman_preloader_seen") === "1") return;
+          var q = location.search;
+          if (q.indexOf("cms-preview") > -1) return;
+          if (!/[?&]intro\b/.test(q)) {
+            try {
+              if (sessionStorage.getItem("wingman_preloader_seen") === "1") return;
+              var last = +localStorage.getItem("wingman_entered") || 0;
+              if (Date.now() - last < 20 * 60 * 1000) return;
+            } catch (e) {}
+          }
           r.className += " wm-boot wm-lock";
           window.__wmBoot = performance.now();
           var m = document.querySelector('meta[name="theme-color"]');
@@ -30,26 +39,114 @@
       .wm-lock, .wm-lock body { overflow: hidden; }
       .wm-boot body { background: #0D0D0C; }
       .wm-boot #wm-boot {
-        position: fixed; inset: 0; z-index: 9200;
-        display: flex; flex-direction: column; justify-content: space-between;
-        background: #0D0D0C; color: #F5F3EF;
-        padding-top: 20px; padding-bottom: 20px;
-        clip-path: inset(0 0 0 0);
-        /* If the scripts never arrive, don't trap the visitor behind it. */
-        animation: wm-boot-failsafe 0s linear 12s forwards;
+        display: block; position: fixed; inset: 0; z-index: 9200;
+        color: #F5F3EF; touch-action: none;
+        -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+        /* If the scripts never arrive, don't keep the visitor out. */
+        animation: wm-boot-failsafe 0s linear 15s forwards;
       }
       @keyframes wm-boot-failsafe { to { visibility: hidden; } }
-      /* The words wait for the typeface (or 900ms), so they never visibly
-         swap fonts mid-count. */
-      #wm-boot .type-micro { opacity: 0; transition: opacity 420ms ease; }
-      #wm-boot.wm-type .type-micro { opacity: 1; }
-      #wm-boot [data-boot="img"] { opacity: 0; transition: opacity 360ms ease; }
-      #wm-boot [data-boot="img"].is-on { opacity: 1; }
-      #wm-boot [data-boot="bar"] {
-        transform: scaleX(0); transform-origin: left;
-        animation: wm-boot-bar 2600ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+      /* The whole screen is the way in (iOS also needs the pointer cursor
+         before it will report a tap on it). */
+      #wm-boot { cursor: pointer; }
+      #wm-boot.is-opening { cursor: default; pointer-events: none; }
+      #wm-boot.is-opening .wmb-glint { animation: none; }
+      #wm-boot.is-going .wmb-center.wmb-words { opacity: 0; transition: opacity 160ms ease-out; }
+
+      /* Two halves of one dark screen, meeting on the hairline. */
+      .wmb-panel { position: absolute; left: 0; right: 0; overflow: hidden; background: #0D0D0C; }
+      .wmb-top { top: 0; height: calc(50% + 1px); }
+      .wmb-bottom { bottom: 0; height: 50%; }
+
+      /* Words wait for the typeface (or 900ms), so nothing swaps fonts in view. */
+      .wmb-words { opacity: 0; transition: opacity 500ms ease; }
+      #wm-boot.wm-type .wmb-words { opacity: 1; }
+      .wmb-row { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+      .wmb-row > * { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .wmb-row-top { top: 0; height: 48px; }
+      .wmb-row-bottom { bottom: 8px; height: 44px; }
+      .wmb-dim { color: #A9A59D; }
+
+      /* The wing: three planes drawn in outline as the site loads, filled when ready. */
+      .wmb-mark { position: absolute; left: 50%; bottom: 30px; width: 60px; overflow: visible; transform: translateX(-50%); }
+      .wmb-mark polygon {
+        fill: #8E9A8B; fill-opacity: 0;
+        stroke: #F5F3EF; stroke-width: 18; stroke-linejoin: miter;
+        stroke-dasharray: 1 1; stroke-dashoffset: 1;
+        animation: wmb-draw 1000ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+        transition: fill-opacity 700ms ease, stroke-opacity 700ms ease;
       }
-      @keyframes wm-boot-bar { to { transform: scaleX(0.82); } }
+      .wmb-mark polygon:nth-child(1) { animation-delay: 150ms; }
+      .wmb-mark polygon:nth-child(2) { animation-delay: 450ms; transition-delay: 90ms; }
+      .wmb-mark polygon:nth-child(3) { animation-delay: 750ms; transition-delay: 180ms; }
+      @keyframes wmb-draw { to { stroke-dashoffset: 0; } }
+      .is-ready .wmb-mark polygon { fill-opacity: 1; stroke-opacity: 0; }
+
+      /* The hairline: grows out from the centre as the site loads. */
+      .wmb-line { position: absolute; left: 0; right: 0; top: 50%; height: 1px; margin-top: -0.5px; pointer-events: none; }
+      .wmb-track { position: relative; display: flex; height: 1px; overflow: hidden; }
+      .wmb-l, .wmb-r {
+        flex: 1 1 0; height: 1px; background: #F5F3EF; opacity: 0.42; transform: scaleX(0);
+        animation: wmb-grow 2600ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+        transition: opacity 600ms ease;
+      }
+      .wmb-l { transform-origin: 100% 50%; }
+      .wmb-r { transform-origin: 0 50%; }
+      @keyframes wmb-grow { to { transform: scaleX(0.78); } }
+      .is-ready .wmb-l, .is-ready .wmb-r { opacity: 0.6; }
+      .wmb-glint {
+        position: absolute; top: 0; left: 0; width: 22%; height: 1px; opacity: 0;
+        background: linear-gradient(90deg, rgba(245, 243, 239, 0), #F5F3EF 50%, rgba(245, 243, 239, 0));
+      }
+      .is-ready .wmb-glint { animation: wmb-glint 3000ms cubic-bezier(0.45, 0, 0.55, 1) 900ms infinite; }
+      @keyframes wmb-glint {
+        0% { transform: translateX(-100%); opacity: 0; }
+        15%, 85% { opacity: 1; }
+        100% { transform: translateX(455%); opacity: 0; }
+      }
+
+      /* Under the line: the count, which becomes the way in. */
+      .wmb-center { position: absolute; left: 50%; top: 20px; display: grid; place-items: center; transform: translateX(-50%); }
+      .wmb-center > * { grid-area: 1 / 1; }
+      .wmb-count { color: #A9A59D; font-variant-numeric: tabular-nums; letter-spacing: 0.14em; transition: opacity 260ms ease, transform 500ms cubic-bezier(0.22, 1, 0.36, 1); }
+      .wmb-enter {
+        position: relative; min-height: 44px; padding: 0 18px; border: 0; background: none; color: #F5F3EF;
+        font: inherit; letter-spacing: 0.24em; cursor: pointer;
+        opacity: 0; transform: translateY(8px); pointer-events: none;
+        transition: opacity 500ms ease 160ms, transform 700ms cubic-bezier(0.22, 1, 0.36, 1) 160ms;
+      }
+      .wmb-enter::after {
+        content: ""; position: absolute; left: 18px; right: calc(18px + 0.24em); bottom: 11px; height: 1px;
+        background: currentColor; transform: scaleX(0.3); transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      /* A short rule under the word, drawn out to its full width on hover
+         (or on keyboard focus; the ring itself shows only for keyboards). */
+      .wmb-enter:hover::after, #wm-boot.kb .wmb-enter:focus-visible::after { transform: scaleX(1); }
+      .wmb-enter:focus, .wmb-sound:focus { outline: none; }
+      #wm-boot.kb .wmb-enter:focus-visible, #wm-boot.kb .wmb-sound:focus-visible { outline: 1px solid rgba(245, 243, 239, 0.45); outline-offset: 2px; }
+      @media (hover: none) { .wmb-enter::after { transform: scaleX(1); } }
+      .is-ready .wmb-count { opacity: 0; transform: translateY(-8px); }
+      .is-ready .wmb-enter { opacity: 1; transform: none; pointer-events: auto; }
+
+      /* Sound, on or off — three small bars that move while it's on. */
+      .wmb-sound {
+        display: inline-flex; align-items: center; gap: 10px; height: 44px; margin-right: -8px; padding: 0 8px 0 14px;
+        border: 0; background: none; color: #A9A59D; font: inherit; cursor: pointer; transition: color 300ms ease;
+      }
+      .wmb-sound:hover { color: #F5F3EF; }
+      .wmb-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 9px; }
+      .wmb-bars i { display: block; width: 2px; height: 100%; background: currentColor; transform-origin: 50% 100%; transform: scaleY(0.25); transition: transform 300ms ease; }
+      #wm-boot[data-sound="on"] .wmb-bars i { animation: wmb-eq 1000ms ease-in-out infinite; }
+      #wm-boot[data-sound="on"] .wmb-bars i:nth-child(2) { animation-delay: -330ms; }
+      #wm-boot[data-sound="on"] .wmb-bars i:nth-child(3) { animation-delay: -660ms; }
+      @keyframes wmb-eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+
+      @media (min-width: 810px) {
+        .wmb-row-top { height: 56px; }
+        .wmb-row-bottom { bottom: 14px; }
+        .wmb-mark { width: 78px; bottom: 38px; }
+        .wmb-center { top: 26px; }
+      }
     </style>
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -69,17 +166,33 @@
     />
   </head>
   <body class="bg-[#F5F3EF] text-[#2A2926] antialiased selection:bg-[#2A2926] selection:text-[#F5F3EF]">
-    <div id="wm-boot" aria-hidden="true" class="editorial-gutter">
-      <div class="flex items-center justify-between gap-4">
-        <span class="type-micro" data-boot="title">%WM_BOOT_TITLE%</span>
-        <span class="type-micro tabular-nums text-[#A9A59D]" data-boot="count">00%</span>
+    <div id="wm-boot" role="dialog" aria-modal="true" aria-label="%WM_BOOT_TITLE%" data-sound="%WM_BOOT_SOUND%">
+      <div class="wmb-panel wmb-top">
+        <div class="wmb-row wmb-row-top wmb-words editorial-gutter">
+          <span class="type-micro" data-boot="title">%WM_BOOT_TITLE%</span>
+          <span class="type-micro wmb-dim" data-boot="corner">%WM_BOOT_CORNER%</span>
+        </div>
+        <svg class="wmb-mark" viewBox="0 0 1144 658" aria-hidden="true" focusable="false">
+          <polygon pathLength="1" points="0,0 1144,0 1144,117 263,266" />
+          <polygon pathLength="1" points="411,275 1144,152 1144,259 630,498" />
+          <polygon pathLength="1" points="746,482 1144,297 1144,404 927,658" />
+        </svg>
       </div>
-      <div class="mx-auto my-auto aspect-[3/4] w-[148px] overflow-hidden bg-[#1C1B19] min-[810px]:w-[184px]">
-        <img data-boot="img" src="%WM_BOOT_FRAME%" alt="" fetchpriority="high" class="h-full w-full object-cover" />
+      <div class="wmb-panel wmb-bottom">
+        <div class="wmb-center wmb-words">
+          <span class="type-micro wmb-count" data-boot="count" aria-hidden="true">000</span>
+          <button type="button" class="type-micro wmb-enter" data-boot="enter" tabindex="-1">%WM_BOOT_ENTER%</button>
+        </div>
+        <div class="wmb-row wmb-row-bottom wmb-words editorial-gutter">
+          <span></span>
+          <button type="button" class="type-micro wmb-sound" data-boot="sound" aria-pressed="true" data-on="%WM_BOOT_SOUND_ON%" data-off="%WM_BOOT_SOUND_OFF%">
+            <span class="wmb-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span data-boot="sound-label">%WM_BOOT_SOUND_ON%</span>
+          </button>
+        </div>
       </div>
-      <div class="flex items-center justify-between gap-4">
-        <span class="type-micro text-[#8A867E]" data-boot="corner">%WM_BOOT_CORNER%</span>
-        <div class="h-px w-24 overflow-hidden bg-[#2A2926]"><div data-boot="bar" class="h-full w-full bg-[#F5F3EF]"></div></div>
+      <div class="wmb-line editorial-gutter" aria-hidden="true">
+        <div class="wmb-track"><span class="wmb-l"></span><span class="wmb-r"></span><span class="wmb-glint"></span></div>
       </div>
     </div>
     <script>
@@ -87,21 +200,89 @@
         var r = document.documentElement;
         if (r.className.indexOf("wm-boot") < 0) return;
         var b = document.getElementById("wm-boot");
-        var img = b.querySelector('[data-boot="img"]');
         var c = b.querySelector('[data-boot="count"]');
+        var snd = b.querySelector('[data-boot="sound"]');
+        var lbl = b.querySelector('[data-boot="sound-label"]');
         var s = (window.__wmBootState = { p: 0, stop: false });
         var t0 = window.__wmBoot || performance.now();
-        function on() { img.classList.add("is-on"); }
+
         var typed = false;
         function type() { if (!typed) { typed = true; b.classList.add("wm-type"); } }
         try { document.fonts.load('500 11px "Switzer"').then(type, type); } catch (e) { type(); }
         setTimeout(type, 900);
-        if (img.complete && img.naturalWidth) on(); else img.addEventListener("load", on, { once: true });
+
+        function setSound(on, keep) {
+          b.setAttribute("data-sound", on ? "on" : "off");
+          snd.setAttribute("aria-pressed", on ? "true" : "false");
+          lbl.textContent = snd.getAttribute(on ? "data-on" : "data-off");
+          if (keep) { try { localStorage.setItem("wingman_sound", on ? "on" : "off"); } catch (e) {} }
+        }
+        var pref = null;
+        try { pref = localStorage.getItem("wingman_sound"); } catch (e) {}
+        setSound(pref ? pref === "on" : b.getAttribute("data-sound") === "on", false);
+        window.__wmSetSound = setSound;
+
+        // Browsers let a page make sound only after a tap, click or key, so
+        // the audio clock is woken inside that very gesture.
+        function wake() {
+          if (b.getAttribute("data-sound") !== "on") return;
+          try {
+            // iPhone: play alongside whatever music is on (don't stop it), and
+            // stay quiet when the silent switch is on.
+            if (navigator.audioSession) navigator.audioSession.type = "ambient";
+          } catch (e) {}
+          try {
+            var A = window.AudioContext || window.webkitAudioContext;
+            if (!A) return;
+            var a = window.__wmAudio || (window.__wmAudio = new A({ latencyHint: "interactive" }));
+            if (a.state !== "running") a.resume();
+            var z = a.createBufferSource();
+            z.buffer = a.createBuffer(1, 1, 22050);
+            z.connect(a.destination);
+            z.start(0);
+          } catch (e) {}
+        }
+        function enter() {
+          wake();
+          window.__wmIntent = true;
+          if (window.__wmOnIntent) window.__wmOnIntent();
+        }
+        b.addEventListener("click", function (e) {
+          var t = e.target;
+          if (t && t.closest && t.closest('[data-boot="sound"]')) {
+            setSound(b.getAttribute("data-sound") !== "on", true);
+            wake();
+            return;
+          }
+          enter();
+        });
+        window.addEventListener("keydown", function (e) {
+          if (r.className.indexOf("wm-lock") < 0 || e.repeat) return;
+          if (e.key === "Tab") {
+            // Keyboard users: show focus, and keep it on this screen.
+            b.classList.add("kb");
+            var btns = [].slice.call(b.querySelectorAll("button")).filter(function (x) {
+              return x.tabIndex >= 0 && x.style.visibility !== "hidden";
+            });
+            if (btns.length) {
+              var i = btns.indexOf(document.activeElement);
+              btns[e.shiftKey ? (i <= 0 ? btns.length - 1 : i - 1) : (i + 1) % btns.length].focus();
+              e.preventDefault();
+            }
+            return;
+          }
+          var k = e.key, a = document.activeElement;
+          // A focused button handles Enter and Space itself (as a click).
+          if ((k === "Enter" || k === " ") && a && a.tagName === "BUTTON" && b.contains(a)) return;
+          if (k === "Enter" || k === " ") { e.preventDefault(); enter(); }
+          else if (k === "Escape") { b.setAttribute("data-sound", "off"); enter(); }
+        });
+
         (function tick(now) {
           if (s.stop) return;
           s.p = 80 * (1 - Math.exp(-(now - t0) / 1200));
           var n = Math.floor(s.p);
-          c.textContent = (n < 10 ? "0" : "") + n + "%";
+          c.textContent = (n < 10 ? "00" : "0") + n;
           requestAnimationFrame(tick);
         })(performance.now());
       })();

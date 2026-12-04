@@ -120,8 +120,8 @@ function staticRoutes(): Plugin {
   };
 }
 
-/* The opening preloader lives in index.html so it paints before any script
-   runs. Fill in its words and first frame from the CMS, and move the app's
+/* The opening lives in index.html so it paints before any script runs.
+   Fill in its words (and whether it plays sound) from the CMS, and move the app's
    (inlined, ~700 KB) script to the end of <body>: it is a deferred module
    either way, but at the end of the page the cover above it can paint while
    the rest of the file is still arriving. */
@@ -132,12 +132,16 @@ function bootScreen(): Plugin {
     transformIndexHtml: {
       order: "pre",
       async handler(html) {
-        const { ui } = await liveMetaOnce();
-        const frame = ui.preloader.frames.find((f) => f.src)?.src ?? "";
-        return html
-          .replace("%WM_BOOT_TITLE%", () => esc(ui.preloader.title))
-          .replace("%WM_BOOT_CORNER%", () => esc(ui.preloader.corner))
-          .replace("%WM_BOOT_FRAME%", () => esc(frame));
+        const P = (await liveMetaOnce()).ui.preloader;
+        const words: Record<string, string> = {
+          "%WM_BOOT_TITLE%": esc(P.title),
+          "%WM_BOOT_CORNER%": esc(P.corner),
+          "%WM_BOOT_ENTER%": esc(P.enterLabel),
+          "%WM_BOOT_SOUND_ON%": esc(P.soundOnLabel),
+          "%WM_BOOT_SOUND_OFF%": esc(P.soundOffLabel),
+          "%WM_BOOT_SOUND%": P.sound === false ? "off" : "on",
+        };
+        return html.replace(/%WM_BOOT_[A-Z_]+%/g, (m) => words[m] ?? "");
       },
     },
   };

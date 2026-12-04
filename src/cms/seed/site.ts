@@ -151,35 +151,18 @@ export const cta = {
 };
 
 export const ui = {
+  /** The opening: a hairline that grows as the site loads, then splits the
+   *  screen open when the visitor enters — with a quiet, synced sound. */
   preloader: {
     title: "WINGMAN STUDIO — WEB · BRAND · GROWTH",
     corner: "India",
-    frames: [
-  {
-    "src": "https://framerusercontent.com/images/civJJJzJmV1MZqSd3y9nxjXg5c.jpg?scale-down-to=1024&width=2752&height=1536",
-    "alt": ""
-  },
-  {
-    "src": "https://framerusercontent.com/images/I1NQ7MhgJZAM7wsCJSvGGj4CFE.jpg?scale-down-to=1024&width=2752&height=1536",
-    "alt": ""
-  },
-  {
-    "src": "https://framerusercontent.com/images/iyxHK4kQaDDXe2IkOQ4l8Ht18.jpg?scale-down-to=1024&width=2752&height=1536",
-    "alt": ""
-  },
-  {
-    "src": "https://framerusercontent.com/images/P6IQnaavzHj83nHeX0WeLpiy6g.jpg?scale-down-to=1024&width=2752&height=1536",
-    "alt": ""
-  },
-  {
-    "src": "https://framerusercontent.com/images/zq4QDpMUDSe8U6vC8q1kuHo.jpg?scale-down-to=1024&width=2752&height=1536",
-    "alt": ""
-  },
-  {
-    "src": "https://framerusercontent.com/images/kwFWlnaxm7piVsrjsSS1ywUP7M.jpg?scale-down-to=1024&width=2752&height=1536",
-    "alt": ""
-  }
-],
+    enterLabel: "Enter",
+    soundOnLabel: "Sound on",
+    soundOffLabel: "Sound off",
+    /** Whether the opening plays its sound (visitors can still switch it off). */
+    sound: true,
+    /** How loud, from 0 to 1. It is quiet by design; 0.7 is the intended level. */
+    volume: 0.7,
   },
   transition: { corner: "India · IST" },
   skipLink: "Skip to content",

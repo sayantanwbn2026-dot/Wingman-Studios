@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { useInViewReveal, useReducedMotion } from "../hooks/useStudioUtils";
+import { usePreloaded } from "../motion/stage";
 
 interface RollingTextProps {
   children: React.ReactNode;
@@ -36,7 +37,10 @@ export const BrandWordmark: React.FC<BrandWordmarkProps> = ({
 }) => {
   const { ref, visible } = useInViewReveal<HTMLDivElement>(0.15);
   const reducedMotion = useReducedMotion();
-  const isShown = immediate || visible || reducedMotion;
+  // On the first visit the letters wait for the opening, then rise into
+  // view through their mask as the screen parts.
+  const opened = usePreloaded();
+  const isShown = reducedMotion || ((immediate || visible) && opened);
   const lineRef = useRef<HTMLSpanElement | null>(null);
 
   // Fit: measure the line at its CSS size, then scale font-size so the
@@ -76,9 +80,8 @@ export const BrandWordmark: React.FC<BrandWordmarkProps> = ({
             key={idx}
             className="char-reveal"
             style={{
-              transitionDelay: reducedMotion ? "0ms" : `${idx * 24}ms`,
-              transform: isShown ? "translate3d(0, 0%, 0)" : "translate3d(0, 18%, 0)",
-              opacity: isShown ? 1 : 0.92,
+              transitionDelay: reducedMotion ? "0ms" : `${idx * 28}ms`,
+              transform: isShown ? "translate3d(0, 0%, 0)" : "translate3d(0, 104%, 0)",
             }}
           >
             {char === " " ? "\u00A0" : char}
