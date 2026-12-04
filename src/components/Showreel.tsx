@@ -201,12 +201,6 @@ export const Showreel: React.FC = () => {
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
           <p className="type-micro text-[#6E6B64]">{paren(sr.label)}</p>
-          <div className="flex items-baseline gap-2.5 pt-1">
-            <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
-              {sr.figure}
-            </span>
-            <span className="type-micro text-[#6E6B64]">{sr.figureLabel}</span>
-          </div>
         </Reveal>
         <Reveal delay={0.06} className="min-[810px]:col-span-8">
           <h2 id="showreel-heading" className="type-lead max-w-[46ch] text-[#2A2926]">

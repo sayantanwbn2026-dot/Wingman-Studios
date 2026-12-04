@@ -67,35 +67,34 @@ export const MaskedTitle: React.FC<{
   );
 };
 
-/* The row of facts across the top of every page cover: (Label) on the
-   left, then up to three facts on the 12-column grid. `live` marks the fact
-   that's a live state (availability) with the sage dot. */
+/* The line across the top of every page cover: (Label) on the left and one
+   short fact on the right — a live state (availability) gets the sage dot.
+   Only the first fact is shown; anything more is noise at this size. */
 export const ContextRow: React.FC<{ label: string; context: string[]; dark?: boolean; live?: number }> = ({
   label,
   context,
   dark = false,
   live,
-}) => (
-  <div className="editorial-gutter grid grid-cols-2 gap-x-3 gap-y-2 min-[810px]:grid-cols-12">
-    <p className={`type-micro min-[810px]:col-span-4 ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{paren(label)}</p>
-    {context.map((c, i) => (
-      <p
-        key={i}
-        className={`type-micro flex items-center gap-2 ${i % 2 === 0 ? "justify-end" : "justify-start"} ${
-          i === context.length - 1 ? "min-[810px]:col-span-2 min-[810px]:justify-end" : "min-[810px]:col-span-3 min-[810px]:justify-start"
-        }`}
-      >
-        {i === live ? (
-          <span aria-hidden="true" className="relative inline-flex h-1.5 w-1.5">
-            <span className="absolute inset-0 animate-ping rounded-full bg-[#8E9A8B] opacity-60 motion-reduce:hidden" />
-            <span className="relative h-1.5 w-1.5 rounded-full bg-[#8E9A8B]" />
-          </span>
-        ) : null}
-        {c}
-      </p>
-    ))}
-  </div>
-);
+}) => {
+  const fact = context.find((c) => c && c.trim()) ?? "";
+  const isLive = live !== undefined && context[live] === fact;
+  return (
+    <div className="editorial-gutter flex items-center justify-between gap-4">
+      <p className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{paren(label)}</p>
+      {fact ? (
+        <p className={`type-micro flex items-center gap-2 ${dark ? "text-[#F5F3EF]" : "text-[#2A2926]"}`}>
+          {isLive ? (
+            <span aria-hidden="true" className="relative inline-flex h-1.5 w-1.5">
+              <span className="absolute inset-0 animate-ping rounded-full bg-[#8E9A8B] opacity-60 motion-reduce:hidden" />
+              <span className="relative h-1.5 w-1.5 rounded-full bg-[#8E9A8B]" />
+            </span>
+          ) : null}
+          {fact}
+        </p>
+      ) : null}
+    </div>
+  );
+};
 
 /* Page cover, set like the About cover: the context row, then the title in
    lead type on the right two-thirds (its second half in grey) and the lead
@@ -142,21 +141,15 @@ export const SectionHead: React.FC<{
   label: string;
   title: string;
   muted?: string;
+  /** Accepted for older callers; the counter line is no longer shown. */
   count?: { value: string; text: string };
   dark?: boolean;
   className?: string;
-}> = ({ id, label, title, muted, count, dark = false, className = "" }) => (
+}> = ({ id, label, title, muted, dark = false, className = "" }) => (
   <div className={`grid grid-cols-1 gap-8 pb-12 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16 ${className}`}>
     <Reveal className="flex flex-col gap-3 min-[810px]:col-span-4">
       <p className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{paren(label)}</p>
-      {count ? (
-        <div className="flex items-baseline gap-2.5 pt-1">
-          <span className="text-[22px] font-light leading-none tracking-[-0.02em] tabular-nums min-[810px]:text-[26px]">
-            {count.value}
-          </span>
-          <span className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{count.text}</span>
-        </div>
-      ) : null}
+
     </Reveal>
     <Reveal delay={0.06} className="min-[810px]:col-span-8">
       <h2 id={id} className="type-lead max-w-[46ch]">
@@ -172,11 +165,12 @@ export const SectionHead: React.FC<{
 export const ExpandingPlate: React.FC<{
   src: string;
   alt: string;
-  fig: string;
+  /** No longer shown (kept so older callers still compile). */
+  fig?: string;
   corner?: string;
   caption?: { label: string; text: string; aside?: string };
   eager?: boolean;
-}> = ({ src, alt, fig, corner, caption, eager }) => {
+}> = ({ src, alt, caption, eager }) => {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start start"] });
@@ -196,15 +190,6 @@ export const ExpandingPlate: React.FC<{
             className="h-full w-full"
             imgStyle={reduced ? undefined : { scale: imageScale }}
           />
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0D0D0C]/45 to-transparent" />
-          <span aria-hidden="true" className="type-micro absolute left-4 top-4 text-[#F5F3EF] min-[810px]:left-5 min-[810px]:top-5">
-            {paren(fig)}
-          </span>
-          {corner ? (
-            <span aria-hidden="true" className="type-micro absolute right-4 top-4 text-[#F5F3EF] min-[810px]:right-5 min-[810px]:top-5">
-              {corner}
-            </span>
-          ) : null}
         </motion.div>
         {caption ? (
           <figcaption className="editorial-gutter grid grid-cols-1 gap-3 pt-5 min-[810px]:grid-cols-12">

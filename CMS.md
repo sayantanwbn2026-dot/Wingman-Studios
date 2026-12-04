@@ -28,13 +28,13 @@ Only **editors** can change anything. Nobody can make themselves an editor: an e
 | **Collections** | Lists used in more than one place: Services, **Project estimator** (the “Price a project” calculator: services and their price ranges, sizes, paces, add-ons, and the budget bands it fills into the brief), Testimonials, FAQs, Process, Clients, Results numbers, Archive, Project files (the folders and their sheets), Team. |
 | **Site → Studio & SEO** | Studio name, wordmarks, email, location, hours and time zone, availability, social and legal links, copyright, and each page's search title and description. |
 | **Site → Navigation** | The menu pages, their preview images, and which also show in the header. |
-| **Site → Footer / Closing call to action / Interface labels** | The footer, the “Got a project?” section, the **opening** (its words, the Enter button, the sound switch, whether it plays sound and how loud), the page-change curtain, the **search palette** (⌘K / Ctrl K) and the small labels that follow the cursor. |
+| **Site → Footer / Closing call to action / Interface labels** | The footer, the “Got a project?” section, the **opening** (the line under the logo, how many seconds it runs, whether it plays sound and how loud), the page-change curtain, the **search palette** (⌘K / Ctrl K) and the small labels that follow the cursor. |
 
 ---
 
 ## The opening
 
-Visitors see it on their first visit (and again after twenty minutes away): a hairline grows across a dark screen as the site loads, then **Enter** opens the site with a quiet sound. Browsers only allow sound after a tap, which is why there's an Enter. To see it again yourself, add `?intro` to any address (e.g. `https://<your-site>/?intro`). Its words, and the sound's on/off and volume, are under **Site → Interface labels → Opening**.
+Visitors see it on their first visit (and again after twenty minutes away): the wing, large on a dark screen, fills with light as the site loads; after about three seconds a hairline cuts across it and the screen splits open onto the page. Nobody has to press anything, and Esc skips it. A quiet sound plays with the split for visitors who have tapped or pressed a key while it loads; browsers block sound before that, so everyone else gets it silently. To see it again yourself, add `?intro` to any address (e.g. `https://<your-site>/?intro`). The line under the logo, how many seconds it runs, and the sound's on/off and volume are under **Site → Interface labels → Opening**.
 
 ## Editing
 
@@ -102,5 +102,5 @@ Still worth doing in the Supabase dashboard:
 - `src/admin/` — the CMS app, built separately (`vite.admin.config.ts`) to `dist/admin/index.html`, so visitors never download it.
 - `supabase/migrations/` — tables (`site_documents`, `projects`, `content_versions`, `cms_admins`), row-level security, history triggers and the `media` bucket.
 - At build time, page titles and descriptions (and the list of project pages) come from the live CMS when it's reachable, so search engines see current text after each deploy. The build also writes `robots.txt`, `sitemap.xml` (when the site address is known), canonical links and the share image.
-- The opening preloader is part of `index.html`, so it paints before any script runs; `src/components/Preloader.tsx` takes it over and lifts it once the fonts and the first image on screen have loaded (1.25–4.2s).
+- The opening preloader is part of `index.html`, so it paints before any script runs; `src/components/Preloader.tsx` takes it over and opens it once the set time has passed (3 seconds by default) and the fonts and first image on screen have loaded; it never waits longer than 6 seconds.
 - `npm run dev:admin` runs the CMS locally on port 5174; `npm run cms:seed-sql` regenerates `supabase/seed.sql` from the seed.

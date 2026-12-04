@@ -318,6 +318,12 @@ html.lenis body {
   overflow: hidden;
 }
 
+/* Keep the scrollbar's space when scrolling is paused (menu, opening, the
+   locked process), so the page never shifts sideways. */
+html {
+  scrollbar-gutter: stable;
+}
+
 /* Scroll-linked transforms are composited; promote the layers that carry them
    so the main thread never repaints them mid-scroll. */
 .parallax-layer {

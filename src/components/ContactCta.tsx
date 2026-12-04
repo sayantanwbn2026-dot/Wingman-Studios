@@ -83,11 +83,11 @@ export const ContactCta: React.FC = () => {
             </Magnetic> : null}
           </Reveal>
 
-          <Reveal delay={0.16}>
-            <p className="type-small max-w-[44ch] text-[#F5F3EF]/55">
-              {cta.note}
-            </p>
-          </Reveal>
+          {cta.note ? (
+            <Reveal delay={0.16}>
+              <p className="type-small max-w-[44ch] text-[#F5F3EF]/60">{cta.note}</p>
+            </Reveal>
+          ) : null}
         </div>
       </div>
     </section>

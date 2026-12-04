@@ -132,14 +132,13 @@ function bootScreen(): Plugin {
     transformIndexHtml: {
       order: "pre",
       async handler(html) {
-        const P = (await liveMetaOnce()).ui.preloader;
+        const meta = await liveMetaOnce();
+        const P = meta.ui.preloader as { title?: string; duration?: number };
+        const secs = Number(P.duration) > 0 ? Number(P.duration) : 3;
         const words: Record<string, string> = {
-          "%WM_BOOT_TITLE%": esc(P.title),
-          "%WM_BOOT_CORNER%": esc(P.corner),
-          "%WM_BOOT_ENTER%": esc(P.enterLabel),
-          "%WM_BOOT_SOUND_ON%": esc(P.soundOnLabel),
-          "%WM_BOOT_SOUND_OFF%": esc(P.soundOffLabel),
-          "%WM_BOOT_SOUND%": P.sound === false ? "off" : "on",
+          "%WM_BOOT_TITLE%": esc(P.title || meta.settings.studioName),
+          // The CSS fill runs a touch shorter than the whole; the app finishes it.
+          "%WM_BOOT_FILL%": `${Math.max(1.2, secs - 0.4).toFixed(2)}s`,
         };
         return html.replace(/%WM_BOOT_[A-Z_]+%/g, (m) => words[m] ?? "");
       },

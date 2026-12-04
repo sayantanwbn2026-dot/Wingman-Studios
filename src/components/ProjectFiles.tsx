@@ -93,14 +93,6 @@ const ProjectFilesInner: React.FC = () => {
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
           <p className="type-micro text-[#6E6B64]">{paren(pf.label)}</p>
-          <div className="flex items-baseline gap-2.5 pt-1">
-            <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
-              {String(activeIndex + 1).padStart(2, "0")}
-            </span>
-            <span className="type-micro text-[#6E6B64]">
-              of {String(PROJECT_FILES.length).padStart(2, "0")} {pf.countLabel}
-            </span>
-          </div>
         </Reveal>
 
         <div className="min-[810px]:col-span-8 flex flex-col gap-7">

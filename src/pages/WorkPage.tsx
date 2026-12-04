@@ -333,7 +333,6 @@ export const WorkPage: React.FC = () => {
         <SectionHead
           id="archive-heading"
           label={work.archive.label}
-          count={{ value: pad2(ARCHIVE.length), text: work.archive.countLabel }}
           title={work.archive.title}
           muted={work.archive.muted}
           className="border-t border-[#DEDAD3] pt-16 min-[810px]:pt-20"

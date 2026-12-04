@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowDown, ArrowUpRight, Check, Copy } from "lucide-react";
+import { ArrowUpRight, Check, Copy } from "lucide-react";
 import React, { useEffect, useId, useMemo, useState } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Faq } from "../components/Faq";
@@ -8,11 +8,11 @@ import { RollingText } from "../components/RollingText";
 import { StudioClock } from "../components/StudioClock";
 import { useContent } from "../cms/content";
 import type { Docs } from "../cms/seed";
-import { fill, safeHref, paren } from "../cms/text";
+import { fill, paren } from "../cms/text";
 
 type ContactDoc = Docs["contact"];
 type FieldLabels = ContactDoc["preview"]["fields"];
-import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
+import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
 import { BusinessCard } from "../components/contact/BusinessCard";
 import { IntroCall } from "../components/contact/IntroCall";
@@ -88,7 +88,6 @@ function useStudioStatus() {
    to reach us — the address (with copy), the studio right now (time in
    India, open or closed, when to expect a reply), and the brief below. */
 const ContactMasthead: React.FC = () => {
-  const reduced = useReducedMotion();
   const status = useStudioStatus();
   const { contact: ct, settings, ui } = useContent();
   const STUDIO_EMAIL = settings.email;
@@ -106,7 +105,7 @@ const ContactMasthead: React.FC = () => {
   const value = "text-[20px] leading-[1.2] tracking-[-0.015em] text-[#2A2926] min-[810px]:text-[22px]";
   return (
     <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] min-[810px]:pt-[88px]">
-      <ContextRow label="Contact" context={ct.context} live={settings.availability.show ? ct.context.length - 1 : undefined} />
+      <ContextRow label="Contact" context={ct.context} live={settings.availability.show ? 0 : undefined} />
 
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-20 min-[810px]:pt-28">
         <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
@@ -125,8 +124,8 @@ const ContactMasthead: React.FC = () => {
       </div>
 
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-4 min-[810px]:grid-cols-12 min-[810px]:gap-3">
-        <p className="type-micro text-[#6E6B64] min-[810px]:col-span-4 min-[810px]:pt-4">{paren(ct.waysLabel)}</p>
-        <Reveal delay={0.12} className="grid grid-cols-1 gap-8 min-[810px]:col-span-8 min-[810px]:grid-cols-3 min-[810px]:gap-3">
+        <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
+        <Reveal delay={0.12} className="grid grid-cols-1 gap-8 min-[810px]:col-span-8 min-[810px]:grid-cols-2 min-[810px]:gap-3">
           {/* Write */}
           <div className={cell}>
             <p className="type-micro text-[#6E6B64]">{ct.write.label}</p>
@@ -161,22 +160,6 @@ const ContactMasthead: React.FC = () => {
             </p>
           </div>
 
-          {/* The brief */}
-          <div className={cell}>
-            <p className="type-micro text-[#6E6B64]">{ct.brief.label}</p>
-            <a
-              href="#brief"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection("brief", reduced);
-              }}
-              className={`${value} group -my-2.5 inline-flex min-h-[44px] w-fit items-center gap-2`}
-            >
-              <RollingText>{ct.brief.link}</RollingText>
-              <ArrowDown className="h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5" strokeWidth={1.5} />
-            </a>
-            <p className="type-small flex min-h-[40px] items-center text-[#6E6B64]">{ct.brief.note}</p>
-          </div>
         </Reveal>
       </div>
     </section>
@@ -735,11 +718,10 @@ const Chips: React.FC<{
   );
 };
 
-/* The details column: address with a copy button, live studio status, next steps. */
-/* Under the form: what happens after you send, and where else to find us.
-   (The address and the studio's hours live in the masthead.) */
+/* Under the form: what happens after you send. (The address and the
+   studio's hours live in the masthead; social links in the footer.) */
 const Details: React.FC = () => {
-  const { contact, settings } = useContent();
+  const { contact } = useContent();
   return (
   <div className="grid grid-cols-1 gap-12">
     <div className="flex flex-col gap-3">
@@ -759,18 +741,6 @@ const Details: React.FC = () => {
       </Stagger>
     </div>
 
-    <Reveal className="flex flex-col gap-2 border-t border-[#DEDAD3] pt-6">
-      <p className="type-micro text-[#6E6B64]">{paren(contact.elsewhereLabel)}</p>
-      <ul className="flex flex-wrap gap-x-6">
-        {settings.social.map((s) => (
-          <li key={s.label}>
-            <a href={safeHref(s.href)} target="_blank" rel="noopener noreferrer" className="type-body inline-flex min-h-[44px] items-center text-[#2A2926]">
-              <RollingText>{s.label}</RollingText>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </Reveal>
   </div>
   );
 };

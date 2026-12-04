@@ -216,16 +216,13 @@ export const GraphicStory: React.FC<{
                   </motion.span>
                 ) : null}
               </div>
-              <figcaption className="flex items-center gap-4">
-                <span className={`type-micro shrink-0 ${dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]"}`}>Fig. —</span>
-                <span className={`relative h-px flex-1 ${dark ? "bg-[#F5F3EF]/12" : "bg-[#DEDAD3]"}`}>
-                  <motion.span
-                    className={`absolute inset-0 ${dark ? "bg-[#F5F3EF]" : "bg-[#2A2926]"}`}
-                    style={{ scaleX: progress, originX: 0 }}
-                  />
-                </span>
-                <span className={`type-micro shrink-0 ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{g.caption}</span>
-              </figcaption>
+              {/* Just the progress hairline: how far the drawing has played. */}
+              <span aria-hidden="true" className={`relative block h-px w-full ${dark ? "bg-[#F5F3EF]/12" : "bg-[#DEDAD3]"}`}>
+                <motion.span
+                  className={`absolute inset-0 ${dark ? "bg-[#F5F3EF]" : "bg-[#2A2926]"}`}
+                  style={{ scaleX: progress, originX: 0 }}
+                />
+              </span>
             </figure>
           </div>
         </div>

@@ -22,10 +22,12 @@ const SECTION_IDS = [
 
 export const home = {
   /** Section order and visibility on the home page. */
-  sections: SECTION_IDS.map((id) => ({ id, visible: true })),
+  /** Five chapters are off by default — each repeated something shown
+   *  better elsewhere. Switch any back on under Home → Sections. */
+  sections: SECTION_IDS.map((id) => ({ id, visible: !["strip", "estimator", "studio", "clients", "faq"].includes(id) })),
   hero: {
     heading: "Wingman Studio — web development, branding and marketing agency in India",
-    tags: ["Web · Brand · Growth", "Based in India", "Studio 2026"],
+    tags: ["Web · Brand · Growth"],
     scrollLabel: "Scroll ↓",
     prevLabel: "Prev",
     nextLabel: "Next",
@@ -60,8 +62,6 @@ export const home = {
   },
   statement: {
     label: "Studio",
-    figure: "02",
-    figureLabel: "Founders, one team",
     title: "Websites, brands and campaigns that do their job — and look like they meant to.",
     muted: "We design and build sites, shape identities and run the marketing that puts them in front of the right people. One small team, start to finish.",
     link: { label: "More about us →", href: "/about" },
@@ -75,8 +75,6 @@ export const home = {
   showreel: {
     visible: true,
     label: "Showreel",
-    figure: "15s",
-    figureLabel: "120 BPM, one line",
     title: "One line, four disciplines.",
     muted: "Web development, branding, marketing and design systems, drawn from a single hairline.",
     videoLabel: "Wingman Studio showreel: One Line",
@@ -91,7 +89,6 @@ export const home = {
   },
   projectFiles: {
     label: "Project files",
-    countLabel: "on the table",
     title: "Open a file.",
     muted: "Every sheet inside is shipped work, sorted by discipline.",
     wordmark: "Wingman",
@@ -140,12 +137,11 @@ export const home = {
   },
   services: {
     label: "Services",
-    figureLabel: "Disciplines, one team",
     title: "Four disciplines, one team that ships all of them.",
     muted: "No hand-offs between agencies, no brand that the website quietly ignores.",
     link: { label: "Brief us on a project →", href: "/contact" },
     stageLabel: "Discipline",
-    deliverablesLabel: "What you get",
+    moreLabel: "How we work on it →",
   },
   process: {
     label: "Process",
@@ -202,7 +198,7 @@ export const home = {
 };
 
 export const work = {
-  context: ["{cases} case studies", "{archive} in the archive", "2026"],
+  context: ["{cases} case studies"],
   title: "Selected work, measured after launch — websites, identities, campaigns and systems.",
   lead: "Each one is written up with what it changed for the people who commissioned it. The numbers come first.",
   ledger: {
@@ -224,7 +220,6 @@ export const work = {
   archive: {
     show: true,
     label: "Archive",
-    countLabel: "Smaller projects",
     title: "More from the table.",
     muted: "Shorter engagements — full write-ups on request, once the client says we can.",
   },
@@ -240,16 +235,14 @@ export const work = {
 };
 
 export const servicesPage = {
-  context: ["04 disciplines", "One team", "India"],
+  context: ["Four disciplines, one team"],
   title: "Four disciplines, one team — web, brand, growth and systems under one roof.",
   lead: "So the website never quietly ignores the brand, and the marketing answers to the same numbers as everything else.",
   lineLabel: "One line, four ways in",
   chapter: {
-    serviceLabel: "Service",
     deliverablesLabel: "What you get",
     timelineLabel: "Typical timeline",
     investmentLabel: "Investment",
-    proofLabel: "Proof",
     caseLink: "Read the {project} case study →",
   },
   models: {
@@ -275,12 +268,14 @@ export const servicesPage = {
       },
     ],
   },
-  showProcess: true,
-  showFaq: true,
+  /** The process walks through on the home page, and the questions live on
+   *  Contact — switch either on here to repeat them. */
+  showProcess: false,
+  showFaq: false,
 };
 
 export const about = {
-  context: ["Est. 2026", "India", "2 founders"],
+  context: ["Est. 2026 · India"],
   title: "Wingman Studio is two founders who design, build and market — one small studio in India.",
   lead: "We started it in 2026 so the people who pitch the work are the people who make it. Your brand is the hero; we’re the wingman.",
   frame: {
@@ -322,7 +317,6 @@ export const about = {
   },
   founders: {
     label: "02 Founders",
-    figureLabel: "Founders, every project",
     title: "Two founders, on every project.",
     muted: "No account managers in between — the people on the first call do the work.",
     writeLabel: "Write to {name}",
@@ -354,10 +348,9 @@ export const about = {
 };
 
 export const contact = {
-  context: ["Reply within a day", "Mon–Fri · 10–19 IST", "Open for projects"],
+  context: ["Open for projects"],
   title: "Tell us what you’re making. A few lines is enough to start.",
   lead: "We reply within one working day, usually with questions — and the first call is always with both founders.",
-  waysLabel: "Three ways in",
   write: { label: "Write to us", copy: "Copy address", copied: "Copied" },
   now: {
     label: "In India now",
@@ -366,7 +359,6 @@ export const contact = {
     weekend: "Closed for the weekend — reply Monday",
     night: "Closed for the night — reply tomorrow morning",
   },
-  brief: { label: "Send a brief", link: "Write a brief", note: "Five questions, about two minutes." },
   form: {
     label: "Project brief",
     answered: "answered",
@@ -422,7 +414,6 @@ export const contact = {
       { title: "A written plan", text: "Scope, timeline and a fixed price within a week." },
     ],
   },
-  elsewhereLabel: "Elsewhere",
   /** Book an intro call: the next few working days, in the visitor's own
    *  time zone. Times are studio time (Studio & SEO → Studio hours). */
   call: {

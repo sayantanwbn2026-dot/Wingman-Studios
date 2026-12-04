@@ -183,12 +183,13 @@ export const HINTS: Record<string, Hint> = {
 
   // Interface
   "ui.preloader.frames": { kind: "hidden" },
-  "ui.preloader.title": { label: "Top left", help: "The line across the top of the opening screen." },
-  "ui.preloader.corner": { label: "Top right" },
-  "ui.preloader.enterLabel": { label: "Enter button", help: "Visitors tap this (or anywhere) to open the site — the tap is what lets the sound play." },
-  "ui.preloader.soundOnLabel": { label: "Sound switch — when on" },
-  "ui.preloader.soundOffLabel": { label: "Sound switch — when off" },
-  "ui.preloader.sound": { kind: "toggle", label: "Play the opening sound", help: "Visitors can still switch it off; their choice is remembered." },
+  "ui.preloader.corner": { kind: "hidden" },
+  "ui.preloader.enterLabel": { kind: "hidden" },
+  "ui.preloader.soundOnLabel": { kind: "hidden" },
+  "ui.preloader.soundOffLabel": { kind: "hidden" },
+  "ui.preloader.title": { label: "Line under the logo" },
+  "ui.preloader.duration": { label: "Seconds before the site opens", help: "How long the logo takes to fill. 3 is the intended length; the site never opens before it's ready." },
+  "ui.preloader.sound": { kind: "toggle", label: "Play the opening sound", help: "Browsers only allow sound after a tap or key press, so it plays for visitors who tap while it loads." },
   "ui.preloader.volume": { label: "Sound volume (0–1)", help: "Quiet by design; 0.7 is the intended level." },
   "ui.cursor": { label: "Cursor labels", help: "The words that follow the pointer on desktop." },
 
@@ -225,7 +226,7 @@ export const HINTS: Record<string, Hint> = {
   "contact.form": { label: "The brief form" },
   "contact.preview": { label: "The email preview beside the form" },
   "contact.next": { label: "What happens next" },
-  "ui.preloader": { label: "Opening", help: "The dark screen a visitor sees first: a hairline that grows as the site loads, then splits the screen open when they enter, with a quiet sound. Shown once, then again after twenty minutes away." },
+  "ui.preloader": { label: "Opening", help: "The dark screen a visitor sees first: the wing fills with light, then the screen splits open on its own. Shown once, then again after twenty minutes away." },
   "ui.transition": { label: "Page-change curtain" },
   "home.sections": { kind: "sections", label: "Sections", help: "Drag the order with the arrows; untick to hide a section." },
   "home.hero.heading": { label: "Page heading (for search engines and screen readers)" },

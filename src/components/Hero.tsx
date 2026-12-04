@@ -227,21 +227,16 @@ export const Hero: React.FC = () => {
         style={reducedMotion ? undefined : { y: contentY, opacity: contentOpacity }}
         className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] flex flex-col gap-4 min-[810px]:gap-5 editorial-gutter pb-4 min-[810px]:pb-5"
       >
-        {/* Small Informational Labels Row */}
-        <div className="grid grid-cols-2 min-[810px]:grid-cols-12 items-center gap-y-1.5 gap-x-3">
-          <p className="type-micro min-[810px]:col-span-4 text-[#F5F3EF]">{hero.tags[0] ?? ""}</p>
-          <p className="type-micro text-right min-[810px]:text-left min-[810px]:col-span-3 text-[#F5F3EF]">{hero.tags[1] ?? ""}</p>
-          <p className="type-micro min-[810px]:col-span-3 text-[#F5F3EF]">{hero.tags[2] ?? ""}</p>
-
-          <div className="min-[810px]:col-span-2 flex items-center justify-end">
-            <button
-              type="button"
-              onClick={() => scrollToSection("statement", reducedMotion)}
-              className="pointer-events-auto type-micro -my-1.5 inline-flex min-h-[44px] cursor-pointer items-center text-[#F5F3EF]"
-            >
-              <RollingText>{hero.scrollLabel}</RollingText>
-            </button>
-          </div>
+        {/* One line of words, and the way down */}
+        <div className="flex items-center justify-between gap-4">
+          <p className="type-micro text-[#F5F3EF]">{hero.tags[0] ?? ""}</p>
+          <button
+            type="button"
+            onClick={() => scrollToSection("statement", reducedMotion)}
+            className="pointer-events-auto type-micro -my-1.5 inline-flex min-h-[44px] cursor-pointer items-center text-[#F5F3EF]"
+          >
+            <RollingText>{hero.scrollLabel}</RollingText>
+          </button>
         </div>
 
         {/* Lower-left Wingman Studio brand treatment */}

@@ -40,24 +40,14 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
   if (!c) return null;
   const next = projects.length > 1 ? projects[(index + 1) % projects.length] : null;
 
-  // Figures are numbered down the page: the cover is Fig. 01.
-  let fig = 1;
   const blocks = c.blocks.filter((b) => !b.hidden);
-  const firstFig = blocks.map((b) => {
-    const start = fig + 1;
-    if (b.type === "chapters") fig += b.items.length;
-    else if (b.type === "gallery") fig += b.pair.length;
-    else if (b.type === "imagePair") fig += b.items.length;
-    else if (b.type === "image" || b.type === "video") fig += 1;
-    return start;
-  });
 
   return (
     <main id="main-content" className="w-full">
       <Cover c={c} index={index} total={projects.length} />
       {blocks.map((b, i) => (
         <ErrorBoundary key={b.id || i}>
-          <BlockView b={b} fig={firstFig[i]} project={c} />
+          <BlockView b={b} project={c} />
         </ErrorBoundary>
       ))}
       {next ? (
@@ -69,7 +59,7 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
   );
 };
 
-const BlockView: React.FC<{ b: Block; fig: number; project: Project }> = ({ b, fig, project }) => {
+const BlockView: React.FC<{ b: Block; project: Project }> = ({ b, project }) => {
   switch (b.type) {
     case "brief":
       return <Brief b={b} />;
@@ -78,11 +68,11 @@ const BlockView: React.FC<{ b: Block; fig: number; project: Project }> = ({ b, f
     case "chapters":
       return <Chapters b={b} />;
     case "gallery":
-      return <Gallery b={b} fig={fig} title={project.title} />;
+      return <Gallery b={b} title={project.title} />;
     case "image":
-      return <SingleImage b={b} fig={fig} />;
+      return <SingleImage b={b} />;
     case "imagePair":
-      return <ImagePair b={b} fig={fig} />;
+      return <ImagePair b={b} />;
     case "text":
       return <TextSection b={b} />;
     case "results":
@@ -90,7 +80,7 @@ const BlockView: React.FC<{ b: Block; fig: number; project: Project }> = ({ b, f
     case "quote":
       return <Quote b={b} />;
     case "video":
-      return <VideoSection b={b} fig={fig} />;
+      return <VideoSection b={b} />;
     default:
       return null;
   }
@@ -103,16 +93,14 @@ const Cover: React.FC<{ c: Project; index: number; total: number }> = ({ c, inde
   const L = useContent().work.caseStudy;
   return (
     <section id="top" aria-labelledby="page-heading" className="w-full bg-[#F5F3EF] pt-[72px] min-[810px]:pt-[88px]">
-      <div className="editorial-gutter grid grid-cols-2 gap-x-3 gap-y-2 min-[810px]:grid-cols-12">
-        <a {...linkProps("/work")} className="type-micro -my-3 inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[#6E6B64] hover:text-[#2A2926] min-[810px]:col-span-4">
+      <div className="editorial-gutter flex items-center justify-between gap-4">
+        <a {...linkProps("/work")} className="type-micro -my-3 inline-flex min-h-[44px] w-fit items-center gap-1.5 text-[#6E6B64] hover:text-[#2A2926]">
           <ArrowLeft className="h-3 w-3" strokeWidth={1.5} />
           <RollingText>{L.backLabel}</RollingText>
         </a>
-        <p className="type-micro text-right tabular-nums text-[#2A2926] min-[810px]:col-span-3 min-[810px]:text-left">
-          {L.caseLabel} {pad2(index + 1)} / {pad2(total)}
+        <p className="type-micro tabular-nums text-[#2A2926]">
+          {pad2(index + 1)} / {pad2(total)}
         </p>
-        <p className="type-micro text-[#2A2926] min-[810px]:col-span-3">{c.discipline}</p>
-        <p className="type-micro text-right tabular-nums text-[#2A2926] min-[810px]:col-span-2">{c.year}</p>
       </div>
 
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-12 pt-20 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16 min-[810px]:pt-32">
@@ -146,7 +134,7 @@ const Cover: React.FC<{ c: Project; index: number; total: number }> = ({ c, inde
       ) : null}
 
       {c.cover ? (
-        <ExpandingPlate src={c.cover} alt={c.coverAlt} fig={`${L.figLabel} 01`} corner={c.coverCorner || c.discipline} eager />
+        <ExpandingPlate src={c.cover} alt={c.coverAlt} eager />
       ) : null}
     </section>
   );
@@ -207,8 +195,7 @@ const Chapters: React.FC<{ b: ChaptersBlock }> = ({ b }) => {
 
 /* The work at full size: one plate across the whole screen, then a pair set
    off against each other, each drifting at its own speed. */
-const Gallery: React.FC<{ b: GalleryBlock; fig: number; title: string }> = ({ b, fig, title }) => {
-  const figLabel = useContent().work.caseStudy.figLabel;
+const Gallery: React.FC<{ b: GalleryBlock; title: string }> = ({ b, title }) => {
   return (
     <section aria-label={`${title} — selected images`} className="w-full bg-[#F5F3EF] pb-3">
       {b.wide?.image ? (
@@ -225,9 +212,6 @@ const Gallery: React.FC<{ b: GalleryBlock; fig: number; title: string }> = ({ b,
               </ParallaxMedia>
               {b.captions ? (
                 <figcaption className="flex items-baseline gap-3 pt-3">
-                  <span className="type-micro tabular-nums text-[#A9A59D]">
-                    {figLabel} {pad2(fig + i)}
-                  </span>
                   <span className="type-small text-[#6E6B64]">{g.alt}</span>
                 </figcaption>
               ) : null}
@@ -239,20 +223,16 @@ const Gallery: React.FC<{ b: GalleryBlock; fig: number; title: string }> = ({ b,
   );
 };
 
-const Caption: React.FC<{ fig: number; text: string }> = ({ fig, text }) => {
-  const figLabel = useContent().work.caseStudy.figLabel;
+const Caption: React.FC<{ text: string }> = ({ text }) => {
   if (!text) return null;
   return (
     <figcaption className="editorial-gutter flex items-baseline gap-3 pt-3">
-      <span className="type-micro tabular-nums text-[#A9A59D]">
-        {figLabel} {pad2(fig)}
-      </span>
       <span className="type-small text-[#6E6B64]">{text}</span>
     </figcaption>
   );
 };
 
-const SingleImage: React.FC<{ b: ImageBlock; fig: number }> = ({ b, fig }) =>
+const SingleImage: React.FC<{ b: ImageBlock }> = ({ b }) =>
   b.image ? (
     <figure className="w-full bg-[#F5F3EF] pb-3">
       {b.size === "full" ? (
@@ -266,12 +246,11 @@ const SingleImage: React.FC<{ b: ImageBlock; fig: number }> = ({ b, fig }) =>
           </ParallaxMedia>
         </div>
       )}
-      <Caption fig={fig} text={b.caption} />
+      <Caption text={b.caption} />
     </figure>
   ) : null;
 
-const ImagePair: React.FC<{ b: ImagePairBlock; fig: number }> = ({ b, fig }) => {
-  const figLabel = useContent().work.caseStudy.figLabel;
+const ImagePair: React.FC<{ b: ImagePairBlock }> = ({ b }) => {
   if (!b.items.length) return null;
   return (
     <section aria-label="Images" className="editorial-gutter grid w-full grid-cols-1 gap-3 bg-[#F5F3EF] pb-3 pt-3 min-[810px]:grid-cols-2">
@@ -282,9 +261,6 @@ const ImagePair: React.FC<{ b: ImagePairBlock; fig: number }> = ({ b, fig }) => 
           </ParallaxMedia>
           {g.caption ? (
             <figcaption className="flex items-baseline gap-3 pt-3">
-              <span className="type-micro tabular-nums text-[#A9A59D]">
-                {figLabel} {pad2(fig + i)}
-              </span>
               <span className="type-small text-[#6E6B64]">{g.caption}</span>
             </figcaption>
           ) : null}
@@ -388,7 +364,7 @@ const Quote: React.FC<{ b: QuoteBlock }> = ({ b }) =>
     </section>
   ) : null;
 
-const VideoSection: React.FC<{ b: VideoBlock; fig: number }> = ({ b, fig }) =>
+const VideoSection: React.FC<{ b: VideoBlock }> = ({ b }) =>
   b.src ? (
     <figure className="w-full bg-[#F5F3EF] pb-3">
       <div className="editorial-gutter">
@@ -405,7 +381,7 @@ const VideoSection: React.FC<{ b: VideoBlock; fig: number }> = ({ b, fig }) =>
           className="aspect-video w-full bg-[#1C1B19] object-cover"
         />
       </div>
-      <Caption fig={fig} text={b.caption} />
+      <Caption text={b.caption} />
     </figure>
   ) : null;
 

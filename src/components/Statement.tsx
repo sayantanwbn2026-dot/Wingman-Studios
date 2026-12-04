@@ -35,12 +35,6 @@ export const Statement: React.FC = () => {
           }}
         >
           <p className="type-micro text-[#6E6B64]">{paren(st.label)}</p>
-          <div className="flex items-baseline gap-2.5 pt-1">
-            <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
-              {st.figure}
-            </span>
-            <span className="type-micro text-[#6E6B64]">{st.figureLabel}</span>
-          </div>
         </div>
         </Parallax>
 

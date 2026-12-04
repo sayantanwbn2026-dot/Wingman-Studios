@@ -15,7 +15,8 @@ type ServiceItem = Docs["services"]["items"][number];
 const useServices = () => useContent().services.items;
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
-import { EASE_EDITORIAL, ParallaxMedia, Reveal, Stagger, StaggerItem } from "../motion/primitives";
+import { EASE_EDITORIAL, ParallaxMedia, Reveal } from "../motion/primitives";
+import { linkProps } from "../router";
 import { RollingText } from "./RollingText";
 import { paren } from "../cms/text";
 
@@ -41,19 +42,13 @@ export const Services: React.FC = () => {
 
 const ServicesHeader: React.FC = () => {
   const sh = useContent().home.services;
-  const count = useServices().length;
   return (
     <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[1024px]:pb-20">
       <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
         <h2 id="services-heading" className="type-micro text-[#6E6B64]">
           {paren(sh.label)}
         </h2>
-        <div className="flex items-baseline gap-2.5 pt-1">
-          <span className="font-light text-[22px] min-[810px]:text-[26px] leading-none tracking-[-0.02em] tabular-nums text-[#2A2926]">
-            {String(count).padStart(2, "0")}
-          </span>
-          <span className="type-micro text-[#6E6B64]">{sh.figureLabel}</span>
-        </div>
+
       </Reveal>
       <div className="min-[810px]:col-span-8 flex flex-col items-start gap-7">
         <Reveal delay={0.06}>
@@ -275,7 +270,7 @@ const ServiceBlock = React.forwardRef<
   { service: ServiceItem; index: number; active: boolean }
 >(({ service, index, active }, ref) => {
   const reducedMotion = useReducedMotion();
-  const deliverablesLabel = useContent().home.services.deliverablesLabel;
+  const moreLabel = useContent().home.services.moreLabel;
   const words = service.title.split(" ");
 
   return (
@@ -300,10 +295,7 @@ const ServiceBlock = React.forwardRef<
         animate={{ opacity: active || reducedMotion ? 1 : 0.32 }}
         transition={{ duration: 0.6, ease: "linear" }}
       >
-        <div className="flex items-baseline justify-between">
-          <span className="type-small font-light tabular-nums text-[#8A867E]">{paren(service.number)}</span>
-          <span className="type-micro text-[#6E6B64]">{service.disciplines.split(" / ").length} specialisms</span>
-        </div>
+        <span className="type-small font-light tabular-nums text-[#8A867E]">{paren(service.number)}</span>
 
         {/* The heading (never clipped) watches the viewport and drives the
             words; a word sitting below its own overflow mask would never count
@@ -337,32 +329,12 @@ const ServiceBlock = React.forwardRef<
 
         <p className="type-body max-w-[46ch] text-[#6E6B64]">{service.description}</p>
 
-        {/* Specialisms as chips */}
-        <Stagger step={0.05} className="flex flex-wrap gap-2">
-          {service.disciplines.split(" / ").map((d) => (
-            <StaggerItem key={d} y={6}>
-              <span className="type-micro inline-flex border border-[#DEDAD3] px-3 py-2 text-[#2A2926] transition-colors duration-300 hover:border-[#2A2926] hover:bg-[#2A2926] hover:text-[#F5F3EF]">
-                {d}
-              </span>
-            </StaggerItem>
-          ))}
-        </Stagger>
-
-        {/* What you get */}
-        <div className="border-t border-[#DEDAD3]">
-          <p className="type-micro py-3 text-[#6E6B64]">{deliverablesLabel}</p>
-          {service.deliverables.map((d, i) => (
-            <div
-              key={d}
-              className="group grid grid-cols-12 items-baseline border-t border-[#DEDAD3] py-3.5 first:border-t-0"
-            >
-              <span className="col-span-2 type-micro tabular-nums text-[#A9A59D]">0{i + 1}</span>
-              <span className="col-span-10 type-small text-[#2A2926] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1.5">
-                {d}
-              </span>
-            </div>
-          ))}
-        </div>
+        <a
+          {...linkProps("/services", `service-${service.number}`)}
+          className="type-small -my-2 inline-flex min-h-[44px] w-fit items-center text-[#2A2926]"
+        >
+          <RollingText>{moreLabel}</RollingText>
+        </a>
       </motion.div>
     </article>
   );
@@ -375,6 +347,7 @@ ServiceBlock.displayName = "ServiceBlock";
 
 const StackedCards: React.FC = () => {
   const SERVICES = useServices();
+  const moreLabel = useContent().home.services.moreLabel;
   const listRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 0.8", "end 0.5"] });
   const rail = useSpring(scrollYProgress, { stiffness: 200, damping: 36 });
@@ -396,11 +369,8 @@ const StackedCards: React.FC = () => {
               className="h-full w-full object-cover"
             />
           </ParallaxMedia>
-          <Reveal className="flex flex-col items-start gap-1.5 min-[810px]:flex-row min-[810px]:items-baseline min-[810px]:justify-between min-[810px]:gap-4">
+          <Reveal>
             <span className="type-small font-light tabular-nums text-[#8A867E]">{paren(service.number)}</span>
-            <span className="type-micro text-left text-[#6E6B64] min-[810px]:text-right">
-              {service.outcome.value} — {service.outcome.label}
-            </span>
           </Reveal>
           <Reveal delay={0.05}>
             <h3 className="text-[40px] leading-[0.95] tracking-[-0.04em] text-[#2A2926]">{service.title}</h3>
@@ -408,13 +378,12 @@ const StackedCards: React.FC = () => {
           <Reveal delay={0.1}>
             <p className="type-body text-[#6E6B64]">{service.description}</p>
           </Reveal>
-          <Stagger className="flex flex-wrap gap-2">
-            {service.deliverables.map((d) => (
-              <StaggerItem key={d} y={6}>
-                <span className="type-micro inline-flex border border-[#DEDAD3] px-3 py-2 text-[#2A2926]">{d}</span>
-              </StaggerItem>
-            ))}
-          </Stagger>
+          <a
+            {...linkProps("/services", `service-${service.number}`)}
+            className="type-small -my-2 inline-flex min-h-[44px] w-fit items-center text-[#2A2926]"
+          >
+            <RollingText>{moreLabel}</RollingText>
+          </a>
         </article>
       ))}
     </div>

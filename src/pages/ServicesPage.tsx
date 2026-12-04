@@ -305,7 +305,6 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
 
   const ink = dark ? "text-[#F5F3EF]" : "text-[#2A2926]";
   const soft = dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]";
-  const faint = dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]";
   const line = dark ? "border-[#F5F3EF]/12" : "border-[#DEDAD3]";
 
   return (
@@ -325,16 +324,11 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
             ) : (
               <Plate src={s.previewImage} alt={s.previewAlt} tone={dark ? "dark" : "light"} sizes="(min-width: 1024px) 40vw, 100vw" className="aspect-[4/5] w-full" />
             )}
-            <div className="flex items-baseline justify-between pt-3">
-              <span className={`type-micro tabular-nums ${faint}`}>{paren(s.number)} / 04</span>
-              <span className={`type-micro ${soft}`}>{g ? g.caption : s.title}</span>
-            </div>
           </div>
         </div>
 
         <div className="flex flex-col gap-8 min-[1024px]:col-span-6 min-[1024px]:col-start-7 min-[1024px]:gap-7 min-[1024px]:[@media(max-height:800px)]:gap-5">
           <div className="flex flex-col gap-4 min-[1024px]:[@media(max-height:800px)]:gap-3">
-            <p className={`type-micro ${soft}`}>{paren(s.number)} {L.serviceLabel}</p>
             <MaskedTitle
               as="h2"
               id={`${anchor(s)}-title`}
@@ -352,26 +346,16 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
               <p className={`type-micro pb-2.5 ${soft}`}>{L.deliverablesLabel}</p>
             </Reveal>
             <Stagger step={0.06} className={`border-t ${line}`}>
-              {s.deliverables.map((x, i) => (
+              {s.deliverables.map((x) => (
                 <StaggerItem key={x} y={8} className={`flex items-baseline gap-4 border-b ${line} py-3 min-[1024px]:[@media(max-height:800px)]:py-2`}>
-                  <span className={`type-micro tabular-nums ${faint}`}>{pad2(i + 1)}</span>
                   <span className="type-body">{x}</span>
                 </StaggerItem>
               ))}
             </Stagger>
           </div>
 
-          {/* Specialisms */}
-          <Reveal className="flex flex-wrap gap-1.5">
-            {s.disciplines.split(" / ").map((x) => (
-              <span key={x} className={`type-micro inline-flex min-h-[28px] items-center border px-2.5 ${line}`}>
-                {x}
-              </span>
-            ))}
-          </Reveal>
-
-          {/* Facts and proof, one row */}
-          <Reveal className={`grid grid-cols-2 border-t ${line} min-[810px]:grid-cols-3`}>
+          {/* Timeline and price, one row */}
+          <Reveal className={`grid grid-cols-2 border-t ${line}`}>
             {[
               { k: L.timelineLabel, v: d.timeline },
               { k: L.investmentLabel, v: d.from },
@@ -381,13 +365,6 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
                 <span className="type-body">{f.v}</span>
               </div>
             ))}
-            <div className={`col-span-2 flex flex-col gap-1.5 border-t ${line} py-4 min-[810px]:col-span-1 min-[810px]:border-l min-[810px]:border-t-0 min-[810px]:pl-4`}>
-              <span className={`type-micro ${soft}`}>{L.proofLabel}</span>
-              <span className="flex items-baseline gap-2.5">
-                <span className="text-[28px] font-light leading-none tracking-[-0.04em] tabular-nums">{s.outcome.value}</span>
-                <span className={`type-small ${soft}`}>{s.outcome.label}</span>
-              </span>
-            </div>
           </Reveal>
 
           {cs ? (

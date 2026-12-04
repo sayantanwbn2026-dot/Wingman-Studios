@@ -6,8 +6,6 @@ import {
 import { linkProps, usePath } from "../router";
 import { RollingText } from "./RollingText";
 import { useContent } from "../cms/content";
-import { StudioClock } from "./StudioClock";
-import { openSearch, searchShortcut } from "./CommandPalette";
 
 interface HeaderProps {
   menuOpen: boolean;
@@ -37,7 +35,7 @@ function surfaceUnderBar(): "light" | "dark" {
 export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
   const reducedMotion = useReducedMotion();
   const path = usePath();
-  const { settings, navigation, ui } = useContent();
+  const { settings, navigation } = useContent();
   const NAV = navigation.items.filter((n) => n.inHeader);
   const homeItem = navigation.items.find((n) => n.href === "/");
   const aboutItem = navigation.items.find((n) => n.href === "/about");
@@ -137,14 +135,8 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
             </a>
           </div>
 
-          {/* India Local Time (IST) (Desktop 1200px+) */}
-          <div className="hidden min-[1200px]:flex min-[1200px]:col-span-2 items-center gap-2">
-            <span className="type-micro text-[#F5F3EF]/80">{settings.hours.timezoneLabel}</span>
-            <StudioClock className="type-micro tabular-nums text-[#F5F3EF]" />
-          </div>
-
           {/* Availability Status (Tablet 810px+ & Desktop) */}
-          <div className="hidden min-[810px]:flex min-[810px]:col-span-6 min-[1200px]:col-span-2 items-center gap-2">
+          <div className="hidden min-[810px]:flex min-[810px]:col-span-6 min-[1200px]:col-span-4 items-center gap-2">
             {settings.availability.show ? (
               <>
                 <span
@@ -182,17 +174,6 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
             >
               <RollingText>{path === "/about" ? homeItem?.label ?? "Home" : aboutItem?.label ?? "About"}</RollingText>
             </a>
-            {ui.command.show ? (
-              <button
-                type="button"
-                onClick={openSearch}
-                aria-keyshortcuts="Meta+K Control+K"
-                className="type-micro hidden min-h-[40px] cursor-pointer items-center gap-2 text-[#F5F3EF] opacity-70 transition-opacity duration-300 hover:opacity-100 min-[1200px]:inline-flex"
-              >
-                <RollingText>{ui.command.label}</RollingText>
-                <span className="border border-[#F5F3EF]/40 px-1.5 py-0.5 text-[10px] leading-none tracking-[0.04em]">{searchShortcut()}</span>
-              </button>
-            ) : null}
             <button
               type="button"
               onClick={onOpenMenu}
@@ -214,8 +195,8 @@ export const Header: React.FC<HeaderProps> = ({ menuOpen, onOpenMenu }) => {
         className="pointer-events-none fixed top-0 left-0 right-0 z-40 hidden min-[810px]:flex h-[56px] editorial-gutter items-center"
       >
         <div className="grid w-full grid-cols-12 items-center gap-3">
-          <div className="col-span-4 min-[1200px]:col-span-5" />
-          <div className="col-span-6 min-[1200px]:col-span-2 flex items-center">
+          <div className="col-span-4 min-[1200px]:col-span-3" />
+          <div className="col-span-6 min-[1200px]:col-span-4 flex items-center">
             {settings.availability.show ? <span className="inline-block h-[6px] w-[6px] rounded-full bg-[#8E9A8B]" /> : null}
           </div>
           <div className="col-span-2 min-[1200px]:col-span-5" />

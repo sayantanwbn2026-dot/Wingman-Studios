@@ -2,10 +2,10 @@
    every part of it is scheduled on the audio clock so it lands on the frame
    it belongs to.
 
-     0.00s  a fine glass tick        — the hairline catches
-     0.06s  a breath of air, rising  — the screen parts; loudest at 0.70s,
+     0.00s  a fine glass tick        — the hairline cuts across the wing
+     0.10s  a breath of air, rising  — the screen parts; loudest at 0.80s,
                                        the moment the halves move fastest
-     0.98s  a soft, low open chord   — the site lands, then rings out
+     1.08s  a soft, low open chord   — the site lands, then rings out
 
    Kept quiet on purpose (a compressor under it, nothing above -12 dBFS at
    full volume). Works on an AudioContext or an OfflineAudioContext, so the
@@ -13,10 +13,10 @@
 
 export const OPENING_CUE = {
   tick: 0,
-  airStart: 0.06,
-  airPeak: 0.7,
-  airEnd: 1.55,
-  bloom: 0.98,
+  airStart: 0.1,
+  airPeak: 0.8,
+  airEnd: 1.7,
+  bloom: 1.08,
 } as const;
 
 const noiseCache = new WeakMap<BaseAudioContext, AudioBuffer>();

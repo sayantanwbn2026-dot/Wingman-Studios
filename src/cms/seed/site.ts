@@ -147,19 +147,20 @@ export const cta = {
   muted: "Give it a wingman.",
   button: { label: "Start a project", href: "/contact" },
   showEmail: true,
-  note: "Tell us what you're making and when it needs to be live. We reply within one working day, usually with questions.",
+  /** Optional line under the buttons. */
+  note: "",
 };
 
 export const ui = {
-  /** The opening: a hairline that grows as the site loads, then splits the
-   *  screen open when the visitor enters — with a quiet, synced sound. */
+  /** The opening: the wing fills with light as the site loads, then the
+   *  screen splits open — no button, no choice to make. */
   preloader: {
-    title: "WINGMAN STUDIO — WEB · BRAND · GROWTH",
-    corner: "India",
-    enterLabel: "Enter",
-    soundOnLabel: "Sound on",
-    soundOffLabel: "Sound off",
-    /** Whether the opening plays its sound (visitors can still switch it off). */
+    /** The line under the logo. */
+    title: "Wingman Studio",
+    /** Seconds the logo takes to fill before the site opens (once it's ready). */
+    duration: 3,
+    /** A quiet sound with the opening. Browsers only allow it once the
+     *  visitor has tapped or pressed a key, so many will see it silently. */
     sound: true,
     /** How loud, from 0 to 1. It is quiet by design; 0.7 is the intended level. */
     volume: 0.7,

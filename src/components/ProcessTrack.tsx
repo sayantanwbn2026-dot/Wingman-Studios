@@ -1,14 +1,13 @@
 import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useContent } from "../cms/content";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal } from "../motion/primitives";
 import { paren } from "../cms/text";
 
-/* Process: on wide screens the chapter pins and the page's vertical scroll is
-   turned into a sideways walk through the four stages — one pixel down moves the
-   track one pixel left, so it never feels faster or slower than the wheel.
+/* Process: on wide screens the chapter pins and locks — each scroll gesture
+   walks one stage sideways, so nobody flicks past it (see useStepLock).
    On phones a sideways pin fights the thumb, so it becomes a vertical timeline
    whose spine fills as you read. */
 export const ProcessTrack: React.FC = () => {
@@ -48,12 +47,19 @@ const HorizontalTrack: React.FC = () => {
   const x = useTransform(smooth, [0, 1], [0, -distance]);
   const fill = useTransform(smooth, [0.08, 0.96], [0, 1]);
 
-  // Which stage is in focus: only re-render when it actually changes.
+  // Which stage is in focus: the stop nearest the track's position (the
+  // intro panel is stop 0). Only re-render when it actually changes.
+  const stopsRef = useRef<number[]>([0]);
   useMotionValueEvent(smooth, "change", (v) => {
-    const n = PROCESS_STEPS.length;
-    const idx = v < 0.12 ? -1 : Math.min(n - 1, Math.floor(((v - 0.12) / 0.84) * n));
+    const xNow = v * distance;
+    const stops = stopsRef.current;
+    let k = 0;
+    for (let i = 1; i < stops.length; i++) if (Math.abs(stops[i] - xNow) < Math.abs(stops[k] - xNow)) k = i;
+    const idx = k - 1;
     setActive((prev) => (prev === idx ? prev : idx));
   });
+
+  useStepLock(sectionRef, trackRef, distance, stopsRef);
 
   return (
     <section
@@ -163,6 +169,148 @@ const HorizontalTrack: React.FC = () => {
     </section>
   );
 };
+
+/* The lock. While the process is on screen, the page stops scrolling and
+   each scroll gesture (a wheel flick, a trackpad swipe with all its
+   momentum, a key press, a swipe on a tablet) moves exactly one stage. Past
+   the last stage the page carries on; scrolling back up walks it in reverse.
+   Anything else that moves the page (a menu link, the scrollbar) lets go. */
+function useStepLock(
+  sectionRef: React.RefObject<HTMLElement | null>,
+  trackRef: React.RefObject<HTMLDivElement | null>,
+  distance: number,
+  stopsRef: React.MutableRefObject<number[]>
+) {
+  useEffect(() => {
+    const section = sectionRef.current;
+    const track = trackRef.current;
+    const lenis = window.__lenis;
+    if (!section || !track || !lenis || distance <= 0) return;
+
+    // Where each stage sits: the intro at the start, then each stage centred.
+    const measureStops = () => {
+      const kids = Array.from(track.children).filter((c) => c instanceof HTMLElement && c.tagName === "ARTICLE") as HTMLElement[];
+      const vw = window.innerWidth;
+      stopsRef.current = [0, ...kids.map((a) => Math.max(0, Math.min(distance, a.offsetLeft + a.offsetWidth / 2 - vw / 2)))];
+    };
+    measureStops();
+
+    const top = () => section.getBoundingClientRect().top + window.scrollY;
+    let locked = false;
+    let stop = 0;
+    let moving = false;
+    let lastWheel = 0;
+    let used = false;
+    let lastY = window.scrollY;
+    let releasing = false;
+
+    const goTo = (k: number) => {
+      stop = k;
+      moving = true;
+      lenis.scrollTo(top() + stopsRef.current[k], {
+        duration: 0.95,
+        easing: (t: number) => 1 - Math.pow(1 - t, 3),
+        force: true,
+        lock: true,
+        onComplete: () => {
+          moving = false;
+        },
+      });
+    };
+    const lock = (from: "above" | "below") => {
+      measureStops();
+      locked = true;
+      lenis.stop();
+      goTo(from === "above" ? 0 : stopsRef.current.length - 1);
+    };
+    const release = (dir: 1 | -1) => {
+      locked = false;
+      releasing = true;
+      lenis.start();
+      const y = dir > 0 ? top() + distance + 2 : top() - 2;
+      lenis.scrollTo(y, {
+        duration: 0.6,
+        force: true,
+        onComplete: () => {
+          releasing = false;
+        },
+      });
+      window.setTimeout(() => {
+        releasing = false;
+      }, 900);
+    };
+    const step = (dir: 1 | -1) => {
+      if (moving) return;
+      const next = stop + dir;
+      if (next < 0 || next >= stopsRef.current.length) release(dir);
+      else goTo(next);
+    };
+
+    // Entering the pinned stretch locks it; leaving it any other way lets go.
+    const onScroll = () => {
+      const y = window.scrollY;
+      const t = top();
+      const inside = y > t - 1 && y < t + distance - 1;
+      if (!locked && !releasing && inside) lock(lastY <= t ? "above" : lastY >= t + distance - 1 ? "below" : "above");
+      else if (locked && !moving && (y < t - 40 || y > t + distance + 40)) {
+        locked = false;
+        lenis.start();
+      }
+      lastY = y;
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (!locked) return;
+      e.preventDefault();
+      const now = performance.now();
+      const fresh = now - lastWheel > 180;
+      lastWheel = now;
+      if (fresh) used = false;
+      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (used || Math.abs(d) < 4) return;
+      used = true;
+      step(d > 0 ? 1 : -1);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (!locked) return;
+      const fwd = ["ArrowDown", "ArrowRight", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey);
+      const back = ["ArrowUp", "ArrowLeft", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey);
+      if (!fwd && !back) return;
+      e.preventDefault();
+      step(fwd ? 1 : -1);
+    };
+    let touchY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      touchY = e.touches[0]?.clientY ?? 0;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (locked) e.preventDefault();
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      if (!locked) return;
+      const dy = touchY - (e.changedTouches[0]?.clientY ?? touchY);
+      if (Math.abs(dy) > 36) step(dy > 0 ? 1 : -1);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: false });
+    window.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("resize", measureStops);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", onWheel, { capture: true } as EventListenerOptions);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("resize", measureStops);
+      if (locked) lenis.start();
+    };
+  }, [sectionRef, trackRef, distance, stopsRef]);
+}
 
 const VerticalTimeline: React.FC = () => {
   const { home, process } = useContent();

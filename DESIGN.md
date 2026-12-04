@@ -159,13 +159,13 @@ Page content starts under the fixed header: `pt-[72px]` phone, `pt-[88px]` table
 
 | Component | File | Notes |
 |---|---|---|
-| Header | `components/Header.tsx` | Fixed, `mix-blend-difference` so it reads on light and dark. Wordmark · IST clock · availability · nav (≥1200) · Menu. Current page underlined with `aria-current`. Hides on scroll down, returns on scroll up. Once the page leaves the top, a frosted bar (blur 14px) fades in beneath it, tinted to the section underneath — `#F5F3EF` at 72% over light, `#1C1B19` at 62% over dark — and fades out again at the top. The bar is a sibling of the header, never a child, or the blend mode would invert it. Fixed chrome carries `data-chrome` so the tone probe skips it. |
+| Header | `components/Header.tsx` | Fixed, `mix-blend-difference` so it reads on light and dark. Wordmark · availability · nav (≥1200) · Menu. Current page underlined with `aria-current`. Hides on scroll down, returns on scroll up. Once the page leaves the top, a frosted bar (blur 14px) fades in beneath it, tinted to the section underneath — `#F5F3EF` at 72% over light, `#1C1B19` at 62% over dark — and fades out again at the top. The bar is a sibling of the header, never a child, or the blend mode would invert it. Fixed chrome carries `data-chrome` so the tone probe skips it. |
 | Menu overlay | `components/MenuOverlay.tsx` | Full-screen dark list, numbered `01–05`, image preview per item; stops Lenis while open. |
 | Page transition | `components/PageTransition.tsx` | Curtain wipes up (280ms), names the destination with its menu number, lifts off (400ms). Easing `cubic-bezier(0.76, 0, 0.24, 1)`. |
-| Opening (preloader) | `index.html` (`#wm-boot`) + `components/Preloader.tsx` + `motion/openingSound.ts` | Painted by the HTML before any script. Dark screen; a 1px hairline grows from the centre with real loading progress (fonts + first-screen media, 1.5–4.2s); the wing draws in outline above it, then fills sage; the count (`000`) becomes **Enter**; a glint runs the line. Tap anywhere / Enter / Space enters (Esc enters silently); sound switch bottom-right, remembered. Opening: line catches (0ms) → opens from the centre (110ms, 560ms) → the screen splits along it, halves out top and bottom (120ms, 1200ms, `cubic-bezier(0.76, 0, 0.24, 1)`) while `#main-content` settles from scale 1.06 (1550ms, `cubic-bezier(0.22, 1, 0.36, 1)`) and the hero wordmark rises through its mask. Sound, synthesised and scheduled on the audio clock: glass tick at 0, air peaking at 0.70s (fastest frame of the split), open D chord landing at 0.98s; peak −11 dBFS at volume 0.7. The picture is timed to when the sound reaches the speakers (output latency + display lag), measured within ±15ms. Shown on a first visit and again after 20 minutes away (`?intro` forces it); never with reduced motion or in the CMS preview. |
+| Opening (preloader) | `index.html` (`#wm-boot`) + `components/Preloader.tsx` + `motion/openingSound.ts` | Painted by the HTML before any script. Dark screen, the wing large in the centre (58vw on phones, up to 440px on desktop), the studio name small beneath it. The wing draws in outline, then fills with light from the left over the set time (CMS, 3s by default; a compositor wipe made of two opposing `translateX` slides); the fill holds short of full until the fonts and first-screen media are in (never past 6s). No button: it opens by itself; Esc skips. Opening: a 1px hairline crosses from the centre (260ms) → the screen splits along it, halves out top and bottom (from 200ms, 1250ms), each carrying its half of the wing, while the line parts to the edges and `#main-content` settles from scale 1.06 (1600ms, `cubic-bezier(0.22, 1, 0.36, 1)`); the header fades in last. The two halves hold two copies of the logo, positioned so together they read as one. The root background is dark during the opening (so the strip kept for the scrollbar is dark too) and fades to canvas with the split. Sound, synthesised and scheduled on the audio clock: glass tick at 0, air peaking at 0.80s (fastest frame of the split), open D chord landing at 1.08s; peak −11 dBFS at volume 0.7. It plays only if the visitor has tapped or pressed a key during loading (browser rule); the picture is timed to when the sound reaches the speakers (output latency + display lag). Shown on a first visit and again after 20 minutes away (`?intro` forces it); never with reduced motion or in the CMS preview. |
 | Custom cursor | `components/CustomCursor.tsx` | Fine pointers only. Any element can set `data-cursor-label="Read"` to show a label. |
 | Scroll progress | `motion/primitives.tsx` → `ScrollProgressBar` | 2px hairline at the very top. |
-| Footer | `components/Footer.tsx` | Contact line, page/social/legal links, local time, `type-giga` wordmark. |
+| Footer | `components/Footer.tsx` | Studio name, email and location; page/social/legal links; `type-giga` wordmark; copyright and Back to top. |
 | RollingText | `components/RollingText.tsx` | The signature link hover: the label rolls up and is replaced by a copy from below (320ms). Use for every text link. |
 | Plate | `components/Plate.tsx` | Image with toned placeholder, fade-in and `srcSet`. Always pass `sizes`. |
 | WingMark | `components/WingMark.tsx` | The wing logo; `unfold` animates it open. |
@@ -176,7 +176,7 @@ Work, Services and Contact all follow the About cover's structure, each with its
 
 - **Work** — set like the About cover (statement in lead type on the right two-thirds), then a results board: one headline figure per case study counting in (`CountUp` with `from`/`prefix`), each a link to the study, cover sliding in on hover.
 - **Services** — set like the About cover (statement in lead type on the right two-thirds, no display title), then "one team" drawn as one hairline that branches into the four disciplines (SVG measured from the real column positions), a faint signal travelling down each branch, hover lights a branch; a left-edge trunk with ticks below 1024px.
-- **Contact** — built like the About cover (context row, the ask in lead type on the right two-thirds, no display-size type), then one quiet row of three ways in: the address with Copy, the studio right now (IST clock, open/closed, when to expect a reply), and a link down to the brief.
+- **Contact** — built like the About cover (context row, the ask in lead type on the right two-thirds, no display-size type), then one quiet row of two cells: the address with Copy, and the studio right now (IST clock, open/closed, when to expect a reply).
 
 All three share `ContextRow` (with an optional live sage dot) and `MaskedTitle`.
 
@@ -252,6 +252,7 @@ Shared rules (`graphics/shared.tsx`):
 - **Scrubbed motion** (ScrubText, ExpandingPlate, graphics) is tied to scroll position so the reader controls the pace, and it reverses when scrolling back.
 - **Counters** count up once in view (`CountUp`) or follow scroll (`LiveText`).
 - **Pinned sections** must say they're scrollable ("Scroll to play ↓") and show progress (step rails, the figure progress line).
+- **The home Process track locks** (`useStepLock` in `ProcessTrack.tsx`, desktop only): on entering it, Lenis stops and each wheel flick, swipe or arrow key moves exactly one stage (a 180ms pause separates flicks); past the last stage (or before the first) it lets go and the page scrolls on. `html { scrollbar-gutter: stable }` keeps the layout from shifting while the scroll is stopped. Phones get the stages as a vertical list, no lock.
 - Only animate `transform`, `opacity` and SVG `pathLength` during scroll. Never animate layout properties.
 - `clip-path` is for one-shot transitions (image wipes, page changes, the menu), never for scroll-scrubbed reveals of large surfaces: it repaints the whole element every frame. Scrubbed reveals use **curtains** — page-coloured blocks at the edges that `scaleX` away (Showreel, Project Files).
 
@@ -291,7 +292,7 @@ Shared rules (`graphics/shared.tsx`):
 - Focus ring: 1px `currentColor` outline, 4px offset (`:focus-visible`). Never remove it.
 - Every section is labelled (`aria-labelledby` to its heading, or `aria-label`).
 - Graphics are `role="img"` with an `aria-label` describing what they show; decorative motion is `aria-hidden`.
-- Colour contrast: body text uses `#2A2926` or `#6E6B64` on `#F5F3EF` (4.9:1). `#A9A59D` (2.2:1) is only for index numbers and figure marks (`01`, `(02)`, `Fig. 05`); anything a reader needs — labels, hints, "Optional", inactive tabs and links — is `#6E6B64` at small sizes. `#8A867E` (3.3:1) is only for text 20px and up (inactive step titles). On dark, small text is at least `#F5F3EF` at 60%.
+- Colour contrast: body text uses `#2A2926` or `#6E6B64` on `#F5F3EF` (4.9:1). `#A9A59D` (2.2:1) is only for index numbers and figure marks (`01`, `(02)`); anything a reader needs — labels, hints, "Optional", inactive tabs and links — is `#6E6B64` at small sizes. `#8A867E` (3.3:1) is only for text 20px and up (inactive step titles). On dark, small text is at least `#F5F3EF` at 60%.
 - Never start a line with an em dash: join it to the word before with `&nbsp;`.
 - Filters hide non-matching items from assistive tech (`aria-hidden`, `tabIndex={-1}`), not just visually.
 
@@ -312,10 +313,10 @@ Shared rules (`graphics/shared.tsx`):
 
 | Route | File | Anatomy |
 |---|---|---|
-| `/` | `pages/HomePage.tsx` | Hero → Intro → Clients → Selected works → Statement → Services → Process → Results → Image strip → Voices → Project files → FAQ → Contact CTA |
+| `/` | `pages/HomePage.tsx` | Hero → Statement → Selected works (with the showreel) → Project files → Services → Process (locked) → Results → Voices → Contact CTA. Image strip, Estimator, Studio, Clients and FAQ are built but off by default (CMS → Home → Sections). |
 | `/work` | `pages/WorkPage.tsx` | Cover → filters + List/Grid → archive → CTA |
 | `/work/<slug>` | `pages/CaseStudyPage.tsx` | Cover + facts + expanding plate → 01 Brief → 02 In motion (graphic) → 03 Process (dark, sticky chapters) → gallery → 04 Results → client quote → Next project |
-| `/services` | `pages/ServicesPage.tsx` | Cover + index → one chapter per discipline (alternating light/dark, graphic pinned) → Process → Three ways in → FAQ → CTA |
+| `/services` | `pages/ServicesPage.tsx` | Cover + index → one chapter per discipline (alternating light/dark, graphic pinned; what you get, timeline, investment) → Three ways in → Price a project (estimator) → CTA. Process and FAQ can be switched back on in the CMS. |
 | `/about` | `pages/AboutPage.tsx` | Cover + studio frame → Story (dark) → Founders → CTA |
 | `/contact` | `pages/ContactPage.tsx` | Cover → five-step brief + live email preview → studio details → FAQ |
 | `/privacy-policy`, `/terms` | `pages/LegalPage.tsx` | Cover → sticky contents + sections (template text) |
