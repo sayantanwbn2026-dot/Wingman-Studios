@@ -1,6 +1,7 @@
 import { motion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { PINNED_TOP, PINNED_WIDTH, usePinnedTail } from "../../hooks/usePinnedTail";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal } from "../../motion/primitives";
 import { Plate } from "../Plate";
@@ -258,6 +259,8 @@ export const StickyChapters: React.FC<{ chapters: Chapter[]; dark?: boolean }> =
   const wide = useMediaQuery("(min-width: 1024px)");
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLLIElement | null)[]>([]);
+  const stickyRef = useRef<HTMLDivElement>(null);
+  const tail = usePinnedTail(stickyRef, refs, wide, chapters.length);
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -274,13 +277,14 @@ export const StickyChapters: React.FC<{ chapters: Chapter[]; dark?: boolean }> =
   const line = dark ? "border-[#F5F3EF]/12" : "border-[#DEDAD3]";
   const soft = dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]";
   const faint = dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]";
-  const c = chapters[active];
 
   return (
     <div className="grid grid-cols-1 gap-3 min-[1024px]:grid-cols-12">
       {wide ? (
         <div className="col-span-5">
-          <div className="sticky top-[96px]">
+          {/* Never taller than the screen below the header; the list keeps
+              room after its last chapter so the photo stays whole. */}
+          <div ref={stickyRef} className="sticky" style={{ top: PINNED_TOP, width: PINNED_WIDTH }}>
             <div className={`relative aspect-[4/5] overflow-hidden ${dark ? "bg-[#2A2926]" : "bg-[#ECE9E3]"}`} aria-hidden="true">
               {chapters.map((x, i) => (
                 <motion.div
@@ -303,17 +307,14 @@ export const StickyChapters: React.FC<{ chapters: Chapter[]; dark?: boolean }> =
                 </motion.div>
               ))}
             </div>
-            <div className="flex items-baseline justify-between pt-3">
-              <span className={`type-micro tabular-nums ${faint}`}>
-                Fig. {pad2(active + 1)} / {pad2(chapters.length)}
-              </span>
-              <span className={`type-micro ${soft}`}>{c.kicker}</span>
-            </div>
           </div>
         </div>
       ) : null}
 
-      <ol className={`border-t ${line} min-[1024px]:col-span-6 min-[1024px]:col-start-7`}>
+      <ol
+        className={`border-t ${line} min-[1024px]:col-span-6 min-[1024px]:col-start-7`}
+        style={wide ? { paddingBottom: tail } : undefined}
+      >
         {chapters.map((x, i) => {
           const on = !wide || i === active;
           return (

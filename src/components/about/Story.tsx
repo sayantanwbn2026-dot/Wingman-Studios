@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
 import { useContent } from "../../cms/content";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { PINNED_TOP, PINNED_WIDTH, usePinnedTail } from "../../hooks/usePinnedTail";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
 import { Reveal } from "../../motion/primitives";
 import { Plate } from "../Plate";
@@ -16,8 +17,6 @@ import { paren } from "../../cms/text";
    keeps enough room after its last entry for the photo to stay pinned while
    every entry passes the middle — otherwise a short list (or a short screen)
    pushes it up under the header before the later entries are reached. */
-const STICKY_TOP = 96;
-
 export const Story: React.FC = () => (useContent().about.story.milestones.length ? <StoryInner /> : null);
 
 const StoryInner: React.FC = () => {
@@ -28,27 +27,7 @@ const StoryInner: React.FC = () => {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLLIElement | null)[]>([]);
   const stickyRef = useRef<HTMLDivElement>(null);
-  const [tail, setTail] = useState(0);
-
-  // Room after the last entry: enough that the photo is still pinned, whole,
-  // until that entry's centre has risen to a third of the way up the screen.
-  useEffect(() => {
-    if (!wide) return;
-    const measure = () => {
-      const photo = stickyRef.current?.offsetHeight ?? 0;
-      const last = refs.current[refs.current.length - 1]?.offsetHeight ?? 0;
-      setTail(Math.max(0, Math.round(STICKY_TOP + photo - window.innerHeight * 0.33 - last / 2)));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    if (stickyRef.current) ro.observe(stickyRef.current);
-    refs.current.forEach((el) => el && ro.observe(el));
-    window.addEventListener("resize", measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [wide, MILESTONES.length]);
+  const tail = usePinnedTail(stickyRef, refs, wide, MILESTONES.length);
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -82,7 +61,7 @@ const StoryInner: React.FC = () => {
             <div
               ref={stickyRef}
               className="sticky"
-              style={{ top: STICKY_TOP, width: "min(100%, calc((100svh - 150px) * 0.8))" }}
+              style={{ top: PINNED_TOP, width: PINNED_WIDTH }}
             >
               <div className="relative aspect-[4/5] overflow-hidden bg-[#2A2926]" aria-hidden="true">
                 {MILESTONES.map((x, i) => (

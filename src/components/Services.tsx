@@ -206,14 +206,15 @@ const ServiceStage: React.FC<{ active: number }> = ({ active }) => {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 z-[4] flex items-end justify-between gap-4 px-5 pb-5">
-          <div className="overflow-hidden">
-            <AnimatePresence mode="wait" initial={false}>
+          {/* An odometer: the old number rolls up as the new one rolls in. */}
+          <div className="relative overflow-hidden">
+            <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={service.number}
                 className="block text-[clamp(84px,9vw,148px)] font-light leading-[0.8] tracking-[-0.06em] tabular-nums text-[#F5F3EF]"
                 initial={reducedMotion ? false : { y: "100%" }}
                 animate={{ y: "0%" }}
-                exit={{ y: "-100%" }}
+                exit={reducedMotion ? { opacity: 0, transition: { duration: 0 } } : { y: "-100%" }}
                 transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
               >
                 {service.number}
@@ -226,8 +227,8 @@ const ServiceStage: React.FC<{ active: number }> = ({ active }) => {
                 key={service.number}
                 initial={reducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
+                exit={{ opacity: 0, y: reducedMotion ? 0 : -8, transition: { duration: reducedMotion ? 0 : 0.18, ease: "easeIn" } }}
+                transition={{ duration: 0.42, ease: EASE_EDITORIAL }}
                 className="flex flex-col items-end gap-1"
               >
                 <span className="text-[34px] font-light leading-none tracking-[-0.04em] text-[#F5F3EF]">
@@ -280,21 +281,20 @@ const ServiceBlock = React.forwardRef<
       aria-labelledby={`service-title-${service.number}`}
       className="relative flex min-h-[78svh] flex-col justify-center border-b border-[#DEDAD3] py-16 pl-6 min-[1200px]:pl-12"
     >
-      {/* Active marker on the left rule */}
-      <motion.span
-        aria-hidden="true"
-        className="absolute left-0 top-16 w-[2px] bg-[#2A2926]"
-        initial={false}
-        animate={{ height: active ? 72 : 0 }}
-        transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
-      />
-
       <motion.div
-        className="flex flex-col gap-8"
+        className="relative flex flex-col gap-8"
         initial={false}
         animate={{ opacity: active || reducedMotion ? 1 : 0.32 }}
         transition={{ duration: 0.6, ease: "linear" }}
       >
+        {/* Active marker on the left rule, level with the number and title */}
+        <motion.span
+          aria-hidden="true"
+          className="absolute -left-6 top-0 w-[2px] bg-[#2A2926] min-[1200px]:-left-12"
+          initial={false}
+          animate={{ height: active ? 72 : 0 }}
+          transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
+        />
         <span className="type-small font-light tabular-nums text-[#8A867E]">{paren(service.number)}</span>
 
         {/* The heading (never clipped) watches the viewport and drives the

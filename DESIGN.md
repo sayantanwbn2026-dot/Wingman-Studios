@@ -189,7 +189,7 @@ All three share `ContextRow` (with an optional live sage dot) and `MaskedTitle`.
 | `MaskedTitle` | Words rise out of their own masks in sequence. `onMount` for covers; otherwise plays on scroll-in. |
 | `ExpandingPlate` | Image that grows from 84% to full width as it scrolls in, with figure number, corner tag and caption row. |
 | `ScrubText` | Paragraph whose words light up from 18% to full opacity as you scroll through it. For approaches and quotes. |
-| `StickyChapters` | Three chapters: photo stack pinned on one side and clip-wiping between images, text on the other; the active chapter gets a sage tick. |
+| `StickyChapters` | Three chapters: photo stack pinned on one side and clip-wiping between images, text on the other; the active chapter gets a sage tick. Like the About story, the photo is never taller than the screen below the header (`PINNED_WIDTH`) and the list keeps measured room after its last chapter (`usePinnedTail`), so the photo stays whole while every chapter is read. |
 
 ### Scroll graphics (`components/graphics/`)
 
@@ -317,7 +317,7 @@ Shared rules (`graphics/shared.tsx`):
 | `/work` | `pages/WorkPage.tsx` | Cover → filters + List/Grid → archive → CTA |
 | `/work/<slug>` | `pages/CaseStudyPage.tsx` | Cover + facts + expanding plate → 01 Brief → 02 In motion (graphic) → 03 Process (dark, sticky chapters) → gallery → 04 Results → client quote → Next project |
 | `/services` | `pages/ServicesPage.tsx` | Cover + index → one chapter per discipline (alternating light/dark, graphic pinned; what you get, timeline, investment) → Three ways in → Price a project (estimator) → CTA. Process and FAQ can be switched back on in the CMS. |
-| `/about` | `pages/AboutPage.tsx` | Cover + studio frame → Story (dark; on desktop a pinned photo, never taller than the screen below the header, with measured room after the last entry so it stays whole while every entry is read) → Founders → CTA |
+| `/about` | `pages/AboutPage.tsx` | Cover + studio frame → Story (dark; on desktop a pinned photo, never taller than the screen below the header, with measured room after the last entry so it stays whole while every entry is read — `usePinnedTail`) → Founders → CTA |
 | `/contact` | `pages/ContactPage.tsx` | Cover → five-step brief + live email preview → studio details → FAQ |
 | `/privacy-policy`, `/terms` | `pages/LegalPage.tsx` | Cover → sticky contents + sections (template text) |
 | anything else | `pages/NotFoundPage.tsx` | Cover + three ways back |

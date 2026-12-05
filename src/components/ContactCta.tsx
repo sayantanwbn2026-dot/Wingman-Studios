@@ -52,10 +52,11 @@ export const ContactCta: React.FC = () => {
         <div className="min-[810px]:col-span-8 flex flex-col items-start gap-10">
           <motion.h2
             id="cta-heading"
-            className="max-w-[14ch] text-[clamp(40px,6vw,96px)] leading-[0.95] tracking-[-0.045em]"
+            className="max-w-[18ch] text-balance text-[clamp(40px,6vw,96px)] leading-[0.95] tracking-[-0.045em]"
             style={reducedMotion ? undefined : { y: headingY }}
           >
-            {cta.title} <span className="text-[#F5F3EF]/60">{cta.muted}</span>
+            {/* The answer on its own line, never split after its first word. */}
+            {cta.title} <span className="block text-[#F5F3EF]/60">{cta.muted}</span>
           </motion.h2>
 
           <Reveal delay={0.1} className="flex flex-wrap items-center gap-4">
