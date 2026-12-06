@@ -59,7 +59,7 @@ export const StudioIntro: React.FC = () => {
               : "opacity 700ms linear 90ms, transform 820ms cubic-bezier(0.22, 1, 0.36, 1) 90ms",
           }}
         >
-          <h2 id="studio-about-heading" className="type-micro text-[#6E6B64]">
+          <h2 id="studio-about-heading" className="type-micro text-[#52694F]">
             {paren(st.label)}
           </h2>
 

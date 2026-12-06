@@ -45,7 +45,7 @@ const ServicesHeader: React.FC = () => {
   return (
     <div className="editorial-gutter grid grid-cols-1 gap-8 pb-14 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[1024px]:pb-20">
       <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
-        <h2 id="services-heading" className="type-micro text-[#6E6B64]">
+        <h2 id="services-heading" className="type-micro text-[#52694F]">
           {paren(sh.label)}
         </h2>
 
@@ -247,7 +247,7 @@ const ServiceStage: React.FC<{ active: number }> = ({ active }) => {
           <div key={s.number} className="flex flex-col gap-2">
             <div className="relative h-[2px] w-full overflow-hidden bg-[#DEDAD3]">
               <motion.div
-                className="absolute inset-0 origin-left bg-[#2A2926]"
+                className="absolute inset-0 origin-left bg-[#8E9A8B]"
                 initial={false}
                 animate={{ scaleX: i <= active ? 1 : 0 }}
                 transition={{ duration: 0.7, ease: EASE_EDITORIAL }}
@@ -290,7 +290,7 @@ const ServiceBlock = React.forwardRef<
         {/* Active marker on the left rule, level with the number and title */}
         <motion.span
           aria-hidden="true"
-          className="absolute -left-6 top-0 w-[2px] bg-[#2A2926] min-[1200px]:-left-12"
+          className="absolute -left-6 top-0 w-[2px] bg-[#8E9A8B] min-[1200px]:-left-12"
           initial={false}
           animate={{ height: active ? 72 : 0 }}
           transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
@@ -355,7 +355,7 @@ const StackedCards: React.FC = () => {
   return (
     <div ref={listRef} className="editorial-gutter relative flex flex-col gap-16">
       <div aria-hidden="true" className="absolute right-0 top-0 h-full w-px bg-[#DEDAD3]">
-        <motion.div className="h-full w-full origin-top bg-[#2A2926]" style={{ scaleY: rail }} />
+        <motion.div className="h-full w-full origin-top bg-[#8E9A8B]" style={{ scaleY: rail }} />
       </div>
 
       {SERVICES.map((service) => (

@@ -18,7 +18,7 @@ export const Results: React.FC = () => {
     <section id="results" aria-labelledby="results-heading" className="section-py editorial-gutter w-full bg-[#F5F3EF]">
       <div className="grid grid-cols-1 gap-8 pb-12 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16">
         <Reveal className="min-[810px]:col-span-4">
-          <h2 id="results-heading" className="type-micro text-[#6E6B64]">
+          <h2 id="results-heading" className="type-micro text-[#52694F]">
             {paren(rh.label)}
           </h2>
         </Reveal>
@@ -57,10 +57,10 @@ export const Results: React.FC = () => {
                 suffix={stat.suffix}
                 className="block text-[clamp(56px,7vw,112px)] font-light leading-[0.85] tracking-[-0.06em] tabular-nums text-[#2A2926]"
               />
-              <div className="relative h-px w-full overflow-hidden bg-[#DEDAD3]">
+              <div className="relative h-[2px] w-full overflow-hidden bg-[#DEDAD3]">
                 {/* Driven by the cell: a zero-width bar never reads as "in view" on its own. */}
                 <motion.div
-                  className="absolute inset-0 origin-left bg-[#2A2926]"
+                  className="absolute inset-0 origin-left bg-[#8E9A8B]"
                   variants={{
                     hidden: { scaleX: 0 },
                     shown: { scaleX: 1, transition: { duration: 1.4, delay: 0.2 + i * 0.1, ease: EASE_EDITORIAL } },

@@ -200,7 +200,7 @@ export const Showreel: React.FC = () => {
     <section id="showreel" aria-labelledby="showreel-heading" className="section-py w-full bg-[#F5F3EF]">
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
-          <p className="type-micro text-[#6E6B64]">{paren(sr.label)}</p>
+          <p className="type-micro text-[#52694F]">{paren(sr.label)}</p>
         </Reveal>
         <Reveal delay={0.06} className="min-[810px]:col-span-8">
           <h2 id="showreel-heading" className="type-lead max-w-[46ch] text-[#2A2926]">

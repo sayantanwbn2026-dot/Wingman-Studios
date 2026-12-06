@@ -92,7 +92,7 @@ const ProjectFilesInner: React.FC = () => {
       {/* Heading row */}
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-10 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-14">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-3">
-          <p className="type-micro text-[#6E6B64]">{paren(pf.label)}</p>
+          <p className="type-micro text-[#52694F]">{paren(pf.label)}</p>
         </Reveal>
 
         <div className="min-[810px]:col-span-8 flex flex-col gap-7">

@@ -270,7 +270,7 @@ const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
   const C = 2 * Math.PI * 9;
   return (
     <div aria-hidden="true">
-      <p className="type-micro pb-3 text-[#6E6B64]">{paren(P.label)}</p>
+      <p className="type-micro pb-3 text-[#52694F]">{paren(P.label)}</p>
       <div className="border border-[#DEDAD3] bg-[#ECE9E3]">
         <div className="flex items-center justify-between border-b border-[#DEDAD3] px-4 py-3">
           <span className="type-micro text-[#2A2926]">{P.window}</span>
@@ -496,7 +496,7 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
           {/* Progress */}
           <div className="flex flex-col gap-3" id={`${uid}-progress`}>
             <div className="flex items-baseline justify-between">
-              <span className="type-micro text-[#6E6B64]">{paren(F.label)}</span>
+              <span className="type-micro text-[#52694F]">{paren(F.label)}</span>
               <span className="type-micro tabular-nums text-[#2A2926]">
                 {done} of 5 <span className="text-[#6E6B64]">{F.answered}</span>
               </span>
@@ -726,7 +726,7 @@ const Details: React.FC = () => {
   <div className="grid grid-cols-1 gap-12">
     <div className="flex flex-col gap-3">
       <Reveal>
-        <p className="type-micro text-[#6E6B64]">{paren(contact.next.label)}</p>
+        <p className="type-micro text-[#52694F]">{paren(contact.next.label)}</p>
       </Reveal>
       <Stagger step={0.08} className="flex flex-col">
         {contact.next.items.map((s, i) => (

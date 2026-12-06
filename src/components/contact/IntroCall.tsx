@@ -108,7 +108,7 @@ export const IntroCall: React.FC = () => {
   return (
     <div className="flex flex-col gap-8">
       <Reveal className="flex flex-col gap-3">
-        <p className="type-micro text-[#6E6B64]">{paren(C.label)}</p>
+        <p className="type-micro text-[#52694F]">{paren(C.label)}</p>
         <h2 className="type-lead max-w-[30ch] text-[#2A2926]">
           {C.title} <span className="text-[#6E6B64]">{C.muted}</span>
         </h2>

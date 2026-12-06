@@ -17,7 +17,7 @@ export const Clients: React.FC = () => {
     >
       <div className="flex flex-col gap-8 w-full">
         <Reveal as="h2" y={8} duration={0.6}>
-          <span id="clients-heading" className="type-micro text-[#6E6B64]">
+          <span id="clients-heading" className="type-micro text-[#52694F]">
             {paren(home.clients.label)}
           </span>
         </Reveal>

@@ -50,7 +50,17 @@ Defined as CSS variables in `src/index.css`. In components we use the hex values
 
 | Role | Token | Hex | Use |
 |---|---|---|---|
-| Sage | `--status-sage` | `#8E9A8B` | **Only** for live, current or ready: studio open dot, "Ready to send", the passing budget check, a squad that's shipping, the WingMark on the curtain |
+| Sage | `--status-sage` | `#8E9A8B` | The one accent. Fills, dots and 2px indicator lines on light (decorative, always beside a number or word); text and lines on dark (5.9:1 on `#1C1B19`) |
+| Deep sage | `--accent-ink` | `#52694F` | Sage for small text on light: same hue, 5.4:1 on canvas, 5.0:1 on surface |
+
+**Where sage goes (and nowhere else):**
+- **Section labels** — every `(Label)`: deep sage on light, sage on dark.
+- **Progress & active state** — hero slideshow bar, services stage ticks and active marker, results underlines (2px), process track rail, voices timer, case-study progress, the About/case pinned-photo tick.
+- **Live signals** — studio open dot, "Available for projects", "Ready to send", the passing budget check.
+- **The closing line** — the muted half of the contact CTA ("Give it a wingman.") on dark.
+- **Text selection** — sage background, darkest text (6.6:1).
+
+Keep it to roughly 5–8% of any screen: one label, one indicator and at most one sage word per view.
 
 ### Form errors
 
@@ -60,7 +70,7 @@ Defined as CSS variables in `src/index.css`. In components we use the hex values
 
 - Light and dark sections alternate to pace long pages (Services chapters, case-study process). Never put two dark sections back to back unless one is a full-bleed transition (e.g. Next project).
 - Text on dark uses opacity steps of `#F5F3EF`, not new greys.
-- Don't introduce a new colour for emphasis. Use ink vs. muted weight within the same heading instead (see *Split headings*).
+- Don't introduce a new colour for emphasis. Use ink vs. muted weight within the same heading instead (see *Split headings*); sage is the single accent and follows the list above.
 
 ---
 
@@ -96,7 +106,7 @@ These are the home page's own sizes, named so inner pages can't invent new ones.
 ### Patterns
 
 - **Split headings.** A heading is often one thought in two tones: the claim in ink, the qualification in muted. `"Selected work," / "measured after launch."` Use the `muted` prop on `PageCover`, `SectionHead` and `MaskedTitle`; don't change size or weight between the halves.
-- **Labels in brackets.** Section labels are `type-micro` in secondary grey, wrapped in brackets: `(Services)`, `(02 In motion)`. Numbered when the page is a sequence.
+- **Labels in brackets.** Section labels are `type-micro` in deep sage (`#52694F`; sage `#8E9A8B` on dark), wrapped in brackets: `(Services)`, `(02 In motion)`. Numbered when the page is a sequence.
 - **Index numbers.** Two digits, tabular, quiet grey: `01`, `02`. Use `pad2()`.
 - **Figures.** Any number that changes or lines up in a column gets `tabular-nums`.
 - **Measure.** Body copy max ~62ch; leads ~46ch; quotes ~24ch.

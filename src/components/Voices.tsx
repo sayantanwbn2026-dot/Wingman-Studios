@@ -72,7 +72,7 @@ const VoicesInner: React.FC = () => {
       <div className="grid grid-cols-1 gap-10 min-[810px]:grid-cols-12 min-[810px]:gap-3">
         <Reveal className="min-[810px]:col-span-4 flex flex-col justify-between gap-10">
           <div className="flex flex-col gap-3">
-            <p className="type-micro text-[#F5F3EF]/60">{paren(vh.label)}</p>
+            <p className="type-micro text-[#8E9A8B]">{paren(vh.label)}</p>
             <p className="type-micro tabular-nums text-[#F5F3EF]/60">
               {String(index + 1).padStart(2, "0")} / {String(TESTIMONIALS.length).padStart(2, "0")}
             </p>
@@ -142,7 +142,7 @@ const VoicesInner: React.FC = () => {
           </AnimatePresence>
 
           <div className="h-px w-full overflow-hidden bg-[#F5F3EF]/15">
-            <div ref={barRef} className="h-full w-full origin-left bg-[#F5F3EF]" style={{ transform: "scaleX(0)" }} />
+            <div ref={barRef} className="h-full w-full origin-left bg-[#8E9A8B]" style={{ transform: "scaleX(0)" }} />
           </div>
         </div>
       </div>

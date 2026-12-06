@@ -34,7 +34,7 @@ export const Statement: React.FC = () => {
               : "opacity 650ms linear, transform 750ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
-          <p className="type-micro text-[#6E6B64]">{paren(st.label)}</p>
+          <p className="type-micro text-[#52694F]">{paren(st.label)}</p>
         </div>
         </Parallax>
 

@@ -88,7 +88,7 @@ export const BusinessCard: React.FC = () => {
   return (
     <div className="flex flex-col gap-8">
       <Reveal className="flex flex-col gap-3">
-        <p className="type-micro text-[#6E6B64]">{paren(K.label)}</p>
+        <p className="type-micro text-[#52694F]">{paren(K.label)}</p>
         <h2 className="type-lead max-w-[22ch] text-[#2A2926]">
           {K.title} <span className="text-[#6E6B64]">{K.muted}</span>
         </h2>

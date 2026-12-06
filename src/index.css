@@ -11,6 +11,8 @@
   --bg-dark: #1c1b19;
   --ink-darkest: #0d0d0c;
   --status-sage: #8e9a8b;
+  /* Deep sage: same hue as the signal, dark enough for small text on canvas (5.4:1) and surface (5.0:1). */
+  --accent-ink: #52694f;
   --text-on-dark: #f5f3ef;
 }
 

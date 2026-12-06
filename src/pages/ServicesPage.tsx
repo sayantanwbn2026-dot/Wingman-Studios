@@ -82,7 +82,7 @@ const ServicesMasthead: React.FC = () => {
       </div>
 
       <nav aria-label="Services on this page" className="editorial-gutter pb-16 min-[810px]:pb-20">
-        <p className="type-micro mb-3 text-[#6E6B64]">{paren(sp.lineLabel)}</p>
+        <p className="type-micro mb-3 text-[#52694F]">{paren(sp.lineLabel)}</p>
         <div ref={wrapRef} className="relative">
           {/* The line (≥1024) */}
           {geo ? (

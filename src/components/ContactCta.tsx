@@ -46,7 +46,7 @@ export const ContactCta: React.FC = () => {
 
       <div className="editorial-gutter grid grid-cols-1 gap-10 pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pt-24">
         <Reveal className="min-[810px]:col-span-4">
-          <p className="type-micro text-[#F5F3EF]/60">{paren(cta.label)}</p>
+          <p className="type-micro text-[#8E9A8B]">{paren(cta.label)}</p>
         </Reveal>
 
         <div className="min-[810px]:col-span-8 flex flex-col items-start gap-10">
@@ -56,7 +56,7 @@ export const ContactCta: React.FC = () => {
             style={reducedMotion ? undefined : { y: headingY }}
           >
             {/* The answer on its own line, never split after its first word. */}
-            {cta.title} <span className="block text-[#F5F3EF]/60">{cta.muted}</span>
+            {cta.title} <span className="block text-[#8E9A8B]">{cta.muted}</span>
           </motion.h2>
 
           <Reveal delay={0.1} className="flex flex-wrap items-center gap-4">

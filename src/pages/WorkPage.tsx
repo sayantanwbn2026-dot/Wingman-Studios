@@ -49,7 +49,7 @@ const WorkMasthead: React.FC = () => {
       {work.ledger.show && work.ledger.items.length ? (
       <div className="editorial-gutter pb-16 min-[810px]:pb-20">
         <div className="mb-4 flex items-baseline justify-between">
-          <p className="type-micro text-[#6E6B64]">{paren(work.ledger.label)}</p>
+          <p className="type-micro text-[#52694F]">{paren(work.ledger.label)}</p>
           <p className="type-micro hidden text-[#6E6B64] min-[810px]:block">{work.ledger.hint}</p>
         </div>
         <ol className="grid grid-cols-2 gap-x-3 gap-y-10 min-[1024px]:grid-cols-4">

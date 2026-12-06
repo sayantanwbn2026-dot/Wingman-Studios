@@ -180,7 +180,7 @@ export const GraphicStory: React.FC<{
         <div className="grid grid-cols-1 items-center gap-5 min-[1024px]:grid-cols-12 min-[1024px]:gap-3">
           <div className="flex flex-col gap-4 min-[1024px]:col-span-5 min-[1024px]:gap-10">
             <div className="flex flex-col gap-2 min-[1024px]:gap-3">
-              <p className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{paren(label)}</p>
+              <p className={`type-micro ${dark ? "text-[#8E9A8B]" : "text-[#52694F]"}`}>{paren(label)}</p>
               <h2 id={`${id}-heading`} className={TYPE.item}>
                 {title} <span className={dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}>{muted}</span>
               </h2>

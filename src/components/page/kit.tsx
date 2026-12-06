@@ -81,7 +81,7 @@ export const ContextRow: React.FC<{ label: string; context: string[]; dark?: boo
   const isLive = live !== undefined && context[live] === fact;
   return (
     <div className="editorial-gutter flex items-center justify-between gap-4">
-      <p className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{paren(label)}</p>
+      <p className={`type-micro ${dark ? "text-[#8E9A8B]" : "text-[#52694F]"}`}>{paren(label)}</p>
       {fact ? (
         <p className={`type-micro flex items-center gap-2 ${dark ? "text-[#F5F3EF]" : "text-[#2A2926]"}`}>
           {isLive ? (
@@ -149,7 +149,7 @@ export const SectionHead: React.FC<{
 }> = ({ id, label, title, muted, dark = false, className = "" }) => (
   <div className={`grid grid-cols-1 gap-8 pb-12 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16 ${className}`}>
     <Reveal className="flex flex-col gap-3 min-[810px]:col-span-4">
-      <p className={`type-micro ${dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]"}`}>{paren(label)}</p>
+      <p className={`type-micro ${dark ? "text-[#8E9A8B]" : "text-[#52694F]"}`}>{paren(label)}</p>
 
     </Reveal>
     <Reveal delay={0.06} className="min-[810px]:col-span-8">

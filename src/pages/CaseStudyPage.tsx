@@ -146,7 +146,7 @@ const Brief: React.FC<{ b: BriefBlock }> = ({ b }) => (
     {b.approach ? (
       <div className="grid grid-cols-1 gap-6 min-[810px]:grid-cols-12 min-[810px]:gap-3">
         <Reveal className="min-[810px]:col-span-4">
-          <p className="type-micro text-[#6E6B64]">{paren(b.approachLabel)}</p>
+          <p className="type-micro text-[#52694F]">{paren(b.approachLabel)}</p>
         </Reveal>
         <div className="min-[810px]:col-span-8">
           <ScrubText text={b.approach} className="type-lead max-w-[46ch] text-[#2A2926]" />
@@ -349,7 +349,7 @@ const Quote: React.FC<{ b: QuoteBlock }> = ({ b }) =>
     <section aria-label={b.label || "Quote"} className="section-pb editorial-gutter w-full bg-[#F5F3EF]">
       <div className="grid grid-cols-1 gap-8 border-t border-[#DEDAD3] pt-16 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pt-20">
         <Reveal className="min-[810px]:col-span-4">
-          <p className="type-micro text-[#6E6B64]">{paren(b.label)}</p>
+          <p className="type-micro text-[#52694F]">{paren(b.label)}</p>
         </Reveal>
         <figure className="flex flex-col gap-8 min-[810px]:col-span-8">
           <blockquote>
@@ -401,7 +401,7 @@ const NextProject: React.FC<{ next: Project; index: number; total: number }> = (
     <section ref={ref} aria-label={L.nextLabel} className="w-full bg-[#1C1B19] text-[#F5F3EF]">
       <a {...linkProps(`/work/${next.slug}`)} data-cursor-label="Next" className="group relative block">
         <div className="editorial-gutter flex items-baseline justify-between pt-16 min-[810px]:pt-24">
-          <span className="type-micro text-[#F5F3EF]/60">{paren(L.nextLabel)}</span>
+          <span className="type-micro text-[#8E9A8B]">{paren(L.nextLabel)}</span>
           <span className="type-micro tabular-nums text-[#F5F3EF]/60">
             {pad2(index + 1)} / {pad2(total)}
           </span>

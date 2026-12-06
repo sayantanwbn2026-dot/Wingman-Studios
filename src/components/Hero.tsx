@@ -268,7 +268,7 @@ export const Hero: React.FC = () => {
             <div className="h-[1px] w-16 min-[810px]:w-24 bg-[#F5F3EF]/28 overflow-hidden">
               <div
                 ref={progressBarRef}
-                className="h-full w-full origin-left bg-[#F5F3EF]"
+                className="h-full w-full origin-left bg-[#8E9A8B]"
                 style={{ transform: "scaleX(0)" }}
               />
             </div>

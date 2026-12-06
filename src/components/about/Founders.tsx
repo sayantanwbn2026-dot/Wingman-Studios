@@ -19,7 +19,7 @@ export const Founders: React.FC = () => {
     <section id="founders" aria-labelledby="founders-heading" className="section-py editorial-gutter w-full bg-[#F5F3EF]">
       <div className="grid grid-cols-1 gap-8 pb-12 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16">
         <Reveal className="flex flex-col gap-3 min-[810px]:col-span-4">
-          <p className="type-micro text-[#6E6B64]">{paren(fh.label)}</p>
+          <p className="type-micro text-[#52694F]">{paren(fh.label)}</p>
         </Reveal>
         <Reveal delay={0.06} className="min-[810px]:col-span-8">
           <h2 id="founders-heading" className="type-lead max-w-[46ch] text-[#2A2926]">

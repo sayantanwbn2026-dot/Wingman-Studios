@@ -16,7 +16,7 @@ export const Faq: React.FC = () => {
     <section id="faq" aria-labelledby="faq-heading" className="section-pb editorial-gutter w-full bg-[#F5F3EF]">
       <div className="grid grid-cols-1 gap-10 min-[810px]:grid-cols-12 min-[810px]:gap-3">
         <Reveal className="min-[810px]:col-span-4 flex flex-col gap-6 min-[810px]:sticky min-[810px]:top-28 min-[810px]:self-start">
-          <h2 id="faq-heading" className="type-micro text-[#6E6B64]">
+          <h2 id="faq-heading" className="type-micro text-[#52694F]">
             {paren(fh.label)}
           </h2>
           <p className="type-lead max-w-[14ch] text-[#2A2926]">{fh.title}</p>
