@@ -363,7 +363,8 @@ The menu numbers pages `01 Home · 02 Work · 03 Services · 04 About · 05 Cont
 ## 12. Engineering notes
 
 - **Stack:** React 19, Vite 7, Tailwind v4, Framer Motion 12, Lenis, TypeScript (strict, no unused locals).
-- **Single-file build:** `vite-plugin-singlefile` inlines everything into `dist/index.html`; a build plugin copies it per route with the right `<title>` and description, rewriting icon paths for nested folders. Asset references stay relative (`./`).
+- **Build:** styles (and any imported images) are inlined into `dist/index.html`; the app's script is one hashed file, `/assets/index-[hash].js`, served with `Cache-Control: immutable` for a year. A build plugin copies the page per route with the right `<title>` and description; icons, the share image and the script are linked from the site root so every copy finds them. Each page is ~18 KB gzipped, so after the first visit moving around the site, reloading or coming back only downloads the page. It stays one script on purpose: no lazy chunks means an open tab never asks for a file a newer deploy has removed.
+- **No JavaScript:** a `<noscript>` note gives the studio name and email.
 - **Images** load from the Framer CDN through `framerImage()` / `srcSetFor()` with explicit `sizes`.
 - **Performance:** no `will-change` on lists of small elements; scroll-linked values are motion values, not React state; heavy sections are wrapped in `ErrorBoundary` so one failure can't blank a page.
 - **Video:** the reel has two encodes. Phones and anything under 1200px get the 720p file (H.264 Main, ~1 MB); desktop gets 1080p. Nothing but the poster loads until the section is within ~900px of the viewport, and it only plays while visible.

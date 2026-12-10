@@ -27,6 +27,13 @@ export function safeHref(href: string | undefined): string {
   return `/${h}`;
 }
 
+/** Social links that point at a real profile. A network's front page
+ *  ("https://instagram.com") is a placeholder, not a profile, so it's left
+ *  out until the CMS has the studio's own address. */
+export function profileLinks<T extends { href?: string }>(links: T[] | undefined): T[] {
+  return (links ?? []).filter((l) => /^https?:\/\/[^/]+\/[^/?#]+/i.test((l.href ?? "").trim()));
+}
+
 /** A label in brackets, "(Story)", without doubling brackets the text
  *  already has: "(01) Story" stays as it is. */
 export function paren(label: string | number | undefined): string {

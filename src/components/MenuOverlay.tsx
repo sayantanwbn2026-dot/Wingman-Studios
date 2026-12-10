@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useContent } from "../cms/content";
-import { isExternal, safeHref, splitHref, paren } from "../cms/text";
+import { isExternal, paren, profileLinks, safeHref, splitHref } from "../cms/text";
 import {
   useReducedMotion,
 } from "../hooks/useStudioUtils";
@@ -232,11 +232,12 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
             </button>
           </div>
 
-          {/* Social Links */}
+          {/* Social Links (only real profiles) */}
+          {profileLinks(settings.social).length ? (
           <div className="min-[810px]:col-span-4 flex flex-col gap-1.5">
             <span className="type-micro text-[#8A867E]">{navigation.socialLabel}</span>
             <div className="flex flex-wrap items-center gap-5">
-              {settings.social.map((soc) => (
+              {profileLinks(settings.social).map((soc) => (
                 <a
                   key={soc.label}
                   href={safeHref(soc.href)}
@@ -250,9 +251,10 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
               ))}
             </div>
           </div>
+          ) : null}
 
           {/* India Local Time (IST) */}
-          <div className="min-[810px]:col-span-3 flex flex-col min-[810px]:items-end gap-1.5">
+          <div className="min-[810px]:col-span-3 min-[810px]:col-start-10 flex flex-col min-[810px]:items-end gap-1.5">
             <span className="type-micro text-[#8A867E]">{navigation.localTimeLabel}</span>
             <span className="type-small tabular-nums text-[#F5F3EF]">
               {settings.hours.timezoneLabel} <StudioClock active={open} />

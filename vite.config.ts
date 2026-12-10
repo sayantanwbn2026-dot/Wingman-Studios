@@ -171,10 +171,7 @@ function staticRoutes(): Plugin {
 }
 
 /* The opening lives in index.html so it paints before any script runs.
-   Fill in its words (and whether it plays sound) from the CMS, and move the app's
-   (inlined, ~700 KB) script to the end of <body>: it is a deferred module
-   either way, but at the end of the page the cover above it can paint while
-   the rest of the file is still arriving. */
+   Fill in its words (and whether it plays sound) from the CMS. */
 function bootScreen(): Plugin {
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   return {
@@ -187,15 +184,34 @@ function bootScreen(): Plugin {
         const secs = Number(P.duration) > 0 ? Number(P.duration) : 3;
         const words: Record<string, string> = {
           "%WM_BOOT_TITLE%": esc(P.title || meta.settings.studioName),
+          "%WM_EMAIL%": esc(String(meta.settings.email ?? "")),
           // The CSS fill runs a touch shorter than the whole; the app finishes it.
           "%WM_BOOT_FILL%": `${Math.max(1.2, secs - 0.4).toFixed(2)}s`,
         };
-        return html.replace(/%WM_BOOT_[A-Z_]+%/g, (m) => words[m] ?? "");
+        return html.replace(/%WM_[A-Z_]+%/g, (m) => words[m] ?? "");
       },
     },
   };
 }
 
+/* The single-file plugin puts emitted files next to the page with relative
+   links; the script lives in /assets instead, linked from the site root so
+   every route's copy of the page (/work/havn/index.html…) finds it. */
+function assetsFromRoot(): Plugin {
+  return {
+    name: "wingman-assets-from-root",
+    apply: "build",
+    enforce: "post",
+    config(config) {
+      config.base = "/";
+      config.build = { ...config.build, assetsDir: "assets" };
+    },
+  };
+}
+
+/* If the app's script is ever inlined into the page, move it to the end of
+   <body> so the cover above it paints while the rest of the file arrives.
+   (A script loaded from /assets stays in <head>, where it is fetched early.) */
 function scriptToBodyEnd(): Plugin {
   return {
     name: "wingman-script-to-body-end",
@@ -207,6 +223,7 @@ function scriptToBodyEnd(): Plugin {
       const html = String(page.source);
       const m = html.match(/<script type="module"[^>]*>[\s\S]*?<\/script>/);
       if (!m || m.index === undefined || m.index > html.indexOf("<body")) return;
+      if (/^<script[^>]*\ssrc=/.test(m[0])) return;
       const rest = html.slice(0, m.index) + html.slice(m.index + m[0].length);
       page.source = rest.replace("</body>", () => `${m[0]}\n</body>`);
     },
@@ -215,7 +232,11 @@ function scriptToBodyEnd(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), bootScreen(), viteSingleFile(), scriptToBodyEnd(), staticRoutes()],
+  /* Styles are inlined into each page (small, and the opening needs them on
+     the first frame). The app's script is one hashed file in /assets that
+     browsers cache for a year, so moving between pages, reloading or coming
+     back later only downloads the page itself (~10 KB), not the whole app. */
+  plugins: [react(), tailwindcss(), bootScreen(), viteSingleFile({ inlinePattern: ["**/*.css"] }), assetsFromRoot(), scriptToBodyEnd(), staticRoutes()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),

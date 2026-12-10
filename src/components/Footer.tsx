@@ -1,6 +1,6 @@
 import React from "react";
 import { useContent } from "../cms/content";
-import { isExternal, safeHref, splitHref } from "../cms/text";
+import { isExternal, profileLinks, safeHref, splitHref } from "../cms/text";
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { Parallax } from "../motion/primitives";
 import { BrandWordmark, RollingText } from "./RollingText";
@@ -9,6 +9,7 @@ import { linkProps } from "../router";
 export const Footer: React.FC = () => {
   const reducedMotion = useReducedMotion();
   const { settings, navigation, footer } = useContent();
+  const social = profileLinks(settings.social);
 
   return (
     <footer
@@ -45,11 +46,12 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Group 3: Social */}
+          {/* Group 3: Social (only real profiles) */}
+          {social.length ? (
           <div className="col-span-1 min-[810px]:col-span-2 flex flex-col gap-2.5">
             <p className="type-micro text-[#6E6B64]">{footer.socialLabel}</p>
             <ul className="flex flex-col gap-0">
-              {settings.social.map((soc) => (
+              {social.map((soc) => (
                 <li key={soc.label}>
                   <a
                     href={safeHref(soc.href)}
@@ -63,9 +65,10 @@ export const Footer: React.FC = () => {
               ))}
             </ul>
           </div>
+          ) : null}
 
           {/* Group 4: Legal */}
-          <div className="col-span-1 min-[810px]:col-span-2 flex flex-col gap-2.5">
+          <div className="col-span-1 min-[810px]:col-span-2 min-[810px]:col-start-11 flex flex-col gap-2.5">
             <p className="type-micro text-[#6E6B64]">{footer.legalLabel}</p>
             <ul className="flex flex-col gap-0">
               {settings.legal.map((leg) => (

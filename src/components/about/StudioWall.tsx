@@ -91,7 +91,7 @@ const Face: React.FC<{ item: WallItem; kind: Kind; copied: boolean; copiedLabel:
           </div>
           <div className="flex h-[40px] flex-col justify-center">
             <span className="type-micro leading-none text-[#2A2926]">{item.text}</span>
-            <span className="pt-1 text-[10px] uppercase tabular-nums tracking-[0.06em] text-[#6E6B64]">{color}</span>
+            <span className="pt-1 text-[11px] uppercase tabular-nums tracking-[0.06em] text-[#6E6B64]">{color}</span>
           </div>
         </div>
       );
