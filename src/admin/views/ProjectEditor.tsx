@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, Eye, EyeOff, Plus, Trash2 } from "lucide-react";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { Block, BlockType, Project } from "../../cms/types";
 import { Field } from "../fields/Field";
+import { pendingIndexIn, usePendingFocus } from "../focus";
 import { BLOCKS, blankProject, newBlock } from "../schema";
 import { deleteProject, discardProject, isProjectDirty, saveProject, setProjectDraft, setPublished, useStore } from "../store";
 import { Button, FieldShell, IconButton, Modal, TextInput, Toggle, confirmDialog, cx, errorText, timeAgo, toast } from "../ui";
@@ -28,6 +29,12 @@ export const ProjectEditor: React.FC<{ id: string }> = ({ id }) => {
   const [saving, setSaving] = useState(false);
   const [focus, setFocus] = useState<string | undefined>(undefined);
   const template = useMemo(() => blankProject() as unknown as Project, []);
+  // A jump into this project opens the tab that holds the field.
+  const target = usePendingFocus();
+  useEffect(() => {
+    if (!target?.startsWith("project.")) return;
+    setTab(target.startsWith("project.blocks") ? "page" : target.startsWith("project.seo") ? "seo" : "basics");
+  }, [target]);
   if (!row) {
     return (
       <div className="px-8 py-10">
@@ -158,6 +165,7 @@ export const ProjectEditor: React.FC<{ id: string }> = ({ id }) => {
       {tab === "basics" ? (
         <div className="flex flex-col gap-5">
           {f("title")}
+          <div data-cms-path="project.slug">
           <FieldShell
             label="Address"
             help={slugClash ? "Another project already uses this address." : slugBad ? "Use lower-case letters, numbers and single dashes." : "The page lives at this address. Changing it breaks links people already have."}
@@ -170,10 +178,12 @@ export const ProjectEditor: React.FC<{ id: string }> = ({ id }) => {
               </Button>
             </div>
           </FieldShell>
+          </div>
           <div className="grid grid-cols-1 gap-5 min-[700px]:grid-cols-2">
             {f("client")}
             {f("year")}
           </div>
+          <div data-cms-path="project.discipline">
           <FieldShell label="Discipline" help="Used on cards, the work page filters and the cover.">
             <TextInput list={`disc-${id}`} value={p.discipline} onChange={(e) => setData({ discipline: e.target.value })} />
             <datalist id={`disc-${id}`}>
@@ -182,6 +192,7 @@ export const ProjectEditor: React.FC<{ id: string }> = ({ id }) => {
               ))}
             </datalist>
           </FieldShell>
+          </div>
           {f("headline", { value: p.headline })}
           {f("summary")}
           {f("outcome")}
@@ -225,6 +236,11 @@ const Blocks: React.FC<{ blocks: Block[]; onChange: (b: Block[]) => void; onFocu
     if (id) onFocus(id === "motion" ? "motion" : id);
   };
   const [adding, setAdding] = useState<number | null>(null);
+  const target = usePendingFocus();
+  const want = pendingIndexIn(target, "project.blocks");
+  useEffect(() => {
+    if (want !== null && blocks[want]) setOpenRaw(blocks[want].id);
+  }, [want, blocks]);
 
   const update = (i: number, b: Block) => onChange(blocks.map((x, j) => (j === i ? b : x)));
   const move = (i: number, d: number) => {

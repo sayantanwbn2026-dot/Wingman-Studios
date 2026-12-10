@@ -48,7 +48,7 @@ export const settings = {
     home: {
       title: "Wingman Studio — Web, brand & growth studio, India",
       description:
-        "Wingman Studio designs and builds websites, shapes brand identities and runs the marketing that puts them in front of the right people. A web development, branding and marketing studio in India.",
+        "Wingman Studio designs and builds websites, shapes brands and runs the marketing that finds them the right people. A web and branding studio in India.",
     },
     work: {
       title: "Work — Wingman Studio",
@@ -61,14 +61,14 @@ export const settings = {
     about: {
       title: "About — Wingman Studio",
       description:
-        "Wingman Studio is a small web, brand and growth studio in India: founded in 2026 by two founders who work on every project. Our story and the people behind the work.",
+        "Wingman Studio is a small web, brand and growth studio in India, founded in 2026 by two founders who work on every project. Our story and our people.",
     },
     contact: {
       title: "Contact — Wingman Studio",
       description: "Tell us what you're making. Wingman Studio replies within one working day, usually with questions.",
     },
-    privacy: { title: "Privacy — Wingman Studio", description: "How Wingman Studio handles what you send us." },
-    terms: { title: "Terms — Wingman Studio", description: "Terms for using the Wingman Studio website." },
+    privacy: { title: "Privacy — Wingman Studio", description: "How the Wingman Studio website handles your data: no analytics or cookies, what stays in your browser, and what happens to what you send us." },
+    terms: { title: "Terms — Wingman Studio", description: "The ground rules for using the Wingman Studio website. Project work is always covered by its own written agreement, never by this page." },
     notFound: { title: "Not found — Wingman Studio", description: "This page doesn't exist. Find your way back to Wingman Studio." },
   },
 };

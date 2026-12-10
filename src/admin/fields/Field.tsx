@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, Film, ImageIcon, Plus, Trash2, X } from "lucide-react";
-import React, { useId, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import { smallImage } from "../../cms/images";
 import { HOME_SECTIONS, blankOf, hintFor, kindFor, labelFor, type FieldKind } from "../schema";
+import { pendingIndexIn, usePendingFocus } from "../focus";
 import { getState, useStore } from "../store";
 import { Button, FieldShell, IconButton, Modal, Select, TextArea, TextInput, Toggle, confirmDialog, cx, errorText, toast } from "../ui";
 import { MediaGrid, uploadFiles } from "./MediaPicker";
@@ -38,7 +39,14 @@ export const Field: React.FC<FieldProps> = (props) => {
   }
   if (kind === "hidden") return null;
   const common = { ...props, label, help };
+  // Every field carries its path, so search, the health check and the
+  // changes review can scroll to it and flash it.
+  return <div data-cms-path={path.join(".")}>{renderField(kind, common, props)}</div>;
+};
 
+function renderField(kind: FieldKind, common: FieldProps & { label: string; help?: string }, props: FieldProps): React.ReactNode {
+  const { value } = props;
+  const label = common.label;
   switch (kind) {
     case "toggle":
       return <Toggle checked={Boolean(value)} onChange={props.onChange} label={label} />;
@@ -57,7 +65,7 @@ export const Field: React.FC<FieldProps> = (props) => {
     case "link":
       return <LinkField {...common} />;
     case "select":
-      return <SelectField {...common} options={hint.options ?? []} />;
+      return <SelectField {...common} options={hintFor(props.path).options ?? []} />;
     case "project":
       return <ProjectField {...common} />;
     case "projects":
@@ -75,7 +83,7 @@ export const Field: React.FC<FieldProps> = (props) => {
     default:
       return null;
   }
-};
+}
 
 type Common = FieldProps & { label: string; help?: string };
 
@@ -418,6 +426,12 @@ const ObjectList: React.FC<Common> = ({ label, help, value, onChange, template, 
   const tplItem = Array.isArray(template) && template.length ? template[0] : list[0];
   const hint = hintFor(path);
   const [open, setOpen] = useState<number | null>(list.length === 1 ? 0 : null);
+  // A jump to a field inside one of these items opens that item.
+  const target = usePendingFocus();
+  const want = pendingIndexIn(target, path.join("."));
+  useEffect(() => {
+    if (want !== null && want < list.length) setOpen(want);
+  }, [want, list.length]);
   const noun = hint.itemNoun ?? "item";
   const titleOf = (it: unknown, i: number) => {
     if (isObj(it)) {

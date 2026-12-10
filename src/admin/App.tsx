@@ -1,12 +1,17 @@
 import type { Session } from "@supabase/supabase-js";
-import { ArrowUpRight, LogOut, Menu as MenuIcon, X } from "lucide-react";
+import { ArrowUpRight, LogOut, Menu as MenuIcon, Search as SearchIcon, X } from "lucide-react";
 import React, { useEffect, useState } from "react";
 import { CMS_ENABLED } from "../cms/config";
 import type { DocKey } from "../cms/seed";
 import { DOCS } from "./schema";
+import { dropRecovery, recoveryItems, restoreRecovery, startBackup, useRecovery } from "./backup";
 import { anyDirty, isDocDirty, isProjectDirty, loadAll, seedMissing, useStore } from "./store";
 import { supabase } from "./supabase";
-import { Button, ConfirmHost, FieldShell, TextInput, ToastHost, cx, errorText, toast } from "./ui";
+import { Button, ConfirmHost, FieldShell, TextInput, ToastHost, cx, errorText, timeAgo, toast } from "./ui";
+import { Changes } from "./views/Changes";
+import { Health, useHealth } from "./views/Health";
+import { Replace } from "./views/Replace";
+import { SearchPalette, openSearch } from "./views/Search";
 import { Dashboard } from "./views/Dashboard";
 import { DocEditor } from "./views/DocEditor";
 import { Editors } from "./views/Editors";
@@ -323,9 +328,14 @@ const GROUPS: DocKey[][] = ORDER.map((keys, i) => [
 const Shell: React.FC<{ email: string }> = ({ email }) => {
   const route = useRoute();
   const [navOpen, setNavOpen] = useState(false);
-  useStore((s) => s.docs); // re-render the sidebar's unsaved dots
+  const docs = useStore((s) => s.docs); // re-render the sidebar's unsaved dots
   const projects = useStore((s) => s.projects);
   useEffect(() => setNavOpen(false), [route]);
+  // Keep a copy of every unsaved edit in this browser.
+  useEffect(() => startBackup(email), [email]);
+  const issues = useHealth();
+  const errors = issues.filter((i) => i.level === "error").length;
+  const unsaved = Object.keys(docs).filter(isDocDirty).length + projects.filter((p) => isProjectDirty(p.id)).length;
 
   const [, section, arg] = route.split("/");
   let view: React.ReactNode;
@@ -334,9 +344,12 @@ const Shell: React.FC<{ email: string }> = ({ email }) => {
   else if (section === "projects") view = <Projects />;
   else if (section === "media") view = <Media />;
   else if (section === "editors") view = <Editors me={email} />;
+  else if (section === "changes") view = <Changes />;
+  else if (section === "replace") view = <Replace />;
+  else if (section === "health") view = <Health />;
   else view = <Dashboard me={email} />;
 
-  const item = (to: string, label: string, dirty = false) => {
+  const item = (to: string, label: string, dirty = false, badge?: { n: number; tone: "dark" | "alert" | "quiet" }) => {
     const active = route === to || (to !== "/" && route.startsWith(`${to}/`));
     return (
       <button
@@ -349,7 +362,18 @@ const Shell: React.FC<{ email: string }> = ({ email }) => {
         )}
       >
         {label}
-        {dirty ? <span className="h-1.5 w-1.5 rounded-full bg-[#F5F3EF]" title="Unsaved changes" /> : null}
+        {badge && badge.n ? (
+          <span
+            className={cx(
+              "type-micro min-w-[20px] px-1.5 py-[1px] text-center tabular-nums",
+              badge.tone === "alert" ? "bg-[#9A4B3C] text-[#F5F3EF]" : badge.tone === "dark" ? "bg-[#F5F3EF] text-[#1C1B19]" : "bg-[#F5F3EF]/15 text-[#F5F3EF]"
+            )}
+          >
+            {badge.n}
+          </span>
+        ) : dirty ? (
+          <span className="h-1.5 w-1.5 rounded-full bg-[#F5F3EF]" title="Unsaved changes" />
+        ) : null}
       </button>
     );
   };
@@ -362,9 +386,21 @@ const Shell: React.FC<{ email: string }> = ({ email }) => {
         </button>
         <span className="type-micro text-[#F5F3EF]/60">CMS</span>
       </div>
+      <button
+        type="button"
+        onClick={openSearch}
+        className="type-small mb-3 flex w-full cursor-pointer items-center gap-2 border border-[#F5F3EF]/15 px-3 py-2 text-left text-[#F5F3EF]/70 transition-colors hover:border-[#F5F3EF]/40 hover:text-[#F5F3EF]"
+      >
+        <SearchIcon className="h-3.5 w-3.5" strokeWidth={1.5} />
+        Search everything
+        <kbd className="type-micro ml-auto text-[#F5F3EF]/50">⌘K</kbd>
+      </button>
       {item("/", "Overview")}
+      {item("/changes", "Review changes", false, { n: unsaved, tone: "dark" })}
       {item("/projects", "Projects", projects.some((p) => isProjectDirty(p.id)))}
       {item("/media", "Media")}
+      {item("/replace", "Find & replace")}
+      {item("/health", "Health check", false, { n: errors || issues.length, tone: errors ? "alert" : "quiet" })}
       {GROUPS.map((g, i) => (
         <div key={i} className="mt-5">
           <p className="type-micro px-3 pb-1.5 text-[#F5F3EF]/60">{DOCS[g[0]].group}</p>
@@ -408,8 +444,47 @@ const Shell: React.FC<{ email: string }> = ({ email }) => {
             {navOpen ? <X className="h-4 w-4" strokeWidth={1.5} /> : <MenuIcon className="h-4 w-4" strokeWidth={1.5} />}
           </button>
         </div>
+        <RecoveryBanner />
         <div className="min-h-0 flex-1 overflow-y-auto">{view}</div>
       </main>
+      <SearchPalette />
+    </div>
+  );
+};
+
+/* Drafts left in this browser by a closed tab or a crash: offer them back. */
+const RecoveryBanner: React.FC = () => {
+  const rec = useRecovery();
+  const docs = useStore((s) => s.docs);
+  const projects = useStore((s) => s.projects);
+  if (!rec) return null;
+  const items = recoveryItems(rec);
+  if (!items.length) return null;
+  const names = items.map((i) => (i.kind === "doc" ? DOCS[i.ref as DocKey]?.title ?? i.ref : projects.find((p) => p.id === i.ref)?.data.title ?? "a project"));
+  const stale = items.some((i) => i.changedSince);
+  void docs;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-[#2A2926] bg-[#ECE9E3] px-5 py-3 min-[1024px]:px-8">
+      <p className="type-small min-w-0 flex-1 text-[#2A2926]">
+        Unsaved changes from {timeAgo(new Date(rec.at).toISOString())} were kept in this browser: {names.join(", ")}.
+        {stale ? " Some of these were saved by someone else since — check Review changes before publishing." : ""}
+      </p>
+      <div className="flex gap-2">
+        <Button size="sm" variant="ghost" onClick={dropRecovery}>
+          Throw away
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={() => {
+            const n = restoreRecovery();
+            toast(`Brought back unsaved changes in ${n} place${n === 1 ? "" : "s"} — review and publish`);
+            go("/changes");
+          }}
+        >
+          Bring them back
+        </Button>
+      </div>
     </div>
   );
 };

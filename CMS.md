@@ -46,6 +46,14 @@ Visitors see it on their first visit (and again after twenty minutes away): the 
 - **Links:** pick a page or project from the list, or type any address (`https://…`, `mailto:…`).
 - **Words in curly brackets** are filled in by the site: `{email}`, `{cases}`, `{archive}`, `{project}`, `{name}`.
 
+## Tools that save time
+
+- **Search everything (Ctrl/⌘ + K, or the box at the top of the sidebar).** Type any words you remember — from a heading, an FAQ, a project section, a search description — and pick a result. The CMS opens the right page or project, unfolds the list item or page section that holds it, puts the cursor in that exact field and flashes it. It also finds screens, pages and projects by name.
+- **Review changes.** Every unsaved edit across the whole CMS in one list, field by field: the old text struck through, the new text under it. Publish one place or **Publish all** at once, or throw away what you don't want. The number beside it in the sidebar is how many places are waiting.
+- **Find & replace.** Change a phone number, a price, a client's new name or an old email everywhere at once — every page, collection, setting and project. Each match is shown with its new version; untick any that should stay. Options: match capitals, whole words only. Replacing only changes the drafts, then takes you to Review changes to publish.
+- **Unsaved work is backed up in your browser.** Every edit is copied as you type. If the tab closes, the browser crashes or the sign-in runs out, the next time you open the CMS (same browser, same account) a bar offers to **Bring them back**. If someone else saved the same page in between, it says so, so you can check before publishing.
+- **Health check.** Reads all the content, including unsaved edits, and lists what to fix: broken links (to pages that don't exist), links to draft projects, lists that point at unpublished projects, insecure `http://` links and images, wrong email addresses, missing or too-long search titles and descriptions, pictures with no description, placeholder social links, leftover placeholder text, and the site address if it isn't set. **Fix** opens the field. The number beside it in the sidebar is the count (red when something is broken). It re-checks as you type.
+
 ---
 
 ## Project pages

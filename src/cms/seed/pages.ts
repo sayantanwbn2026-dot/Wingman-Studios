@@ -460,8 +460,8 @@ export const privacy = {
     {
       heading: "What the site collects",
       paragraphs: [
-        "This website does not use analytics, advertising trackers or cookies. It stores a single flag in your browser's session storage so the opening animation only plays once per visit; it disappears when you close the tab.",
-        "Fonts are loaded from Fontshare and images from Framer's content delivery network. Like any website request, those providers receive your IP address and browser details in order to deliver the files.",
+        "This website does not use analytics, advertising trackers or cookies. It keeps a few small notes in your own browser's storage, which never reach us: that you've seen the opening animation (so it doesn't replay on every visit), a copy of the site's words so pages open instantly next time, and the brief on the contact page while you write it, so a closed tab doesn't lose it. Clearing this site's data in your browser removes them all.",
+        "Fonts are loaded from Fontshare, images from Framer's content delivery network, and the site's words and uploaded images from Supabase, where the studio edits them. Like any website request, those providers receive your IP address and browser details in order to deliver the files.",
       ],
     },
     {

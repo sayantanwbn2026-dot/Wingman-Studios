@@ -16,3 +16,26 @@ select,
 button {
   font-family: inherit;
 }
+
+/* A field reached from search, the health check or the changes review. */
+[data-cms-path] {
+  scroll-margin: 96px;
+}
+[data-cms-flash] {
+  outline: 2px solid #8e9a8b;
+  outline-offset: 6px;
+  animation: cms-flash 1.8s ease-out forwards;
+}
+@keyframes cms-flash {
+  0%,
+  60% {
+    outline-color: #8e9a8b;
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
+mark.cms-hit {
+  background: #d9e0d6;
+  color: inherit;
+}

@@ -50,6 +50,13 @@ export const useStore = <T,>(pick: (s: State) => T) =>
     () => pick(state)
   );
 export const getState = () => state;
+/** Listen for any change to the working copy (used by the draft backup). */
+export const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 
 const json = (v: unknown) => JSON.stringify(v);
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
