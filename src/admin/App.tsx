@@ -8,7 +8,10 @@ import { dropRecovery, recoveryItems, restoreRecovery, startBackup, useRecovery 
 import { anyDirty, isDocDirty, isProjectDirty, loadAll, seedMissing, useStore } from "./store";
 import { supabase } from "./supabase";
 import { Button, ConfirmHost, FieldShell, TextInput, ToastHost, cx, errorText, timeAgo, toast } from "./ui";
+import { loadAgency, useAgencySummary } from "./agency";
 import { Changes } from "./views/Changes";
+import { ClientWork } from "./views/ClientWork";
+import { Leads } from "./views/Leads";
 import { Health, useHealth } from "./views/Health";
 import { Replace } from "./views/Replace";
 import { SearchPalette, openSearch } from "./views/Search";
@@ -333,6 +336,13 @@ const Shell: React.FC<{ email: string }> = ({ email }) => {
   useEffect(() => setNavOpen(false), [route]);
   // Keep a copy of every unsaved edit in this browser.
   useEffect(() => startBackup(email), [email]);
+  // The back office loads in the background; the CMS never waits for it.
+  useEffect(() => {
+    loadAgency().catch(() => undefined);
+    const t = window.setInterval(() => loadAgency().catch(() => undefined), 5 * 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const agency = useAgencySummary();
   const issues = useHealth();
   const errors = issues.filter((i) => i.level === "error").length;
   const unsaved = Object.keys(docs).filter(isDocDirty).length + projects.filter((p) => isProjectDirty(p.id)).length;
@@ -347,6 +357,8 @@ const Shell: React.FC<{ email: string }> = ({ email }) => {
   else if (section === "changes") view = <Changes />;
   else if (section === "replace") view = <Replace />;
   else if (section === "health") view = <Health />;
+  else if (section === "leads") view = <Leads selected={arg} />;
+  else if (section === "clients") view = <ClientWork selected={arg} />;
   else view = <Dashboard me={email} />;
 
   const item = (to: string, label: string, dirty = false, badge?: { n: number; tone: "dark" | "alert" | "quiet" }) => {
@@ -401,6 +413,11 @@ const Shell: React.FC<{ email: string }> = ({ email }) => {
       {item("/media", "Media")}
       {item("/replace", "Find & replace")}
       {item("/health", "Health check", false, { n: errors || issues.length, tone: errors ? "alert" : "quiet" })}
+      <div className="mt-5">
+        <p className="type-micro px-3 pb-1.5 text-[#F5F3EF]/60">Back office</p>
+        {item("/leads", "Leads", false, { n: agency.fresh.length + agency.due.length, tone: agency.due.length ? "alert" : "dark" })}
+        {item("/clients", "Client work", false, { n: agency.active.length, tone: "quiet" })}
+      </div>
       {GROUPS.map((g, i) => (
         <div key={i} className="mt-5">
           <p className="type-micro px-3 pb-1.5 text-[#F5F3EF]/60">{DOCS[g[0]].group}</p>

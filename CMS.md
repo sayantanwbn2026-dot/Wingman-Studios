@@ -78,6 +78,35 @@ New projects start as **drafts** (not on the site). Switch to **Published** when
 
 ---
 
+## Back office: leads and client work
+
+**Leads** (sidebar → Back office → Leads). Every brief sent from the contact page lands here as **New**, with what they need, budget, timeline, the page they arrived on and the campaign that brought them (UTM tags). The number beside Leads counts new leads plus follow-ups that are due (red when something is overdue).
+- **Reply** opens your email with a ready reply ("Thanks for the brief… a few questions… would a 30-minute call suit you?") and moves the lead to *Replied*.
+- Set the **stage** (New → Replied → Call booked → Proposal sent → Won / Lost / Spam), the **likely value**, the **next step and its date**, and notes. Stage changes are logged automatically in **History**; add calls, emails and meetings there too.
+- **Add a lead** for referrals, calls and WhatsApp enquiries. **Export CSV** for spreadsheets or your accountant.
+- **Start the project** marks the lead Won and creates its client project with the contact, the fee and the brief carried over.
+
+**Client work** (sidebar → Back office → Client work). Live projects on a board by stage — Agreement, Kick-off, Design, Build, Launch, Care — with Done and Paused below. Each project has:
+- the **five deliverables** from the project agreement (rename, add, set due dates, tick them off as delivered),
+- **payments** split **40 / 30 / 30** from the fee, with *Invoiced today* and *Paid today* buttons,
+- **links** (Figma, Drive, repository, staging) and notes.
+The overview shows active projects, what's next to invoice, what's invoiced but unpaid, and deliverables due this week.
+
+### Turning it on (once)
+
+1. **Database:** in Supabase → SQL editor, run `supabase/migrations/20261216000000_agency.sql` (or `supabase db push`). It adds the `leads`, `lead_activity` and `client_projects` tables. Visitors can only *add* a lead — never read one; everything else is for CMS editors. It also limits briefs to 3 an hour per email address and 60 an hour overall.
+2. **Notifications (optional, recommended):** in Vercel → Project → Settings → Environment Variables, add:
+   - `RESEND_API_KEY` — from resend.com (free tier is plenty), after verifying your domain there;
+   - `LEAD_NOTIFY_TO` — where new briefs go, e.g. `hello@wingman.studio` (comma-separate several);
+   - `LEAD_FROM` — the sender, e.g. `Wingman Studio <leads@wingman.studio>`;
+   - `LEAD_AUTOREPLY=1` — also sends the visitor a short "we've got your brief" email;
+   - `LEAD_WEBHOOK_URL` — a Slack, Discord or Google Chat incoming-webhook address, to get each brief in your team chat.
+   Redeploy after adding them.
+
+Until step 1 is done, the contact form still works: if the brief can't be stored, it opens in the visitor's email app as before.
+
+**How a brief travels:** contact form → `/api/lead` (a Vercel function: checks it, stores it, notifies you) → if that's unavailable, straight into Supabase → if that fails too, the visitor's email app. Bots are filtered by a hidden field and by how fast the form was filled in.
+
 ## One-time setup (Supabase)
 
 Done: the Supabase project **Wingman Studios** (`yebllvfefexyorvgqcqj`, Mumbai) holds the tables, security rules, history, the `media` bucket and all of the site's content. Your account is the editor. The site and the CMS are connected in `src/cms/config.ts`.

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
-import React, { useEffect, useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Faq } from "../components/Faq";
 import { ContextRow, TYPE, pad2 } from "../components/page/kit";
@@ -16,6 +16,7 @@ import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, Stagger, StaggerItem } from "../motion/primitives";
 import { BusinessCard } from "../components/contact/BusinessCard";
 import { IntroCall } from "../components/contact/IntroCall";
+import { sendLead } from "../utils/leads";
 
 
 type Brief = {
@@ -405,8 +406,15 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
   const STUDIO_EMAIL = settings.email;
   const uid = useId();
   const [tried, setTried] = useState(false);
-  const [sent, setSent] = useState(false);
+  // "direct": the brief reached the studio. "mailto": it's in the visitor's
+  // own email app, waiting to be sent (the fallback when sending failed).
+  const [sent, setSent] = useState<null | "direct" | "mailto">(null);
+  const [sending, setSending] = useState(false);
+  const [sentTo, setSentTo] = useState("");
   const [copied, setCopied] = useState(false);
+  // Spam guard: a field people never see, and the time the form was opened.
+  const [hp, setHp] = useState("");
+  const openedAt = useRef(Date.now());
 
   const errors = useMemo(() => {
     const e: Partial<Record<keyof Brief, string>> = {};
@@ -429,14 +437,27 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
     setTried(true);
     const first = Object.keys(errors)[0];
     if (first) {
       document.getElementById(`${uid}-${first}`)?.focus();
       return;
     }
-    window.location.href = mailto;
-    setSent(true);
+    if (sending) return;
+    setSending(true);
+    void sendLead(b, { website: hp, startedAt: openedAt.current }).then((r) => {
+      setSending(false);
+      if (r === "sent") {
+        setSentTo(b.email.trim());
+        setSent("direct");
+        setB(EMPTY);
+        return;
+      }
+      // Couldn't reach the studio: the visitor's email app takes it instead.
+      window.location.href = mailto;
+      setSent("mailto");
+    });
   };
 
   const copy = async () => {
@@ -453,7 +474,33 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
 
   return (
     <AnimatePresence mode="wait" initial={false}>
-      {sent ? (
+      {sent === "direct" ? (
+        <motion.div
+          key="sent-direct"
+          initial={reduced ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
+          className="flex flex-col gap-8"
+          role="status"
+        >
+          <span className="inline-flex h-12 w-12 items-center justify-center bg-[#8E9A8B] text-[#0D0D0C]">
+            <Check className="h-5 w-5" strokeWidth={1.5} />
+          </span>
+          <h2 className={`${TYPE.item} max-w-[24ch] text-[#2A2926]`}>{F.sentDirectTitle}</h2>
+          <p className="type-body max-w-[46ch] text-[#6E6B64]">{fill(F.sentDirectText, { email: sentTo })}</p>
+          <button
+            type="button"
+            onClick={() => {
+              openedAt.current = Date.now();
+              setSent(null);
+            }}
+            className="type-small inline-flex min-h-[44px] w-fit cursor-pointer items-center text-[#2A2926]"
+          >
+            <RollingText>{F.sendAnother}</RollingText>
+          </button>
+        </motion.div>
+      ) : sent ? (
         <motion.div
           key="sent"
           initial={reduced ? false : { opacity: 0, y: 16 }}
@@ -478,7 +525,7 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
             <a href={mailto} className="type-small inline-flex min-h-[44px] items-center text-[#2A2926]">
               <RollingText>{F.openAgain}</RollingText>
             </a>
-            <button type="button" onClick={() => setSent(false)} className="type-small inline-flex min-h-[44px] cursor-pointer items-center text-[#6E6B64] hover:text-[#2A2926]">
+            <button type="button" onClick={() => setSent(null)} className="type-small inline-flex min-h-[44px] cursor-pointer items-center text-[#6E6B64] hover:text-[#2A2926]">
               {F.editBrief}
             </button>
           </div>
@@ -564,19 +611,28 @@ const BriefForm: React.FC<{ b: Brief; setB: React.Dispatch<React.SetStateAction<
           </Step>
 
           <div className="flex flex-col gap-4 border-t border-[#DEDAD3] pt-8">
+            {/* People never see this field; bots fill it in. */}
+            <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+              <label>
+                Website
+                <input type="text" name="website" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
+              </label>
+            </div>
             <button
               type="submit"
+              disabled={sending}
+              aria-busy={sending}
               data-cursor-label={ui.cursor.send}
               className="group/btn relative isolate inline-flex h-14 w-fit cursor-pointer items-center gap-3 overflow-hidden bg-[#1C1B19] px-8 type-micro uppercase tracking-[0.08em] text-[#F5F3EF] transition-colors duration-500 hover:text-[#0D0D0C] before:absolute before:inset-0 before:-z-10 before:origin-bottom before:scale-y-0 before:bg-[#8E9A8B] before:transition-transform before:duration-500 before:ease-[cubic-bezier(0.22,1,0.36,1)] hover:before:scale-y-100 min-[810px]:h-16 min-[810px]:px-10"
             >
-              {F.submit}
+              {sending ? F.sending : F.send}
               <ArrowUpRight
                 className="h-4 w-4 transition-transform duration-500 group-hover/btn:-translate-y-0.5 group-hover/btn:translate-x-0.5"
                 strokeWidth={1.5}
               />
             </button>
             <p className="type-small max-w-[46ch] text-[#6E6B64]">
-              {F.submitNote}
+              {F.sendNote}
             </p>
             {answered(b) > 0 || b.company ? (
               <p className="type-small flex flex-wrap items-center gap-x-3 text-[#6E6B64]">

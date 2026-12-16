@@ -47,6 +47,8 @@ const SCREENS: [string, string][] = [
   ["/changes", "Review changes"],
   ["/health", "Health check"],
   ["/replace", "Find & replace"],
+  ["/leads", "Leads"],
+  ["/clients", "Client work"],
   ["/projects", "Projects"],
   ["/media", "Media"],
   ["/editors", "Editors & account"],

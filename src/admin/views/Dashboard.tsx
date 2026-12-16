@@ -1,9 +1,10 @@
-import { ArrowUpRight, FileText, FolderKanban, GitCompareArrows, HeartPulse, Image, LayoutGrid, Replace, Search, Settings2 } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, FileText, Inbox, FolderKanban, GitCompareArrows, HeartPulse, Image, LayoutGrid, Replace, Search, Settings2 } from "lucide-react";
 import React from "react";
 import type { DocKey } from "../../cms/seed";
 import { DOCS } from "../schema";
 import { isDocDirty, isProjectDirty, useStore } from "../store";
 import { timeAgo } from "../ui";
+import { useAgencySummary, money, useAgency } from "../agency";
 import { useHealth } from "./Health";
 import { go } from "./router";
 import { openSearch } from "./Search";
@@ -29,7 +30,11 @@ export const Dashboard: React.FC<{ me: string }> = ({ me }) => {
 
   const issues = useHealth();
   const errors = issues.filter((i) => i.level === "error").length;
+  const ag = useAgencySummary();
+  const agMissing = useAgency((s) => s.missing);
   const tiles = [
+    { icon: Inbox, title: "Leads", text: agMissing ? "Set up in Supabase to start" : `${ag.fresh.length} new · ${ag.due.length} follow-ups due · ${money(ag.pipeline)} open`, to: "/leads" },
+    { icon: BriefcaseBusiness, title: "Client work", text: agMissing ? "Set up in Supabase to start" : `${ag.active.length} active · ${ag.toInvoice.length} to invoice · ${money(ag.unpaidTotal)} unpaid`, to: "/clients" },
     { icon: Search, title: "Search everything", text: "Any word on any page, in one jump (Ctrl/⌘ K)", to: "search" },
     { icon: GitCompareArrows, title: "Review changes", text: unsaved.length ? `${unsaved.length} waiting to be published` : "Nothing waiting — all saved", to: "/changes" },
     { icon: HeartPulse, title: "Health check", text: issues.length ? `${errors} to fix · ${issues.length - errors} worth a look` : "All clear", to: "/health" },

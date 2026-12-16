@@ -377,8 +377,9 @@ export const contact = {
     timelines: ["As soon as possible", "1–3 months", "3+ months", "Flexible"],
     step5: "Tell us about it",
     messageLabel: "What are you making, and what would make it a success?",
-    submit: "Write the email",
-    submitNote: "Opens your email app with the brief filled in — nothing is sent until you press send.",
+    send: "Send the brief",
+    sending: "Sending…",
+    sendNote: "Goes straight to both founders. We reply within one working day.",
     draftSaved: "Draft saved on this device",
     clear: "Clear the form",
     errors: {
@@ -388,6 +389,9 @@ export const contact = {
       message: "A sentence or two about the project.",
     },
     subject: "Project brief",
+    sentDirectTitle: "Thanks — your brief is with us.",
+    sentDirectText: "We'll reply to {email} within one working day, usually with a few questions.",
+    sendAnother: "Send another brief",
     sentTitle: "Your brief is in a new email, ready to send.",
     sentText: "If your email app didn’t open, copy the brief and send it to {email}. Either way, we’ll reply within one working day.",
     copyBrief: "Copy the brief",
@@ -467,8 +471,8 @@ export const privacy = {
     {
       heading: "What you send us",
       paragraphs: [
-        "The project brief on the contact page does not submit anywhere. It writes an email in your own email app, and nothing reaches us until you send it.",
-        "When you email us, we keep the conversation to reply, to scope work and, if we work together, for our records. We do not sell it, share it for marketing, or add you to a mailing list.",
+        "When you send the brief on the contact page, what you wrote — your name, email, company and project details — is stored in the studio's database (Supabase), with the page and any campaign link that brought you to the site, so we can reply and keep track of the conversation. We may also be notified of it by email or in our team chat. If sending fails, the brief opens in your own email app instead, and nothing reaches us until you send it.",
+        "When you write to us, we keep the conversation to reply, to scope work and, if we work together, for our records. We do not sell it, share it for marketing, or add you to a mailing list.",
       ],
     },
     {

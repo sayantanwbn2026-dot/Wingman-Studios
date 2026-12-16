@@ -398,7 +398,7 @@ export const HINTS: Record<string, Hint> = {
 };
 
 /** Long-form text fields, regardless of length. */
-const LONG = new Set(["text", "muted", "lead", "description", "answer", "quote", "summary", "headline", "approach", "caption", "note", "sentText", "submitNote", "line", "outcome", "title"]);
+const LONG = new Set(["text", "muted", "lead", "description", "answer", "quote", "summary", "headline", "approach", "caption", "note", "sentText", "sentDirectText", "sendNote", "submitNote", "line", "outcome", "title"]);
 
 const humanise = (k: string) =>
   k
