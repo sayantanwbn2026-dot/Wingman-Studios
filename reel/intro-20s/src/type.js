@@ -51,5 +51,6 @@ export class Text extends THREE.Group {
   /* per-glyph: fn(i, ch, mesh) → { x, y, s, r, a } offsets */
   each(fn) { for (const m of this.g) { if (m.userData.ch === ' ') continue; const o = fn(m.userData.i, m.userData.ch, m) || {}, s = o.s ?? 1, u = m.userData; m.position.set(u.x + (o.x || 0), o.y || 0, o.z || 0); m.scale.set(u.s * (o.sx ?? s), u.s * (o.sy ?? s), 1); m.rotation.z = o.r || 0; if (o.a !== undefined) { m.material.uniforms.opacity.value = o.a; m.visible = o.a > 0.002; } } return this; }
   order(n) { for (const m of this.children) m.renderOrder = n; return this; }
-  clip(v) { const set = (m) => m.uniforms.clip.value.set(...v); if (this.mesh) set(this.mat); else for (const m of this.g) set(m.material); return this; }
+  /* soft: how far the top and bottom edges take to fade */
+  clip(v, soft = 0) { const set = (m) => { m.uniforms.clip.value.set(...v); m.uniforms.feather.value = soft; }; if (this.mesh) set(this.mat); else for (const m of this.g) set(m.material); return this; }
 }

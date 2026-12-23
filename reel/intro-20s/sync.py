@@ -9,18 +9,19 @@ W, H, FPS = 480, 270, 60
 ALL = (0, 0, 1, 1)
 # cut:   the whole picture changes at once
 # start: it was still (or settling) and sets off on the beat
-# peak:  an eased move, fastest on the beat
+# peak:  a whip or an impact, strongest on the beat
 # land:  it was moving and stops dead on the beat
 # The last value is the part of the frame to watch, for things too small to move the whole picture.
 HITS = [
     (4, 'the search bar pops', 'start', ALL), (4.5, 'the button pops', 'start', (.79, .36, .87, .49)), (6, 'you click', 'land', ALL),
     (7, 'the bar becomes a browser', 'start', ALL), (8, '"Same." is stamped', 'land', ALL),
-    (9, 'jump back 1', 'start', ALL), (10, 'jump back 2', 'start', ALL), (11, 'jump back 3', 'start', ALL), (12, 'lights out', 'cut', ALL),
+    (9, 'jump back 1', 'start', ALL), (10, 'jump back 2', 'start', ALL), (11, 'jump back 3', 'start', ALL), (12, 'lights out', 'start', ALL),
     (16, 'THE DROP: Same becomes Yours', 'start', ALL), (17, 'slider back', 'start', ALL), (18, 'slider open', 'start', ALL),
     (20, 'whip to Brand', 'peak', ALL), (22, 'whip to Web', 'peak', ALL), (22.5, 'resize 1', 'start', ALL), (23, 'resize 2', 'start', ALL), (24, 'whip to Growth', 'peak', ALL),
-    (26, 'step back', 'peak', ALL), (28, 'lights out', 'start', ALL),
-    (29, 'blade 1 slams', 'land', ALL), (30, 'blade 2 slams', 'land', ALL), (31, 'blade 3 slams', 'land', ALL), (32, 'the logo', 'cut', ALL),
-    (36, 'the bar returns', 'start', ALL),
+    (26, 'step back', 'start', ALL), (28, 'lights out', 'start', ALL),
+    (29, 'blade 1 slams', 'peak', ALL), (30, 'blade 2 slams', 'peak', ALL), (31, 'blade 3 slams', 'peak', ALL), (32, 'the logo', 'cut', ALL),
+    (34, '"hero." arrives', 'start', (.585, .42, .80, .64)), (35, '"wingman." arrives', 'start', (.51, .56, .78, .80)), (36, 'the bar takes over', 'peak', ALL),
+    (37, 'the button pops again', 'start', (.70, .46, .78, .60)), (38, 'the last click', 'start', ALL),
 ]
 
 

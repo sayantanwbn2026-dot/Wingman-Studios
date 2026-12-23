@@ -5,7 +5,7 @@ import { b, E, C, clamp, lerp, inv, smooth, tween, spring, decay, kick, arc, Fol
 import { Panel, Stroke, SHADOW, col } from './gfx.js';
 import { Text } from './type.js';
 import { camera, aim, Backdrop, Cursor, Dots, Odo, ICON, iconSet, seenAt } from './kit.js';
-import { Brand, Growth, handleAt, sunAt, knobAt, SNAP, FILL, PULL } from './boards.js';
+import { Brand, Growth, handleAt, sunAt, knobAt, spin, SNAP, FILL, PULL } from './boards.js';
 import { Yours, WIN } from './site.js';
 import { opening, WM, SPLIT } from './difference.js';
 
@@ -42,6 +42,7 @@ export class Studio {
     this.lean = new Follow((t) => shot(t).x, { r: 0.3, d: 0.8, from: b(19), to: b(28) });
     this.hits = [[b(19.5), ...SPLIT, 0.0], [SNAP, -GAP - 390, -200, 0.8], [FILL, -GAP - 262, 100, 1.5], [b(22.5), 640, 0, 1], [b(23), 420, 0, 1.1], ...PULL.map(([T], i) => [T, GAP + 520, i * 130 - 100, 1.1]), [OUT, 0, 0, 1.6], [b(27), 0, 100, 1]];
   }
+  travel(t) { return t > b(24) && t < b(27) ? spin(t) : 0; }
   update(t) {
     this.ctx.boards = 'studio'; const { x, z } = shot(t), D = this.cam.userData.D, k = rowK(t), O = opening(t), w = webW(t), off = clamp((x - this.lean.at(t)) / 900, -1, 1) * (1 - k), cs = (2 * Z) / z, v0 = t < b(21.2);
     const vis = [t < b(22.6) || t > OUT - 0.02, t < b(20.8) || (t > b(21.5) && t < b(24.6)) || t > OUT - 0.02, t > b(23.3)];

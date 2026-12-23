@@ -75,10 +75,10 @@ export class Odo extends THREE.Group {
     super(); const wd = Math.max(...'0123456789'.split('').map((d) => layout(d, { size, weight, tracking: 0 }).width)) + tracking * size; Object.assign(this, { wd, size, n: slots, H: size * 0.98 });
     this.s = Array.from({ length: slots }, () => [...'0123456789'].map((d) => { const m = new Text(d, { size, weight, tracking: 0, color, align: 'c', merged: true, order }); this.add(m); return m; }));
   }
-  /* clipY: [low, high] in the parent's coordinates when it isn't transformed */
-  set(v, { a = 1, clip = null, roll = true } = {}) {
+  /* clip: the window the digits roll through, in the parent's coordinates. soft: how far its top and bottom edges take to fade */
+  set(v, { a = 1, clip = null, soft = 0, roll = true } = {}) {
     let ns = 1; for (let k = 1; k < this.n; k++) ns += smooth(10 ** k * 0.96, 10 ** k * 1.02, v);
-    this.s.forEach((D, k) => { const x = v / 10 ** k, fr = x - Math.floor(x), pos = roll ? (k === 0 ? x % 10 : (Math.floor(x) % 10) + smooth(1 - 1 / 10 ** Math.min(k, 1), 1, fr)) : Math.floor((k ? x : Math.round(v)) + 1e-6) % 10, d0 = Math.floor(pos + 1e-6) % 10, f = roll ? Math.max(0, pos - Math.floor(pos + 1e-6)) : 0, vis = k === 0 ? 1 : smooth(10 ** k * 0.96, 10 ** k * 1.02, v), px = (ns - 1 - k) * this.wd + this.wd / 2; D.forEach((m, d) => { const on = d === d0 ? 1 - 0 : d === (d0 + 1) % 10 && f > 0.001 ? 1 : 0; m.alpha(on * a * vis); if (on) m.position.set(px, d === d0 ? f * this.H : (f - 1) * this.H, 0); if (clip) m.clip(clip); }); });
+    this.s.forEach((D, k) => { const x = v / 10 ** k, fr = x - Math.floor(x), pos = roll ? (k === 0 ? x % 10 : (Math.floor(x) % 10) + smooth(1 - 1 / 10 ** Math.min(k, 1), 1, fr)) : Math.floor((k ? x : Math.round(v)) + 1e-6) % 10, d0 = Math.floor(pos + 1e-6) % 10, f = roll ? Math.max(0, pos - Math.floor(pos + 1e-6)) : 0, vis = k === 0 ? 1 : smooth(10 ** k * 0.96, 10 ** k * 1.02, v), px = (ns - 1 - k) * this.wd + this.wd / 2; D.forEach((m, d) => { const on = d === d0 ? 1 - 0 : d === (d0 + 1) % 10 && f > 0.001 ? 1 : 0; m.alpha(on * a * vis); if (on) m.position.set(px, d === d0 ? f * this.H : (f - 1) * this.H, 0); if (clip) m.clip(clip, soft); }); });
     this.w = ns * this.wd; return this;
   }
 }

@@ -11,10 +11,11 @@ const VW = `varying vec2 vW; varying vec2 vP;`;
 const CLIP = `uniform vec4 clip; void doClip(){ if(vW.x<clip.x||vW.y<clip.y||vW.x>clip.z||vW.y>clip.w) discard; }`;
 
 const flatV = `${VW} void main(){ vP=position.xy; vec4 w=modelMatrix*vec4(position,1.); vW=w.xy; gl_Position=projectionMatrix*viewMatrix*w; }`;
-const flatF = `${VW} ${CLIP} uniform vec3 color; uniform vec3 color2; uniform vec2 gradY; uniform float opacity;
-void main(){ doClip(); vec3 c=color; if(gradY.y!=gradY.x) c=mix(color,color2,smoothstep(gradY.x,gradY.y,vW.y)); gl_FragColor=vec4(c*opacity,opacity); }`;
+const flatF = `${VW} ${CLIP} uniform vec3 color; uniform vec3 color2; uniform vec2 gradY; uniform float opacity; uniform float feather;
+void main(){ doClip(); vec3 c=color; if(gradY.y!=gradY.x) c=mix(color,color2,smoothstep(gradY.x,gradY.y,vW.y));
+  float a=opacity; if(feather>0.) a*=smoothstep(clip.y,clip.y+feather,vW.y)*(1.-smoothstep(clip.w-feather,clip.w,vW.y)); gl_FragColor=vec4(c*a,a); }`;
 export function flat(c = '#000', opacity = 1) {
-  return new THREE.ShaderMaterial({ ...BASE, vertexShader: flatV, fragmentShader: flatF, uniforms: { color: { value: col(c) }, color2: { value: col(c) }, gradY: { value: new THREE.Vector2(0, 0) }, opacity: { value: opacity }, clip: { value: NOCLIP() } } });
+  return new THREE.ShaderMaterial({ ...BASE, vertexShader: flatV, fragmentShader: flatF, uniforms: { color: { value: col(c) }, color2: { value: col(c) }, gradY: { value: new THREE.Vector2(0, 0) }, opacity: { value: opacity }, feather: { value: 0 }, clip: { value: NOCLIP() } } });
 }
 
 const unit = new THREE.PlaneGeometry(1, 1); unit.deleteAttribute('normal');
