@@ -86,12 +86,14 @@ export class Odo extends THREE.Group {
    slab of metal later. */
 /* Has anything in this little scene moved, by an amount anyone could see?
    Compared with what was last drawn, so nothing can drift. Slow things are
-   held to an eighth of a pixel; fast ones to an eighth of their travel while
-   the shutter is open, up to a pixel and a quarter. */
+   held to an eighth of a pixel; fast ones to a fifth of their travel while
+   the shutter is open, up to a pixel and a quarter. And never more than q new
+   drawings inside one frame. */
 export class Watch {
-  constructor() { this.v = []; this.p = []; this.g = new Map(); this.gp = new Map(); }
+  constructor(q = 8) { this.v = []; this.p = []; this.g = new Map(); this.gp = new Map(); this.q = q; this.at = ''; }
   moved(scene, extra = []) {
-    scene.updateMatrixWorld(); const v = [...extra], tl = extra.map(() => 0), G = [], P = 2, K = 3; let id = 0;
+    if (Watch.mute && this.v.length) return false; const slot = Watch.f + ':' + Math.floor((Watch.i * Math.min(this.q, Watch.N)) / Watch.N);
+    scene.updateMatrixWorld(); const v = [...extra], tl = extra.map(() => 2), G = [], P = 2, K = 3; let id = 0;
     const num = (x) => { v.push(x); tl.push(Math.abs(x) <= 1.001 ? K : P); }, walk = (o) => {
       id++; if (!o.visible) return; if (o.isMesh) {
         const e = o.matrixWorld.elements; v.push(id, e[0], e[1], e[4], e[5], e[12], e[13], o.renderOrder); tl.push(0, 1, 1, 1, 1, P, P, 0);
@@ -101,24 +103,24 @@ export class Watch {
     /* 0: exact, 1: scale (×1000 px), 2: pixels, 3: colour */
     let hit = v.length !== this.v.length, px = 0, ck = 0; const go = new Map(G), same = v.length === this.p.length, U = [1e3, 1e3, 1];
     if (same) { for (let i = 0; i < v.length; i++) { const d = Math.abs(v[i] - this.p[i]); if (tl[i] === 3) ck = Math.max(ck, d); else if (tl[i]) px = Math.max(px, d * U[tl[i]]); } for (const [k, a] of G) { const q = this.gp.get(k); if (q && a && q !== a && q.count === a.count) for (let i = 0; i < a.array.length; i++) px = Math.max(px, Math.abs(a.array[i] - q.array[i])); } }
-    const N = Watch.N, TP = Math.min(1.25, Math.max(0.12 / RES.k, (px * N) / 8)), TK = Math.min(0.04, Math.max(0.0033, (ck * N) / 8));
+    const N = Watch.N, TP = Math.min(1.25, Math.max(0.12 / RES.k, (px * N) / 5)), TK = Math.min(0.04, Math.max(0.0033, (ck * N) / 6));
     if (!hit) for (let i = 0; i < v.length; i++) { const d = Math.abs(v[i] - this.v[i]); if (d > (tl[i] === 3 ? TK : tl[i] ? TP / U[tl[i]] : 1e-6)) { hit = true; break; } }
     if (!hit) for (const [k, a] of G) { const q = this.g.get(k); if (q === a) continue; if (!q || !a || q.count !== a.count) { hit = true; break; } for (let i = 0; i < a.array.length; i++) if (Math.abs(a.array[i] - q.array[i]) > TP) { hit = true; break; } if (hit) break; }
-    this.p = v; this.gp = go; if (hit) { this.v = v; this.g = go; } return hit;
+    this.p = v; this.gp = go; if (hit && slot === this.at) hit = false; if (hit) { this.v = v; this.g = go; this.at = slot; } return hit;
   }
 }
-Watch.N = 20;
+Watch.N = 16; Watch.i = 0; Watch.f = 0; Watch.mute = false;
 /* An artboard drawn to a texture, at the size it is seen and only when it changes. */
 export class Board {
-  constructor(r, { w = 1280, h = 800, S = 1.6 * RES.k } = {}) { Object.assign(this, { r, w, h, S }); this.rt = target(w * S, h * S); this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, -50, 50); this.o = 0; this.watch = new Watch(); this.uv = [1, 1, 0, 0]; }
+  constructor(r, { w = 1280, h = 800, S = 1.6 * RES.k, q = 8 } = {}) { Object.assign(this, { r, w, h, S }); this.rt = target(w * S, h * S); this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, -50, 50); this.o = 0; this.watch = new Watch(q); this.uv = [1, 1, 0, 0]; }
   add(m, o) { const k = o ?? this.o++; m.traverse ? m.traverse((x) => { if (x.isMesh) x.renderOrder = k; }) : 0; this.scene.add(m); return m; }
   render(seen = 1.6 * RES.k) { this.uv = paint(this.r, this.rt, this.scene, this.cam, this.w, this.h, Math.min(this.S, seen), this.watch); return this; }
   get tex() { return this.rt.texture; }
 }
 export const target = (w, h) => new THREE.WebGLRenderTarget(Math.round(w), Math.round(h), { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false, samples: 4 });
 export function paint(r, rt, scene, cam, w, h, S, watch) {
-  const vw = Math.min(rt.width, Math.round(w * S)), vh = Math.min(rt.height, Math.round(h * S)); if (watch.moved(scene, [vw, vh, w, h])) { rt.viewport.set(0, 0, vw, vh); rt.scissor.set(0, 0, vw, vh); rt.scissorTest = true; r.setRenderTarget(rt); r.setClearColor(0, 1); r.clear(true, false, false); r.render(scene, cam); r.setRenderTarget(null); paint.n++; }
-  return [(vw - 1) / rt.width, (vh - 1) / rt.height, 0.5 / rt.width, 0.5 / rt.height];
+  const vw = Math.min(rt.width, Math.round(w * S)), vh = Math.min(rt.height, Math.round(h * S)); if (watch.moved(scene, [vw, vh, w, h])) { rt.viewport.set(0, 0, vw, vh); rt.scissor.set(0, 0, vw, vh); rt.scissorTest = true; r.setRenderTarget(rt); r.setClearColor(0, 1); r.clear(true, false, false); r.render(scene, cam); r.setRenderTarget(null); paint.n++; watch.uv = [(vw - 1) / rt.width, (vh - 1) / rt.height, 0.5 / rt.width, 0.5 / rt.height]; }
+  return watch.uv;
 }
 paint.n = 0;
 /* texels per board pixel for a board seen at this zoom */

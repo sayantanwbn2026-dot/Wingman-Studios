@@ -43,7 +43,7 @@ const N = 15, X0 = -548, X1 = 520, Y0 = -330, HH = 560, NO = [0.13, 0.17, 0.12, 
 export const PULL = [[b(37), 0.34], [b(38), 0.34], [b(39), 0.32]];
 const G = (t, dl = 0, r = 0.56, d = 0.68) => PULL.reduce((a, [T, k]) => a + k * spring(t, T + dl, { r, d }), 0);
 const ptY = (i, g) => Y0 + HH * (NO[i] * (1 - 0.45 * g) + g * 0.8 * Math.pow(i / (N - 1), 2.15)), ptX = (i) => lerp(X0, X1, i / (N - 1));
-const count = (t) => lerp(12, 148, clamp(G(t, 0.02, 0.5, 1), 0, 1));
+export const count = (t) => lerp(12, 148, clamp(G(t, 0.02, 0.5, 1), 0, 1));
 /* how far the counter's last digit rolls while the shutter is open, so the blur gets enough samples */
 export const spin = (t) => Math.abs(count(t + 1 / 120) - count(t)) * 192;
 export const knobAt = (t) => [X1, ptY(N - 1, G(t))];
@@ -55,11 +55,11 @@ export class Growth extends Board {
     this.lab = new Text('Enquiries', { size: 38, weight: 500, tracking: -0.025, color: C.ink, merged: true }); this.add(this.lab); this.lab.position.set(-566, 296, 0); this.lab.alpha(0.66); this.num = new Odo({ size: 196, weight: 500, tracking: -0.05, slots: 3 }); this.add(this.num); this.num.position.set(-578, 118, 0);
   }
   update(t, seen) {
-    const g = G(t), pts = []; for (let i = 0; i < N; i++) pts.push([ptX(i), ptY(i, G(t, (N - 1 - i) * 0.011))]); const P = []; for (let i = 0; i < N - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(N - 1, i + 2)]; for (let k = 0; k < 10; k++) { const u = k / 10, u2 = u * u, u3 = u2 * u; P.push([0, 1].map((j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * u + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u2 + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * u3))); } } P.push(pts[N - 1]);
+    this.watch.q = spin(t) > 3 ? 99 : 8; const g = G(t), pts = []; for (let i = 0; i < N; i++) pts.push([ptX(i), ptY(i, G(t, (N - 1 - i) * 0.011))]); const P = []; for (let i = 0; i < N - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(N - 1, i + 2)]; for (let k = 0; k < 10; k++) { const u = k / 10, u2 = u * u, u3 = u2 * u; P.push([0, 1].map((j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * u + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u2 + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * u3))); } } P.push(pts[N - 1]);
     const inn = tween(t, b(35.6), 0.85, 0, 1, E.io3); this.line.set({ pts: P, from: 0, to: inn }); const e = trimEnd(P, inn); this.knob.set({ x: e[0], y: e[1], s: 1 + 0.3 * Math.max(...PULL.map(([T]) => decay(t, T, 0.15))) }); this.halo.set({ x: e[0], y: e[1], s: 1 + 0.9 * Math.max(...PULL.map(([T]) => decay(t, T, 0.26))), a: 1 });
     this.bars.forEach((p, i) => { const up = spring(t, b(35.7) + i * 0.034, { r: 0.6, d: 0.74 }), y = Math.max(16, (pts[i][1] - Y0 - 30) * up); p.set({ x: ptX(i), h: y, y: Y0 + y / 2 }); });
     /* the edges fade just outside a digit at rest: crisp when still, soft when spinning */
-    const v = count(t); this.num.set(Math.abs(v - Math.round(v)) < 0.04 ? Math.round(v) : v, { clip: [-640, 118 - 44, 640, 118 + 184], soft: 44 });
+    const v = count(t); this.num.set(Math.abs(v - Math.round(v)) < 0.04 && spin(t) < 2 ? Math.round(v) : v, { clip: [-640, 118 - 44, 640, 118 + 184], soft: 44 });
     return this.render(seen);
   }
 }

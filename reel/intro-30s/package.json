@@ -2,7 +2,7 @@
   "name": "wingman-intro-film",
   "private": true,
   "type": "module",
-  "description": "The 20 second Wingman Studio introduction, 120 BPM",
+  "description": "The 30 second Wingman Studio introduction, 4K60, 120 BPM",
   "scripts": { "render": "./render.sh", "stills": "NODE_PATH=$(npm root -g) node render.mjs stills out/stills" },
   "dependencies": { "opentype.js": "^1.3.4", "three": "^0.180.0" }
 }

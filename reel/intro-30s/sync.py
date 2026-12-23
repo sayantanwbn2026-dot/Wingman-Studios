@@ -1,5 +1,5 @@
 """Proof of sync, measured on the finished MP4 and nothing else.
-    python sync.py out/wingman-studio-intro-20s.mp4
+    python sync.py out/wingman-studio-intro-30s-4k.mp4
 For every main hit: the frame where the picture reacts, and the millisecond where the sound attacks."""
 import subprocess, sys
 import numpy as np
@@ -13,15 +13,16 @@ ALL = (0, 0, 1, 1)
 # land:  it was moving and stops dead on the beat
 # The last value is the part of the frame to watch, for things too small to move the whole picture.
 HITS = [
-    (4, 'the search bar pops', 'start', ALL), (4.5, 'the button pops', 'start', (.79, .36, .87, .49)), (6, 'you click', 'land', ALL),
-    (7, 'the bar becomes a browser', 'start', ALL), (8, '"Same." is stamped', 'land', ALL),
-    (9, 'jump back 1', 'start', ALL), (10, 'jump back 2', 'start', ALL), (11, 'jump back 3', 'start', ALL), (12, 'lights out', 'start', ALL),
-    (16, 'THE DROP: Same becomes Yours', 'start', ALL), (17, 'slider back', 'start', ALL), (18, 'slider open', 'start', ALL),
-    (20, 'whip to Brand', 'peak', ALL), (22, 'whip to Web', 'peak', ALL), (22.5, 'resize 1', 'start', ALL), (23, 'resize 2', 'start', ALL), (24, 'whip to Growth', 'peak', ALL),
-    (26, 'step back', 'start', ALL), (28, 'lights out', 'start', ALL),
-    (29, 'blade 1 slams', 'peak', ALL), (30, 'blade 2 slams', 'peak', ALL), (31, 'blade 3 slams', 'peak', ALL), (32, 'the logo', 'cut', ALL),
-    (34, '"hero." arrives', 'start', (.585, .42, .80, .64)), (35, '"wingman." arrives', 'start', (.51, .56, .78, .80)), (36, 'the bar takes over', 'peak', ALL),
-    (37, 'the button pops again', 'start', (.70, .46, .78, .60)), (38, 'the last click', 'start', ALL),
+    (5, 'the search bar pops', 'start', ALL), (5.5, 'the button pops', 'start', (.79, .36, .87, .49)), (8, 'you click', 'land', ALL),
+    (8.5, 'the bar becomes a browser', 'start', ALL), (10, '"Same." is stamped', 'land', ALL),
+    (12, 'step back 1: nine', 'peak', ALL), (14, 'step back 2: hundreds', 'peak', ALL), (16, 'lights out', 'start', ALL),
+    (20, 'one light comes on', 'start', (.4, .38, .6, .62)),
+    (22, 'THE DROP: the slider pulls', 'start', ALL), (24, 'fully open', 'start', ALL), (26, 'you press, it fills the screen', 'start', ALL),
+    (28, 'whip to Brand', 'peak', ALL), (30, 'colour floods in', 'start', ALL), (32, 'whip to Web', 'peak', ALL), (33, 'resize 1', 'start', ALL), (34, 'resize 2', 'start', ALL), (36, 'whip to Growth', 'peak', ALL),
+    (37, 'pull 1', 'start', (.72, .3, .88, .8)), (38, 'pull 2', 'start', (.72, .3, .88, .8)), (39, 'pull 3', 'start', (.72, .3, .88, .8)),
+    (40, 'step back', 'peak', ALL), (42, 'lights out', 'start', ALL),
+    (44, 'blade 1 slams', 'peak', ALL), (45, 'blade 2 slams', 'peak', ALL), (46, 'blade 3 slams', 'peak', ALL), (48, 'the logo', 'cut', ALL),
+    (50, 'the logo makes room', 'peak', ALL), (55, 'the bar takes over', 'start', (.3, .53, .7, .62)), (57, 'the last click', 'start', ALL),
 ]
 
 

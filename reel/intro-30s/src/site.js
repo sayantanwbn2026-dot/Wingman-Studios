@@ -55,7 +55,7 @@ export class Mark extends THREE.Group {
 const bp = (w, d, t, p) => (w >= 834 ? lerp(t, d, inv(834, 1280, w)) : lerp(p, t, inv(390, 834, w)));
 export class Yours {
   constructor(renderer, tex, { S = 1.6 * RES.k, maxW = 1280, maxH = 830 } = {}) {
-    Object.assign(this, { r: renderer, S }); this.rt = target(maxW * S, maxH * S); this.watch = new Watch();
+    Object.assign(this, { r: renderer, S }); this.rt = target(maxW * S, maxH * S); this.watch = new Watch(12);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10); const s = (this.scene = new THREE.Scene()); let o = 0; const add = (m) => { m.renderOrder = o++; s.add(m); return m; };
     this.sky = add(P({ w: 100, h: 100, map: tex.sky })); this.sun = add(P({ w: 1, h: 1, fill: null }));
     this.word = new Text('Yours.', { size: 300, weight: 600, tracking: -0.052, color: '#fffaf3', align: 'c', order: o++ }); s.add(this.word);
@@ -115,9 +115,9 @@ export class Wall extends THREE.Mesh {
           float k=ease(x); vA=ring<.5?1.:x<=0.?0.:.001+smoothstep(0.,.45,x); vec2 at=mix(par,ij,k)*step_; gl_Position=projectionMatrix*modelViewMatrix*vec4(p+at,0.,1.); if(vA<=0.) gl_Position=vec4(2.,2.,2.,1.); vS=gl_Position.xy/gl_Position.w; }`,
       fragmentShader: `varying vec2 vP, vU, vS; varying float vL, vR, vA; uniform vec2 size, fade; uniform float radius, off_, litK, opacity, oth; uniform vec3 dimC; uniform sampler2D map; float sd(vec2 p, vec2 h, float r){ vec2 q=abs(p)-h+r; return min(max(q.x,q.y),0.)+length(max(q,0.))-r; } float cdf(float x){ return .5*(1.+sign(x)*sqrt(1.-exp(-.6366*x*x))); }
         void main(){ vec2 h=.5*size; float d=sd(vP,h,radius), w=max(fwidth(d),1e-4), a=clamp(.5-d/w,0.,1.); vec3 c=vec3(0.); if(a>0.) c=texture2D(map,clamp(vU,0.,1.)).rgb;
-          /* the lights go out from the middle; what is left keeps clear of the words */
-          float dark=1.-exp(-max(0.,off_-.011*vR)/.05), k=dark*(1.-vL*litK); float room=mix(.16,1.,smoothstep(.25,1.05,length(vS*vec2(.62,1.)))); c=mix(c,c*dimC*1.5*room,k);
-          float s0=.09*cdf(-sd(vP+vec2(0.,18.),h,radius+9.)/26.), s1=.17*cdf(-sd(vP+vec2(0.,60.),h,radius+24.)/74.); float s=(1.-pow((1.-s0)*(1.-s1),2.2))*(1.-a)*(1.-k)*min(vA,1.); float f=1.-smoothstep(fade.x,fade.y,vR); float o=opacity*f*mix(oth,1.,vL); gl_FragColor=vec4(c*a,a+(1.-a)*s)*o; }` }));
+          /* the lights go out from the middle, and the pages behind the words disappear completely */
+          float dark=1.-exp(-max(0.,off_-.011*vR)/.05), k=dark*(1.-vL*litK); float room=smoothstep(.62,1.25,length(vS*vec2(.6,1.05))); c=mix(c,c*dimC*1.9,k);
+          float s0=.09*cdf(-sd(vP+vec2(0.,18.),h,radius+9.)/26.), s1=.17*cdf(-sd(vP+vec2(0.,60.),h,radius+24.)/74.); float s=(1.-pow((1.-s0)*(1.-s1),2.2))*(1.-a)*(1.-k)*min(vA,1.); float f=1.-smoothstep(fade.x,fade.y,vR); float o=opacity*f*mix(oth,1.,vL)*mix(1.,room,k); gl_FragColor=vec4(c*a,a+(1.-a)*s)*o; }` }));
     this.u = u; this.frustumCulled = false; this.px = px; this.py = py;
   }
 }

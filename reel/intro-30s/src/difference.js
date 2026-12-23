@@ -41,7 +41,7 @@ export class Difference {
     aim(this.cam, { x: 0, y: 0, zoom: z, yaw: yaw + v.yaw, pitch: v.pitch, roll: -yaw * 0.08 + v.roll });
     const cut = clamp(x, -644, 644); this.A.set({ a: 1, r: lerp(WIN.r, 0, clamp(open)), clip: [-1e9, -1e9, cut, 1e9] }); this.B.set({ h: O.h, uv: this.site.uv, a: t < DROP - 0.05 ? 0 : 1, r: lerp(WIN.r, 0, clamp(open)), clip: [cut, -1e9, 1e9, 1e9] }); this.A.visible = cut > -643;
     /* light from the screen on the room */
-    const g = rv * (1 - 0.6 * clamp(open)); this.gl[0].set({ x: -620, y: 90, a: 0.19 * g }); this.gl[1].set({ x: 640, y: -30, a: 0.28 * g + 0.10 * hit * rv }); this.gl[2].set({ x: 0, y: 0, a: 0.05 * (1 - rv) * smooth(b(20) - 0.09, b(20) + 0.2, t) });
+    const g = rv * (1 - 0.6 * clamp(open)); this.gl[0].set({ x: -620, y: 90, a: 0.19 * g }); this.gl[1].set({ x: 640, y: -30, a: 0.28 * g + 0.10 * hit * rv }); this.gl[2].set({ x: 0, y: 0, a: 0.05 * (1 - rv) * 1 });
     /* handle */
     const ko = spring(t, b(20.7), { r: 0.44, d: 0.66 }), ka = clamp((t - b(20.7)) / 0.1) * (1 - smooth(b(24.3), b(24.9), t)), pr = dragging ? 0.92 : 1;
     /* the line is thin and quick, so draw the band it sweeps while the shutter is open: separate copies would show as stripes */

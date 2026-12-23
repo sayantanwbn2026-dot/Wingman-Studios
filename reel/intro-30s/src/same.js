@@ -24,7 +24,7 @@ export class Same {
   /* the end of the flight, for the scene that follows */
   view(t) { const tilt = glide(t, 14.2, 2.1) * (1 - glide(t, 19.8, 1.5)), q = tilt * (1 - 0.34 * inv(b(14), b(20), t)); return { x: 0, y: 0, zoom: Math.exp(lerp(wallZ(t), Math.log(Z_SPLIT), flyIn(t))), yaw: -24 * q, pitch: 15 * q, roll: 4 * q, tilt }; }
   update(t) {
-    const D = this.cam.userData.D, u = this.wall.u, fly = flyIn(t), lit = smooth(LIT - 0.09, LIT + 0.2, t), v = this.view(t), tilt = v.tilt;
+    const D = this.cam.userData.D, u = this.wall.u, fly = flyIn(t), lit = 1 - Math.exp(-Math.max(0, t - LIT) / 0.045), v = this.view(t), tilt = v.tilt;
     u.deal.value.set(t - glideStart(DEAL[0], 1.15), t - glideStart(DEAL[1], 1.35)); u.off_.value = t - OFF; u.lit.value.set(0, 0); u.litK.value = lit; u.oth.value = 1 - smooth(0.5, 0.86, fly);
     u.fade.value.set(tilt > 0.01 ? 11 : 1e9, tilt > 0.01 ? 21 : 1e9);
     aim(this.cam, v); const cam = this.cam, dist = cam.userData.focus * 0.5;

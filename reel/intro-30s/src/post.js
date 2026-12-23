@@ -8,13 +8,13 @@ import { FPS, H } from './core.js';
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
 const V = `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
 const pass = (frag, uniforms, extra = {}) => { const m = new THREE.Mesh(tri, new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, ...extra })); m.frustumCulled = false; const s = new THREE.Scene(); s.add(m); return { s, u: uniforms }; };
-const cam = new THREE.Camera(), K = 4;
+const cam = new THREE.Camera(), K = 4, GRID = Array.from({ length: 49 }, (_, i) => [(i % 7) / 6, Math.floor(i / 7) / 6]);
 
 export class Film {
   constructor(renderer, w, h) {
     this.r = renderer; this.w = w; this.h = h; renderer.autoClear = false;
     const o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, generateMipmaps: false };
-    this.sub = Array.from({ length: K }, () => new THREE.WebGLRenderTarget(w, h, { ...o, samples: 4 }));
+    this.sub = Array.from({ length: K }, () => new THREE.WebGLRenderTarget(w, h, { ...o }));
     this.acc = new THREE.WebGLRenderTarget(w, h, { ...o, type: THREE.FloatType, depthBuffer: false });
     /* the glow is as wide on a 4K frame as on a small one */
     this.q = Math.max(1, Math.round(h / H)); this.b = [2, 4, 8, 16, 32].map((d) => d * this.q).map((d) => [0, 1].map(() => new THREE.WebGLRenderTarget(Math.ceil(w / d), Math.ceil(h / d), { ...o, depthBuffer: false })));
@@ -37,7 +37,7 @@ export class Film {
     const P = [], q = new THREE.Vector4(), m = new THREE.Matrix4(), W2 = this.w / 2, H2 = this.h / 2; let far = 0;
     [0, 1].forEach((e) => { const L = world(t + (shutter / FPS) * e); let n = 0; L.forEach((l) => { l.camera.aspect = this.w / this.h; l.camera.updateProjectionMatrix(); l.camera.updateMatrixWorld(); l.scene.updateMatrixWorld(); const pv = m.multiplyMatrices(l.camera.projectionMatrix, l.camera.matrixWorldInverse).clone();
       const walk = (o, vis) => { vis = vis && o.visible; if (o.isMesh && !o.isInstancedMesh) { const k = o.uuid; let bx; const u = o.material.uniforms; if (u && u.size && u.pad?.value?.isVector4) { const s = u.size.value; bx = [-s.x / 2, -s.y / 2, s.x / 2, s.y / 2]; } else if (u && u.box) { const s = u.box.value; bx = [s.x, s.y, s.z, s.w]; } else { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const s = g.boundingBox; bx = s && isFinite(s.min.x) ? [s.min.x, s.min.y, s.max.x, s.max.y] : null; }
-          if (bx) { const pv2 = new THREE.Matrix4().multiplyMatrices(pv, o.matrixWorld), pts = [[0, 1], [2, 1], [0, 3], [2, 3]].map(([a, c]) => { q.set(bx[a], bx[c], 0, 1).applyMatrix4(pv2); return [q.x / q.w * W2, q.y / q.w * H2, q.w]; }); if (e === 0) P[k] = vis ? pts : null; else if (vis && P[k]) { const A = P[k], xs = [...A, ...pts].map((p) => p[0]), ys = [...A, ...pts].map((p) => p[1]); if (Math.min(...xs) < W2 && Math.max(...xs) > -W2 && Math.min(...ys) < H2 && Math.max(...ys) > -H2) pts.forEach((p, i) => { if (p[2] > 0 && A[i][2] > 0) far = Math.max(far, Math.min(400, Math.hypot(p[0] - A[i][0], p[1] - A[i][1]))); }); } } } o.children.forEach((c) => walk(c, vis)); }; walk(l.scene, true); }); }); return far;
+          if (bx) { const pv2 = new THREE.Matrix4().multiplyMatrices(pv, o.matrixWorld), pts = GRID.map(([a, c]) => { q.set(bx[0] + (bx[2] - bx[0]) * a, bx[1] + (bx[3] - bx[1]) * c, 0, 1).applyMatrix4(pv2); return [q.x / q.w * W2, q.y / q.w * H2, q.w]; }); if (e === 0) P[k] = vis ? pts : null; else if (vis && P[k]) { const A = P[k], on = (p) => p[2] > 0 && Math.abs(p[0]) < W2 * 1.04 && Math.abs(p[1]) < H2 * 1.04; pts.forEach((p, i) => { if (on(p) || on(A[i])) far = Math.max(far, Math.min(800, Math.hypot(p[0] - A[i][0], p[1] - A[i][1]))); }); } } } o.children.forEach((c) => walk(c, vis)); }; walk(l.scene, true); }); }); return far;
   }
   /* world(t) → list of { scene, camera, focus, lens, bg } to draw in order */
   frame(t, world, { N = 16, shutter = 0.5, look = () => ({}), seed = 0 } = {}) {
