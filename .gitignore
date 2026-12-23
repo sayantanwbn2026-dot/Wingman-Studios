@@ -11,6 +11,12 @@ reel/intro-20s/out/
 reel/intro-20s/audio/*.wav
 reel/intro-20s/audio/events.json
 reel/intro-20s/audio/__pycache__/
+reel/intro-30s/node_modules
+reel/intro-30s/fonts
+reel/intro-30s/out
+reel/intro-30s/audio/*.wav
+reel/intro-30s/audio/events.json
+reel/intro-30s/audio/__pycache__/
 .vite/
 
 # local noise
