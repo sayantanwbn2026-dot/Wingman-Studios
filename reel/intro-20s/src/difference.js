@@ -43,7 +43,10 @@ export class Difference {
     /* light from the screen on the room */
     const g = rv * (1 - 0.6 * clamp(open)); this.gl[0].set({ x: -620, y: 90, a: 0.17 * g }); this.gl[1].set({ x: 640, y: -30, a: 0.25 * g + 0.10 * hit * rv }); this.gl[2].set({ x: 0, y: 0, a: 0.05 * (1 - rv) * smooth(b(14.2), b(15), t) });
     /* handle */
-    const ko = spring(t, b(14.72), { r: 0.34, d: 0.6 }), ka = clamp((t - b(14.72)) / 0.06) * (1 - smooth(b(18.12), b(18.4), t)), pr = dragging ? 0.92 : 1; this.line.set({ x, a: ka, h: 872 * clamp(ko, 0, 1.05) }); this.lineGlow.set({ x, a: (0.10 + 0.55 * hit) * ka * (t >= DROP ? 1 : 0.4) });
+    const ko = spring(t, b(14.72), { r: 0.34, d: 0.6 }), ka = clamp((t - b(14.72)) / 0.06) * (1 - smooth(b(18.12), b(18.4), t)), pr = dragging ? 0.92 : 1; 
+    /* the line is thin and quick, so draw the band it sweeps while the shutter is open: separate copies would show as stripes */
+    const f0 = Math.floor(t * 60 + 1e-4) / 60, xa = slide(f0), xb = slide(f0 + 1 / 120), lw = 3.4 + Math.abs(xb - xa); this.line.set({ x: (xa + xb) / 2, w: lw, a: ka * 3.4 / lw, h: 872 * clamp(ko, 0, 1.05) });
+    this.lineGlow.set({ x, a: (0.10 + 0.55 * hit) * ka * (t >= DROP ? 1 : 0.4) });
     this.knob.set({ x, a: ka, s: ko * pr * (1 + 0.10 * hit) }); this.chev.forEach((c) => c.set({ x, a: ka, s: ko * pr })); this.lab.position.set(this.labX.at(t), -449 + (1 - spring(t, b(14.95), { r: 0.36, d: 0.6 })) * -50, 0); const la = clamp((t - b(14.95)) / 0.08) * (1 - smooth(b(18.0), b(18.28), t)); this.labP.set({ a: la }); this.labT.alpha(la); this.lab.rotation.z = clamp((this.labX.at(t) - x) * 0.0011, -0.2, 0.2);
     this.wing.at(t, { a: smooth(b(14.35), b(14.5), t) }); this.you.at(t, { a: smooth(b(17.85), b(18), t) * (1 - smooth(b(19.12), b(19.4), t)) });
     this.bg.set('#121211', '#060606', [0.5, 0.52, 1.0, 1.6]); return [this.bg.layer, { scene: this.scene, camera: this.cam, focus: D / z, lens: 0 }];
