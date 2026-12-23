@@ -22,7 +22,7 @@ Needs Node 20+, Python 3.11+, ffmpeg, and Playwright with Chromium installed glo
 npm install
 pip install -r requirements.txt
 python fonts.py                  # fetches the typeface
-./render.sh                      # frames, score and MP4, into out/ (about two hours at 4K; stop and restart freely)
+./render.sh                      # frames, score and MP4, into out/ (about an hour and a half at 4K; stop and restart freely)
 npm run stills -- 2 8.05 16.4    # just these moments, in seconds
 python audio/beat.py             # a beat tracker checks the score against the grid
 python sync.py out/wingman-studio-intro-30s-4k.mp4    # checks picture and sound in the finished MP4, hit by hit
