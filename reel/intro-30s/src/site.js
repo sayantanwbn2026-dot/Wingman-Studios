@@ -55,7 +55,7 @@ export class Mark extends THREE.Group {
 const bp = (w, d, t, p) => (w >= 834 ? lerp(t, d, inv(834, 1280, w)) : lerp(p, t, inv(390, 834, w)));
 export class Yours {
   constructor(renderer, tex, { S = 1.6 * RES.k, maxW = 1280, maxH = 830 } = {}) {
-    Object.assign(this, { r: renderer, S }); this.rt = target(maxW * S, maxH * S); this.watch = new Watch(12);
+    Object.assign(this, { r: renderer, S }); this.rt = target(maxW * S, maxH * S); this.watch = new Watch(6);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10); const s = (this.scene = new THREE.Scene()); let o = 0; const add = (m) => { m.renderOrder = o++; s.add(m); return m; };
     this.sky = add(P({ w: 100, h: 100, map: tex.sky })); this.sun = add(P({ w: 1, h: 1, fill: null }));
     this.word = new Text('Yours.', { size: 300, weight: 600, tracking: -0.052, color: '#fffaf3', align: 'c', order: o++ }); s.add(this.word);

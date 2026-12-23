@@ -112,7 +112,7 @@ export class Watch {
 Watch.N = 16; Watch.i = 0; Watch.f = 0; Watch.mute = false;
 /* An artboard drawn to a texture, at the size it is seen and only when it changes. */
 export class Board {
-  constructor(r, { w = 1280, h = 800, S = 1.6 * RES.k, q = 8 } = {}) { Object.assign(this, { r, w, h, S }); this.rt = target(w * S, h * S); this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, -50, 50); this.o = 0; this.watch = new Watch(q); this.uv = [1, 1, 0, 0]; }
+  constructor(r, { w = 1280, h = 800, S = 1.6 * RES.k, q = 6 } = {}) { Object.assign(this, { r, w, h, S }); this.rt = target(w * S, h * S); this.scene = new THREE.Scene(); this.cam = new THREE.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, -50, 50); this.o = 0; this.watch = new Watch(q); this.uv = [1, 1, 0, 0]; }
   add(m, o) { const k = o ?? this.o++; m.traverse ? m.traverse((x) => { if (x.isMesh) x.renderOrder = k; }) : 0; this.scene.add(m); return m; }
   render(seen = 1.6 * RES.k) { this.uv = paint(this.r, this.rt, this.scene, this.cam, this.w, this.h, Math.min(this.S, seen), this.watch); return this; }
   get tex() { return this.rt.texture; }
