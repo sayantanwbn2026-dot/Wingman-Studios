@@ -1,0 +1,24 @@
+import * as THREE from '/node_modules/three/build/three.module.js';
+import { b, W, H, FPS, DUR, clamp, C } from './core.js';
+import { loadFonts } from './type.js';
+import { Film } from './post.js';
+import { paint, Watch } from './kit.js';
+
+export async function boot(canvas, w = W, h = H) {
+  const r = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, alpha: false, powerPreference: 'high-performance' }); r.setPixelRatio(1); r.setSize(w, h, false); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.debug.checkShaderErrors = true;
+  await loadFonts(); const L = new THREE.TextureLoader(), img = (u, cs = THREE.SRGBColorSpace) => new Promise((ok, no) => L.load(`/assets/${u}`, (t) => { t.colorSpace = cs; t.anisotropy = 1; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; ok(t); }, undefined, no));
+  const [sky, peak, matte, fog, stone] = await Promise.all([img('lake_sky.jpg'), img('lake_peak.jpg'), img('lake_matte.webp', THREE.NoColorSpace), img('fog.jpg'), img('stone.jpg')]); const tex = { sky, peak, matte, fog, stone };
+  const film = new Film(r, w, h), S = {}; const ctx = { r, tex, S };
+  const mods = await Promise.all([['question', 'Question'], ['same', 'Same'], ['difference', 'Difference'], ['studio', 'Studio'], ['wing', 'Wing'], ['intro', 'Intro']].map(async ([f, c]) => { try { const m = await import(`./${f}.js`); return [f, m[c]]; } catch (e) { if (!/fetch|404|import/i.test(e.message)) throw e; return [f, null]; } }));
+  for (const [f, K] of mods) if (K) S[f] = new K(ctx);
+  /* which world is on screen when */
+  const CUT = [['question', 0, b(9)], ['same', b(9), b(14.7)], ['difference', b(14.7), b(19.5)], ['studio', b(19.5), b(28)], ['wing', b(28), b(32)], ['intro', b(32), DUR + 1]];
+  const at = (t) => { for (const [n, a, c] of CUT) if (t >= a && t < c && S[n]) return S[n]; return S.question; };
+  const world = (t) => at(t).update(t);
+  const look = (t) => { const s = at(t); return s.look ? s.look(t) : { grain: 1.6 }; };
+  const motion = (t, dt) => { const s = at(t); return s.speed ? s.speed(t, dt) : null; };
+  /* 20 to 64 moments per frame, by how fast the picture is moving */
+  const samples = (t, k = 1) => { const s = at(t), px = Math.max(film.travel(t, world), s.travel ? s.travel(t) : 0); return Math.round(clamp(px * (1920 / w) / 1.5, 20, 64) * k / 4) * 4; };
+  window.painted = () => { const n = paint.n; paint.n = 0; return n; };
+  return { S, film, r, samples, render: (t, o = {}) => { const N = o.N || samples(t); Watch.N = N; film.frame(t, world, { look, ...o, N }); }, CUT };
+}

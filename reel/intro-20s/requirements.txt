@@ -1,0 +1,7 @@
+numpy
+scipy
+numba
+soundfile
+fonttools
+brotli
+librosa  # only for audio/beat.py, the independent beat check

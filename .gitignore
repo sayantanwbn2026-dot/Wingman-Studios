@@ -1,10 +1,16 @@
 # dependencies
 node_modules/
 reel/node_modules/
+reel/intro-20s/node_modules/
 
 # builds and renders (regenerate with `npm run build` / `node reel/render.mjs full`)
 dist/
 reel/out/
+reel/intro-20s/fonts/
+reel/intro-20s/out/
+reel/intro-20s/audio/*.wav
+reel/intro-20s/audio/events.json
+reel/intro-20s/audio/__pycache__/
 .vite/
 
 # local noise
