@@ -389,12 +389,9 @@ const Live: React.FC<{ value: string; placeholder?: string; reduced: boolean }> 
 const Skeleton: React.FC<{ w: string; reduced: boolean }> = ({ w, reduced }) => (
   <span className="relative block h-[7px] overflow-hidden bg-[#ECE9E3]" style={{ width: w }}>
     {!reduced ? (
-      <motion.span
-        className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[#DEDAD3] to-transparent"
-        initial={{ x: "-100%" }}
-        animate={{ x: "220%" }}
-        transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-      />
+      // Run by the stylesheet, so an endless shimmer costs the page nothing
+      // (and nothing at all on phones, where the draft isn't shown).
+      <span className="wm-shimmer absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-[#DEDAD3] to-transparent" />
     ) : null}
   </span>
 );

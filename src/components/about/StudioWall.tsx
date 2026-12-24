@@ -1,6 +1,6 @@
 import { animate, motion, useInView, useMotionValue, useReducedMotion } from "framer-motion";
 import { Hand, LayoutGrid, Shuffle } from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useContent } from "../../cms/content";
 import { smallImage } from "../../cms/images";
 import { usePreloaded } from "../../motion/stage";
@@ -19,12 +19,62 @@ type Command = { type: "tidy" | "mess"; n: number };
 /* Sizes per kind: one value for the width, one estimate for the height, so
    every item starts fully on the board at any screen size. */
 const SIZE: Record<Kind, { w: string; h: string }> = {
-  photo: { w: "clamp(100px, 21vw, 250px)", h: "calc(var(--w) * 1.25 + 46px)" },
+  photo: { w: "clamp(100px, 21vw, 250px)", h: "calc(var(--w) * 1.25 + clamp(46px, 78px - 4vw, 62px))" },
   note: { w: "clamp(100px, 15vw, 180px)", h: "var(--w)" },
   card: { w: "clamp(150px, 22vw, 290px)", h: "calc(var(--w) * 0.7)" },
   swatch: { w: "clamp(68px, 8.5vw, 116px)", h: "calc(var(--w) + 46px)" },
   stamp: { w: "clamp(96px, 11vw, 150px)", h: "48px" },
 };
+
+type Spot = { x: number; y: number };
+
+/* The places on the board are set for a wide screen. On a phone the same
+   pieces would pile up and hide each other's words, so they are nudged apart,
+   a little at a time, until each can be read: up and down for choice, since a
+   phone's board is tall and narrow, and never off the board. Corners may still tuck under one another, as on a real
+   wall. Gives back how far each piece moves from its set place. */
+const TUCK = 2;
+const AS_SET: Spot = { x: 0, y: 0 };
+function untangle(board: HTMLElement): Spot[] {
+  const W = board.clientWidth;
+  const H = board.clientHeight;
+  const all = ([...board.children] as HTMLElement[]).map((el) => ({
+    x: el.offsetLeft,
+    y: el.offsetTop,
+    x0: el.offsetLeft,
+    y0: el.offsetTop,
+    w: el.offsetWidth,
+    h: el.offsetHeight,
+  }));
+  if (W >= 640) return all.map(() => ({ x: 0, y: 0 }));
+  for (let pass = 0; pass < 160; pass++) {
+    let clear = true;
+    for (let i = 0; i < all.length; i++)
+      for (let j = i + 1; j < all.length; j++) {
+        const a = all[i];
+        const b = all[j];
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) - TUCK;
+        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) - TUCK;
+        if (ox <= 0 || oy <= 0) continue;
+        clear = false;
+        if (ox * 2.4 < oy) {
+          const d = (a.x + a.w / 2 < b.x + b.w / 2 ? 1 : -1) * (ox / 2);
+          a.x -= d;
+          b.x += d;
+        } else {
+          const d = (a.y + a.h / 2 < b.y + b.h / 2 ? 1 : -1) * (oy / 2);
+          a.y -= d;
+          b.y += d;
+        }
+      }
+    for (const a of all) {
+      a.x = Math.max(8, Math.min(W - a.w - 8, a.x));
+      a.y = Math.max(16, Math.min(H - a.h - 12, a.y));
+    }
+    if (clear) break;
+  }
+  return all.map((a) => ({ x: a.x - a.x0, y: a.y - a.y0 }));
+}
 
 const isDark = (hex: string) => {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
@@ -40,6 +90,19 @@ const Pin: React.FC<{ className?: string }> = ({ className = "" }) => (
   </span>
 );
 
+/** "Project · moment": one line where it fits, two clean ones on a phone. */
+const Caption: React.FC<{ text: string }> = ({ text }) => {
+  const [name, ...rest] = text.split(" · ");
+  if (!rest.length) return <span>{text}</span>;
+  return (
+    <span>
+      <span className="max-[1199px]:block">{name}</span>
+      <span className="max-[1199px]:sr-only"> · </span>
+      <span className="max-[1199px]:block max-[1199px]:text-[#6E6B64]">{rest.join(" · ")}</span>
+    </span>
+  );
+};
+
 const Face: React.FC<{ item: WallItem; kind: Kind; copied: boolean; copiedLabel: string }> = ({ item, kind, copied, copiedLabel }) => {
   const color = item.color || "#ECE9E3";
   switch (kind) {
@@ -52,7 +115,9 @@ const Face: React.FC<{ item: WallItem; kind: Kind; copied: boolean; copiedLabel:
               <img src={smallImage(item.image)} alt={item.text} draggable={false} loading="lazy" decoding="async" className="h-full w-full select-none object-cover" />
             ) : null}
           </div>
-          <p className="type-micro flex h-[38px] items-center text-[#2A2926]">{item.text}</p>
+          <p className="type-micro flex min-h-[38px] items-center py-2 text-[#2A2926] min-[810px]:py-0">
+            <Caption text={item.text} />
+          </p>
         </div>
       );
     case "note":
@@ -110,13 +175,15 @@ const Face: React.FC<{ item: WallItem; kind: Kind; copied: boolean; copiedLabel:
 const Item: React.FC<{
   item: WallItem;
   index: number;
+  /** How far this screen size moves it from its set place. */
+  home: Spot;
   board: React.RefObject<HTMLDivElement | null>;
   z: number;
   onLift: () => void;
   command: Command | null;
   shown: boolean;
   copiedLabel: string;
-}> = ({ item, index, board, z, onLift, command, shown, copiedLabel }) => {
+}> = ({ item, index, home, board, z, onLift, command, shown, copiedLabel }) => {
   const reduced = useReducedMotion();
   const kind = (["photo", "note", "card", "swatch", "stamp"].includes(item.kind) ? item.kind : "note") as Kind;
   const base = Number(item.rotate) || 0;
@@ -126,13 +193,18 @@ const Item: React.FC<{
   const ref = useRef<HTMLDivElement | null>(null);
   const [copied, setCopied] = useState(false);
 
+  useLayoutEffect(() => {
+    x.set(home.x);
+    y.set(home.y);
+  }, [home, x, y]);
+
   // Tidy up / mess it up, sent down from the board.
   useEffect(() => {
     if (!command) return;
     const spring = { type: "spring" as const, stiffness: 160, damping: 20, mass: 0.9 };
     if (command.type === "tidy") {
-      animate(x, 0, spring);
-      animate(y, 0, spring);
+      animate(x, home.x, spring);
+      animate(y, home.y, spring);
       animate(rotate, base, spring);
       return;
     }
@@ -211,7 +283,24 @@ export const StudioWall: React.FC = () => {
   const [order, setOrder] = useState<number[]>(() => W.items.map((_, i) => i));
   const [command, setCommand] = useState<Command | null>(null);
 
+  const [homes, setHomes] = useState<Spot[]>([]);
+
   useEffect(() => setOrder(W.items.map((_, i) => i)), [W.items]);
+
+  // Again when the board changes width (a phone turned on its side).
+  useLayoutEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    let width = 0;
+    const place = () => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      setHomes(untangle(el));
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [W.items]);
 
   if (!W.show || !W.items.length) return null;
 
@@ -262,6 +351,7 @@ export const StudioWall: React.FC = () => {
             key={i}
             item={item}
             index={i}
+            home={homes[i] ?? AS_SET}
             board={board}
             z={order.indexOf(i) + 1}
             onLift={() => lift(i)}

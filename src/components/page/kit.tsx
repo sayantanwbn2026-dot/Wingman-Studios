@@ -48,7 +48,7 @@ export const MaskedTitle: React.FC<{
   return (
     <Tag ref={ref} id={id} className={`${reduced ? "" : "wm-words"} ${size} ${className}`} style={vars}>
       {words.map(({ w, muted: m }, i) => (
-        <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-top">
+        <span key={i} className="wm-mask align-top">
           <span className={`wm-word ${m ? "opacity-45" : ""}`} style={{ "--i": i } as React.CSSProperties}>
             {w}
             {/* Non-breaking: an ordinary space at the end of a box collapses. */}

@@ -156,11 +156,11 @@ export const BusinessCard: React.FC = () => {
         </motion.button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="-mx-3 flex flex-wrap items-center gap-x-2 gap-y-1">
         <button
           type="button"
           onClick={() => setFlipped((f) => !f)}
-          className="type-micro inline-flex min-h-[44px] cursor-pointer items-center gap-2 px-3 text-[#2A2926] transition-colors hover:bg-[#ECE9E3] -ml-3"
+          className="type-micro inline-flex min-h-[44px] cursor-pointer items-center gap-2 px-3 text-[#2A2926] transition-colors hover:bg-[#ECE9E3]"
         >
           <RotateCw className="h-3.5 w-3.5" strokeWidth={1.5} />
           {K.flipLabel}

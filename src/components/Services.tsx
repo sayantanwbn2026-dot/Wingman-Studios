@@ -310,7 +310,7 @@ const ServiceBlock = React.forwardRef<
         >
           {words.map((w, i) => (
             <React.Fragment key={`${w}-${i}`}>
-              <span className="inline-block overflow-hidden pb-[0.06em] align-bottom">
+              <span className="wm-mask align-bottom">
                 <span className="wm-word" style={{ "--i": i } as React.CSSProperties}>
                   {w}
                 </span>

@@ -98,8 +98,8 @@ These are the home page's own sizes, named so inner pages can't invent new ones.
 
 | Key | Value | Lifted from | Use |
 |---|---|---|---|
-| `TYPE.title` | `clamp(44px, 5.4vw, 92px)`, lh 0.92, −0.045em | Home Services headings | Page titles (`PageCover`), chapter titles |
-| `TYPE.item` | 20 / 24 / 28px, lh 1.15, −0.02em | Selected works names | Section heads, list items, step titles |
+| `TYPE.title` | `clamp(44px, 5.4vw, 92px)`, lh 0.92, −0.045em | Home Services headings | Page titles (`PageCover`), chapter titles. Beside a project plate (Selected works) the same voice runs a step smaller, `clamp(36px, 4.9vw, 84px)`, so a name fits between the gutter and the plate; 40px on phones |
+| `TYPE.item` | 20 / 24 / 28px, lh 1.15, −0.02em | Archive row | Section heads, list items, step titles |
 | `TYPE.quote` | `clamp(26px, 3.3vw, 48px)`, lh 1.12, −0.03em | Voices quotes | Client quotes |
 | `TYPE.number` | `clamp(56px, 7vw, 112px)`, 300, lh 0.85, −0.06em, tabular | Results figures | Big result numbers |
 
@@ -169,15 +169,16 @@ Page content starts under the fixed header: `pt-[72px]` phone, `pt-[88px]` table
 
 | Component | File | Notes |
 |---|---|---|
-| Header | `components/Header.tsx` | Fixed, `mix-blend-difference` so it reads on light and dark. Wordmark · availability · nav (≥1200) · Menu. Current page underlined with `aria-current`. Hides on scroll down, returns on scroll up. Once the page leaves the top, a frosted bar (blur 14px) fades in beneath it, tinted to the section underneath — `#F5F3EF` at 72% over light, `#1C1B19` at 62% over dark — and fades out again at the top. The bar is a sibling of the header, never a child, or the blend mode would invert it. Fixed chrome carries `data-chrome` so the tone probe skips it. |
+| Header | `components/Header.tsx` | Fixed. Wordmark · availability · nav (≥1200) · Menu. Text takes the tone of the section underneath (`#F5F3EF` on dark, `#1C1B19` on light), read when a section crosses the header, not on every scroll step. Current page underlined with `aria-current`. Hides on scroll down, returns on scroll up. Once the page leaves the top, a bar in the section's own colour fades in behind it: frosted (72–78% + 14px blur) with a mouse, solid on phones, where a live blur over a scrolling page is the costliest thing on screen. No blend modes. Fixed chrome carries `data-chrome` so the tone probe skips it. |
 | Menu overlay | `components/MenuOverlay.tsx` | Full-screen dark list, numbered `01–05`, image preview per item; stops Lenis while open. |
-| Page transition | `components/PageTransition.tsx` | Curtain wipes up (280ms), names the destination with its menu number, lifts off (400ms). Easing `cubic-bezier(0.76, 0, 0.24, 1)`. |
+| Page transition | `components/PageTransition.tsx` | Curtain slides up (280ms) while its contents slide down by as much, so it reads as a wipe but the graphics chip runs it alone; it names the destination with its menu number, lifts off (400ms). Easing `cubic-bezier(0.76, 0, 0.24, 1)`. |
 | Opening (preloader) | `index.html` (`#wm-boot`) + `components/Preloader.tsx` + `motion/openingSound.ts` | Painted by the HTML before any script. Dark screen, the wing large in the centre (58vw on phones, up to 440px on desktop), the studio name small beneath it. The wing draws in outline, then fills with light from the left over the set time (CMS, 3s by default; a compositor wipe made of two opposing `translateX` slides); the fill holds short of full until the fonts and first-screen media are in (never past 6s). No button: it opens by itself; Esc skips. Opening: a 1px hairline crosses from the centre (260ms) → the screen splits along it, halves out top and bottom (from 200ms, 1250ms), each carrying its half of the wing, while the line parts to the edges and `#main-content` settles from scale 1.06 (1600ms, `cubic-bezier(0.22, 1, 0.36, 1)`); the header fades in last. The two halves hold two copies of the logo, positioned so together they read as one. The root background is dark during the opening (so the strip kept for the scrollbar is dark too) and fades to canvas with the split. Sound, synthesised and scheduled on the audio clock: glass tick at 0, air peaking at 0.80s (fastest frame of the split), open D chord landing at 1.08s; peak −11 dBFS at volume 0.7. It plays only if the visitor has tapped or pressed a key during loading (browser rule); the picture is timed to when the sound reaches the speakers (output latency + display lag). Shown on a first visit and again after 20 minutes away (`?intro` forces it); never with reduced motion or in the CMS preview. |
 | Custom cursor | `components/CustomCursor.tsx` | Fine pointers only. Any element can set `data-cursor-label="Read"` to show a label. |
 | Scroll progress | `motion/primitives.tsx` → `ScrollProgressBar` | 2px hairline at the very top. |
 | Footer | `components/Footer.tsx` | Studio name, email and location; page/social/legal links; `type-giga` wordmark; copyright and Back to top. |
 | RollingText | `components/RollingText.tsx` | The signature link hover: the label rolls up and is replaced by a copy from below (320ms). Use for every text link. |
-| Plate | `components/Plate.tsx` | Image with toned placeholder, fade-in and `srcSet`. Always pass `sizes`. |
+| Plate | `components/Plate.tsx` | Image with toned placeholder, fade-in and `srcSet`. Always pass `sizes`, counted for the crop: the photos are 16:9, so a 4:5 frame needs ~2.2× its own width and a 3:4 one ~2.4×. `move` drifts the photo inside its frame. |
+| SoftBackdrop | `components/SoftBackdrop.tsx` | A photo turned into soft light behind a sharp plate (Selected works). Blurred once at stamp size on a canvas and stretched, never with a live `filter: blur`. |
 | WingMark | `components/WingMark.tsx` | The wing logo; `unfold` animates it open. |
 
 ### Mastheads
@@ -196,7 +197,7 @@ All three share `ContextRow` (with an optional live sage dot) and `MaskedTitle`.
 |---|---|
 | `PageCover` | Context row (label + up to three facts), split title with masked word reveal, lead paragraph, optional children. Every inner page starts with it. |
 | `SectionHead` | `(Label)` on the left four columns, split `TYPE.item` heading on the right eight, optional count. |
-| `MaskedTitle` | Words rise out of their own masks in sequence. `onMount` for covers; otherwise plays on scroll-in. |
+| `MaskedTitle` | Words rise out of their own masks in sequence the first time they are seen. |
 | `ExpandingPlate` | Image that grows from 84% to full width as it scrolls in, with figure number, corner tag and caption row. |
 | `ScrubText` | Paragraph whose words light up from 18% to full opacity as you scroll through it. For approaches and quotes. |
 | `StickyChapters` | Three chapters: photo stack pinned on one side and clip-wiping between images, text on the other; the active chapter gets a sage tick. Like the About story, the photo is never taller than the screen below the header (`PINNED_WIDTH`) and the list keeps measured room after its last chapter (`usePinnedTail`), so the photo stays whole while every chapter is read. |
@@ -250,8 +251,19 @@ Shared rules (`graphics/shared.tsx`):
 
 ### Scroll
 
-- **Lenis** smooth scrolling (`motion/useSmoothScroll.ts`), `lerp 0.1`, driven from Framer Motion's frame loop so scroll and scroll-linked transforms update in the same tick. Native momentum on touch. Off with reduced motion.
+- **Lenis** smooth scrolling with a mouse (`motion/useSmoothScroll.ts`), `lerp 0.1`, driven from Framer Motion's frame loop so scroll and scroll-linked transforms update in the same tick; the loop sleeps when the page is still. Phones and tablets scroll natively (`motion/nativeScroll.ts`, the same `scrollTo / stop / start`) and never download Lenis. Off with reduced motion.
 - Scroll to anchors with `scrollToSection(id, reduced)`; use `window.__lenis.scrollTo()` for programmatic jumps.
+
+### Keeping phones smooth
+
+The rule: **while a thumb is scrolling, the page runs as little script as possible, and at rest it runs none.**
+
+- **One scroll engine** (`motion/scroll.ts`). Never add a `scroll` listener or framer's `useScroll`: use `ScrubLayer` (transform/opacity tied to scroll), `useScrollProgress` (when a value is really needed) or `onPageScroll`. On phones `ScrubLayer` hands its keyframes to the browser (`ScrollTimeline`), which plays them without the page.
+- **Reveals are CSS** (`motion/reveal.ts` + the REVEALS section of `index.css`): one observer sets `data-in`; keyframes do the rest.
+- **Anything endless or timed is run by the browser**: CSS keyframes or `element.animate` (`motion/marquee.ts`, `motion/useTimerBar.ts`). A framer `repeat: Infinity` is script on every frame, for ever, even inside something hidden.
+- **On touch, no** `backdrop-filter`, live `filter: blur` or `mix-blend-mode` over anything that scrolls. Use a solid colour or a picture prepared once.
+- **Waiting text is moved flat** (`translateY`, not `translate3d`): each 3D-moved word holds a graphics layer of its own.
+- Shimmers, dots and timers stop off screen or cost nothing there.
 
 ### What moves, and how
 
@@ -264,7 +276,7 @@ Shared rules (`graphics/shared.tsx`):
 - **Pinned sections** must say they're scrollable ("Scroll to play ↓") and show progress (step rails, the figure progress line).
 - **The home Process track locks** (`useStepLock` in `ProcessTrack.tsx`, desktop only): on entering it, Lenis stops and each wheel flick, swipe or arrow key moves exactly one stage, gliding in 560ms. A gesture ends after a 110ms pause in the wheel, or when the wheel surges well above the last flick's dying momentum, so a fresh flick counts at once while one long swipe still moves one stage; a flick made in the first 45% of a step is queued and runs straight after, so quick flicks chain. The flick that carries the page in only lands it on the intro. Past the last stage (or before the first) it lets go and the page scrolls on. `html { scrollbar-gutter: stable }` keeps the layout from shifting while the scroll is stopped. Phones get the stages as a vertical list, no lock.
 - Only animate `transform`, `opacity` and SVG `pathLength` during scroll. Never animate layout properties.
-- `clip-path` is for one-shot transitions (image wipes, page changes, the menu), never for scroll-scrubbed reveals of large surfaces: it repaints the whole element every frame. Scrubbed reveals use **curtains** — page-coloured blocks at the edges that `scaleX` away (Showreel, Project Files).
+- `clip-path` is for one-shot transitions (image wipes, page changes, the menu), never for scroll-scrubbed reveals of large surfaces: it repaints the whole element every frame. Scrubbed reveals use **curtains** — page-coloured blocks at the edges that `scaleX` away (Showreel, Project Files, Next project). They stand in front of the frame, not inside it, so its edge never shows past them.
 
 ### Reduced motion
 
@@ -282,6 +294,8 @@ Shared rules (`graphics/shared.tsx`):
 - **Cursor labels** on things you can open: `data-cursor-label="Read"`, `"Open file"`, `"Let's talk"`.
 - **Pointer previews** only with a fine pointer at ≥1024px (`(hover: hover) and (pointer: fine)`). Touch devices get a version that doesn't depend on hover (Work opens on Grid on every device; List is a toggle away).
 - **Swipe on touch:** where a click opens and closes something, touch adds a horizontal swipe for the same action — Project Files opens on swipe left and closes on swipe right. The element sets `touch-action: pan-y` so vertical scrolling stays native, needs ~56px of mostly horizontal travel (less for a quick flick), and swallows the tap that ends a swipe. Hints change to match the device ("Swipe left to open" vs. "Click the folder").
+- **Swipe** also turns the hero's slides and the client quotes (`hooks/useSwipe.ts`).
+- **Press:** on touch, whatever is pressed dims at once (`index.css`, TOUCH). `data-press="none"` opts out.
 - **Hover:** text links roll; rows fill with `#ECE9E3` and nudge their title 8px right; arrows slide in.
 - **Current state:** `aria-current` plus a visible underline or ink weight; sage only for live/ready status.
 - **Forms:** the Contact brief validates on submit, scrolls to the first problem, and composes an email (`mailto:`) — nothing is posted anywhere. The live preview beside it is decorative (`aria-hidden`).
@@ -342,7 +356,7 @@ The menu numbers pages `01 Home · 02 Work · 03 Services · 04 About · 05 Cont
 
 1. Add the route to `Route`, `resolve()` and `routeMeta()` in `src/routes.ts` (title, description, menu number, label).
 2. Add it to `STATIC_ROUTES` so the build writes `dist/<route>/index.html`.
-3. Render it in `renderPage()` in `src/App.tsx`.
+3. Add its file to `src/pages/index.ts` (and to `PAGE_FILES` in `vite.config.ts`, so its script is named in the page).
 4. Start with `PageCover`; build sections from `SectionHead`, the type classes and `TYPE`; end with `ContactCta` or a clear next step.
 5. Link to it with `linkProps("/path")` (from `src/router.ts`) so navigation uses the curtain.
 
@@ -363,7 +377,7 @@ The menu numbers pages `01 Home · 02 Work · 03 Services · 04 About · 05 Cont
 ## 12. Engineering notes
 
 - **Stack:** React 19, Vite 7, Tailwind v4, Framer Motion 12, Lenis, TypeScript (strict, no unused locals).
-- **Build:** styles (and any imported images) are inlined into `dist/index.html`; the app's script is one hashed file, `/assets/index-[hash].js`, served with `Cache-Control: immutable` for a year. A build plugin copies the page per route with the right `<title>` and description; icons, the share image and the script are linked from the site root so every copy finds them. Each page is ~18 KB gzipped, so after the first visit moving around the site, reloading or coming back only downloads the page. It stays one script on purpose: no lazy chunks means an open tab never asks for a file a newer deploy has removed.
+- **Build:** styles (and any imported images) are inlined into each page; the script is split into the libraries (`react`, `motion`), what every page shares (`base`) and one file per page, all hashed in `/assets` and served with `Cache-Control: immutable` for a year. Each page's HTML names its own files, so they load alongside the first; the rest follow while the site is idle, so moving around never waits. If a file is gone because a newer version was deployed while a tab was open, the router falls back to an ordinary page load, which picks up the new version. Fonts load without holding up the first frame, with a local fallback scaled to Switzer's measurements. A build plugin copies the page per route with the right `<title>` and description; icons, the share image and the scripts are linked from the site root so every copy finds them.
 - **No JavaScript:** a `<noscript>` note gives the studio name and email.
 - **Images** load from the Framer CDN through `framerImage()` / `srcSetFor()` with explicit `sizes`.
 - **Performance:** no `will-change` on lists of small elements; scroll-linked values are motion values, not React state; heavy sections are wrapped in `ErrorBoundary` so one failure can't blank a page.

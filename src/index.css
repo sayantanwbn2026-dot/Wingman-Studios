@@ -412,20 +412,39 @@ summary {
   }
 }
 
-/* Words rising out of their own masks, one after another. */
+/* Words rising out of their own masks, one after another. The mask reaches
+   past the line for the tails of g, p and y (and the last letter's edge) and
+   takes that room back, so the setting stays as tight as the type asks. */
+.wm-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0 0.08em 0.26em 0;
+  margin: 0 -0.08em -0.19em 0;
+}
 .wm-word {
   display: inline-block;
 }
 .wm-words .wm-word {
-  transform: translateY(108%);
+  transform: translateY(132%);
 }
 .wm-words[data-in] .wm-word {
   transform: none;
   animation: wm-rise var(--rt, 0.9s) cubic-bezier(0.22, 1, 0.36, 1) calc(var(--rd, 0s) + var(--i, 0) * var(--rs, 60ms)) backwards;
 }
+.wm-shimmer {
+  animation: wm-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes wm-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(220%);
+  }
+}
 @keyframes wm-rise {
   from {
-    transform: translate3d(0, 108%, 0);
+    transform: translate3d(0, 132%, 0);
   }
 }
 

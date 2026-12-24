@@ -113,7 +113,7 @@ const VoicesInner: React.FC = () => {
                 <span aria-hidden="true" className="text-[#8E9A8B]">“</span>
                 {t.quote.split(" ").map((word, i, all) => (
                   <React.Fragment key={`${word}-${i}`}>
-                    <span className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+                    <span className="wm-mask align-bottom">
                       <span className="wm-word" style={{ "--i": i } as React.CSSProperties}>
                         {word}
                       </span>

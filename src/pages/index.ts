@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentType } from "react";
+import { onPageScroll } from "../motion/scroll";
 import { normalisePath, resolve, type Route } from "../routes";
 
 /* Each page is its own small file, fetched when it is needed: a visitor to the
@@ -76,9 +77,18 @@ export function loadRestWhenIdle(extra: (() => Promise<unknown>)[] = []) {
   // Safari has no requestIdleCallback; a short pause does there.
   const whenIdle = window.requestIdleCallback as typeof window.requestIdleCallback | undefined;
   const idle = (cb: () => void) => void (whenIdle ? whenIdle(cb, { timeout: 4000 }) : window.setTimeout(cb, 300));
+  // Never under a moving thumb: a file is read the moment it lands, and on a
+  // slow phone that can cost a frame. It waits for the scroll to rest.
+  let moved = 0;
+  const stop = onPageScroll(() => void (moved = performance.now()));
   const next = () => {
-    const job = queue.shift();
-    if (job) idle(() => void job().catch(() => undefined).then(next));
+    if (!queue.length) return stop();
+    const since = performance.now() - moved;
+    if (moved && since < 900) return void window.setTimeout(next, 950 - since);
+    idle(() => {
+      if (moved && performance.now() - moved < 900) return next();
+      void queue.shift()!().catch(() => undefined).then(next);
+    });
   };
   next();
 }
