@@ -351,11 +351,13 @@ html {
   }
 }
 
-/* The project folder. Off screen it isn't drawn at all; on touch screens its
-   frosted cover is painted rather than blurred live (the same colours, a touch
+/* The project folder. Kept to itself, so nothing in it can make the page
+   around it be measured again. (Not content-visibility: that puts off building
+   it until it is almost in view, which lands as one long stall mid-scroll.) On
+   touch screens its frosted cover is painted rather than blurred live (the same colours, a touch
    more solid), and its grain sits on top instead of being blended in. */
 .wm-files .ffl-root {
-  content-visibility: auto;
+  contain: layout paint style;
 }
 @media (hover: none) and (pointer: coarse) {
   .wm-files .ffl-cover {

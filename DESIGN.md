@@ -264,6 +264,8 @@ The rule: **while a thumb is scrolling, the page runs as little script as possib
 - **On touch, no** `backdrop-filter`, live `filter: blur` or `mix-blend-mode` over anything that scrolls. Use a solid colour or a picture prepared once.
 - **Waiting text is moved flat** (`translateY`, not `translate3d`): each 3D-moved word holds a graphics layer of its own.
 - Shimmers, dots and timers stop off screen or cost nothing there.
+- **Build heavy sections up front**, with `contain: layout paint style`. `content-visibility: auto` puts the work off until the section is almost in view, which lands as one long stall under the thumb (measured on the project folder: 50–90 ms against none).
+- **Fetch nothing under a moving thumb.** Other pages' files load only once the scroll has rested (`loadRestWhenIdle`).
 
 ### What moves, and how
 
