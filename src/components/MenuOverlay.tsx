@@ -15,6 +15,8 @@ interface MenuOverlayProps {
   onClose: () => void;
 }
 
+const SLIDE = "560ms cubic-bezier(0.65, 0, 0.35, 1)";
+
 export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
   const reducedMotion = useReducedMotion();
   const { settings, navigation, footer, ui } = useContent();
@@ -66,20 +68,29 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
       aria-modal="true"
       aria-label={navigation.menuAriaLabel}
       aria-hidden={!open}
-      className={`fixed inset-0 z-50 flex flex-col justify-between bg-[#1C1B19] text-[#F5F3EF] ${
+      className={`fixed inset-0 z-50 overflow-hidden bg-[#1C1B19] text-[#F5F3EF] ${
         open ? "pointer-events-auto" : "pointer-events-none"
       }`}
       style={{
-        clipPath: open ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)",
-        opacity: open ? 1 : 0,
+        // A sheet coming down while its contents hold still (see PageTransition).
+        transform: open || reducedMotion ? "translateY(0%)" : "translateY(-100%)",
+        opacity: open || !reducedMotion ? 1 : 0,
         // Fully hidden once closed, so the full-screen overlay (and its
         // preview images) drops out of compositing and hit-testing.
         visibility: open ? "visible" : "hidden",
         transition: reducedMotion
           ? `opacity 160ms linear, visibility 0s linear ${open ? "0s" : "160ms"}`
-          : `clip-path 560ms cubic-bezier(0.65, 0, 0.35, 1), opacity 320ms linear, visibility 0s linear ${open ? "0s" : "560ms"}`,
+          : `transform ${SLIDE}, visibility 0s linear ${open ? "0s" : "560ms"}`,
       }}
     >
+      <div
+        data-lenis-prevent=""
+        className="flex h-full flex-col justify-between overflow-y-auto overscroll-contain"
+        style={{
+          transform: open || reducedMotion ? "translateY(0%)" : "translateY(100%)",
+          transition: reducedMotion ? "none" : `transform ${SLIDE}`,
+        }}
+      >
       {/* Top Bar */}
       <div className="h-[48px] min-[810px]:h-[56px] editorial-gutter flex items-center justify-between border-b border-[#F5F3EF]/12">
         <a
@@ -261,6 +272,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
             </span>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

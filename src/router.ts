@@ -1,6 +1,7 @@
 import { useSyncExternalStore, type MouseEvent } from "react";
 
 import { safeHref } from "./cms/text";
+import { kindOf, loadPage } from "./pages";
 import { normalisePath } from "./routes";
 
 /* A deliberately small router. Paths live in the History API, the current
@@ -55,8 +56,8 @@ export const COVER_MS = 280;
 export const REVEAL_MS = 400;
 
 /* Warm-up: the moment a pointer rests on, a finger touches or the keyboard
-   focuses a site link, the destination's first image starts downloading,
-   so it's usually there by the time the curtain lifts. App registers what
+   focuses a site link, the destination's file and first image start
+   downloading, so they're usually there by the time the curtain lifts. App registers what
    each path needs (it knows the content). */
 type Warmer = (path: PagePath) => { src: string; srcSet?: string; sizes?: string }[];
 let warmer: Warmer | null = null;
@@ -65,9 +66,11 @@ export function setRouteWarmer(fn: Warmer | null) {
   warmer = fn;
 }
 export function warmRoute(rawTo: PagePath) {
-  if (!warmer || typeof document === "undefined") return;
+  if (typeof document === "undefined") return;
   const to = normalise(rawTo);
-  if (to === state.path || warmed.has(to)) return;
+  if (to === state.path) return;
+  loadPage(kindOf(to)).catch(() => undefined);
+  if (!warmer || warmed.has(to)) return;
   warmed.add(to);
   for (const img of warmer(to)) {
     if (!img.src) continue;
@@ -109,10 +112,24 @@ async function swap(to: PagePath, targetId: string | undefined, push: boolean, r
   busy = true;
   const leavingY = window.scrollY;
   const reduced = prefersReducedMotion();
+  // The page's own file: usually here already (see pages/index).
+  const page = Promise.race([
+    loadPage(kindOf(to)).then(
+      () => true,
+      () => false
+    ),
+    wait(9000).then(() => false),
+  ]);
   try {
     if (!reduced) {
       set({ phase: "cover", to });
       await wait(COVER_MS);
+    }
+    if (!(await page)) {
+      // It never came (offline, or the site was updated since this tab was
+      // opened). An ordinary page load sorts out either.
+      window.location.assign(to + (targetId ? `#${targetId}` : ""));
+      return;
     }
     if (push) {
       // Remember where we were on the page we're leaving, for the back button.

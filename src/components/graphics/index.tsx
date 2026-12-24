@@ -1,6 +1,8 @@
-import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useMotionValueEvent, useSpring, useTransform, type MotionValue } from "framer-motion";
 import React, { useRef, useState } from "react";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
+import { TOUCH } from "../../motion/device";
+import { useScrollProgress, type ScrollOffset } from "../../motion/scroll";
 import { TYPE, pad2 } from "../page/kit";
 import { BRAND_STEPS, BrandGraphic } from "./BrandGraphic";
 import { BUILD_STEPS, BuildGraphic } from "./BuildGraphic";
@@ -137,8 +139,7 @@ export const GraphicStory: React.FC<{
   const reduced = useReducedMotion();
   const dark = tone === "dark";
   const ref = useRef<HTMLElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.5", "end end"] });
-  const smooth = useSpring(scrollYProgress, { stiffness: 170, damping: 32, mass: 0.35, restDelta: 0.0005 });
+  const smooth = useScrubProgress(ref, ["start 0.5", "end end"]);
   const driven = useTransform(smooth, PLAY, [0, 1], { clamp: true });
   const finished = useMotionValue(1);
   const progress = reduced ? finished : driven;
@@ -233,9 +234,9 @@ export const GraphicStory: React.FC<{
 
 /** A graphic scrubbed by an element's own scroll position — for chapters
     that scroll normally rather than pinning. */
-type ScrollOffset = NonNullable<NonNullable<Parameters<typeof useScroll>[0]>["offset"]>;
-
-export function useScrubProgress(target: React.RefObject<HTMLElement | null>, offset: ScrollOffset) {
-  const { scrollYProgress } = useScroll({ target, offset });
-  return useSpring(scrollYProgress, { stiffness: 170, damping: 32, mass: 0.35, restDelta: 0.0005 });
+function useSmoothProgress(target: React.RefObject<HTMLElement | null>, offset: ScrollOffset) {
+  return useSpring(useScrollProgress(target, offset), { stiffness: 170, damping: 32, mass: 0.35, restDelta: 0.0005 });
 }
+
+/* A finger already moves smoothly; there the spring would only trail behind. */
+export const useScrubProgress = TOUCH ? useScrollProgress : useSmoothProgress;

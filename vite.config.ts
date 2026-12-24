@@ -140,7 +140,7 @@ function staticRoutes(): Plugin {
       for (const route of routes) {
         const meta = routeMeta(route, META);
         const page = siteUrl ? `${siteUrl}${route}` : "";
-        const html = base
+        let html = base
           .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeAttr(meta.title)}</title>`)
           .replace(/(<meta\s+property="og:image"\s+content=")[^"]*(")/, (_m, a, b) => `${a}${escapeAttr(shareUrl)}${b}`)
           .replace(
@@ -155,6 +155,8 @@ function staticRoutes(): Plugin {
           // Icons, manifest and share image always from the site root, so they
           // resolve whichever copy of the page the host serves for a path.
           .replace(/((?:href|content)=")(?:\.\/)?(?=[\w.-]+\.(?:ico|svg|png|jpg|webmanifest)")/g, "$1/");
+        const preloads = preloadsFor(route);
+        if (preloads) html = html.replace("</head>", () => `${preloads}  </head>`);
         const dir = path.join(dist, ...route.split("/").filter(Boolean));
         if (route === "/") {
           fs.writeFileSync(
@@ -194,6 +196,39 @@ function bootScreen(): Plugin {
   };
 }
 
+/* The app is one entry plus a file per page (src/pages/index.ts). Each route's
+   copy of the page names its own file up front, so the browser fetches it
+   alongside the entry instead of finding out about it afterwards. */
+const PAGE_FILES: Record<string, string> = {
+  "/": "HomePage",
+  "/work": "WorkPage",
+  "/services": "ServicesPage",
+  "/about": "AboutPage",
+  "/contact": "ContactPage",
+  "/privacy-policy": "LegalPage",
+  "/terms": "LegalPage",
+};
+const pageChunks = new Map<string, string[]>();
+
+function rememberPageChunks(): Plugin {
+  return {
+    name: "wingman-page-chunks",
+    apply: "build",
+    generateBundle(_opts, bundle) {
+      const chunks = Object.values(bundle).flatMap((f) => (f.type === "chunk" ? [f] : []));
+      const already = new Set(chunks.filter((c) => c.isEntry).flatMap((c) => [c.fileName, ...c.imports]));
+      for (const c of chunks) {
+        const page = c.facadeModuleId?.match(/\/pages\/(\w+)\.tsx$/)?.[1];
+        if (page) pageChunks.set(page, [c.fileName, ...c.imports].filter((f) => !already.has(f)));
+      }
+    },
+  };
+}
+const preloadsFor = (route: string) =>
+  (pageChunks.get(PAGE_FILES[route] ?? (route.startsWith("/work/") ? "CaseStudyPage" : "")) ?? [])
+    .map((f) => `    <link rel="modulepreload" crossorigin href="/${f}">\n`)
+    .join("");
+
 /* The single-file plugin puts emitted files next to the page with relative
    links; the script lives in /assets instead, linked from the site root so
    every route's copy of the page (/work/havn/index.html…) finds it. */
@@ -205,6 +240,9 @@ function assetsFromRoot(): Plugin {
     config(config) {
       config.base = "/";
       config.build = { ...config.build, assetsDir: "assets" };
+      // …and it asks for everything in one script; pages are separate files here.
+      const out = config.build.rollupOptions?.output;
+      for (const o of Array.isArray(out) ? out : out ? [out] : []) o.inlineDynamicImports = false;
     },
   };
 }
@@ -233,13 +271,28 @@ function scriptToBodyEnd(): Plugin {
 // https://vite.dev/config/
 export default defineConfig({
   /* Styles are inlined into each page (small, and the opening needs them on
-     the first frame). The app's script is one hashed file in /assets that
-     browsers cache for a year, so moving between pages, reloading or coming
-     back later only downloads the page itself (~10 KB), not the whole app. */
-  plugins: [react(), tailwindcss(), bootScreen(), viteSingleFile({ inlinePattern: ["**/*.css"] }), assetsFromRoot(), scriptToBodyEnd(), staticRoutes()],
+     the first frame). The app's script is a few hashed files in /assets that
+     browsers cache for a year: the libraries (which rarely change), the frame
+     every page shares, and one file per page, fetched as it is needed. */
+  plugins: [react(), tailwindcss(), bootScreen(), viteSingleFile({ inlinePattern: ["**/*.css"] }), assetsFromRoot(), rememberPageChunks(), scriptToBodyEnd(), staticRoutes()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react";
+          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return "motion";
+          // What every page leans on (content, motion, routing, the small shared
+          // parts): one file, not a dozen crumbs.
+          if (/node_modules\/(lucide-react|clsx|tailwind-merge|class-variance-authority)\//.test(id)) return "base";
+          if (/src\/(cms|motion|hooks|utils)\/|src\/(router|routes)\.ts$|src\/pages\/index\.ts$/.test(id)) return "base";
+          if (/src\/components\/(CmsLink|Plate|RollingText|WingMark|StudioClock|ErrorBoundary|page\/kit|ui\/(button|magnetic|count-up))\.tsx$/.test(id)) return "base";
+        },
+      },
     },
   },
 });

@@ -1,10 +1,15 @@
-import { motion, useScroll, useTransform } from "framer-motion";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "../cms/content";
 import { srcSetFor } from "../cms/images";
 import { scrollToSection, useReducedMotion } from "../hooks/useStudioUtils";
 import { BrandWordmark, RollingText } from "./RollingText";
+import { useSwipe } from "../hooks/useSwipe";
+import { ScrubLayer } from "../motion/primitives";
 import { usePreloaded } from "../motion/stage";
+import { useTimerBar } from "../motion/useTimerBar";
+
+/* The hero moves only on its way out: from filling the screen to gone. */
+const LEAVING = ["start start", "end start"] as const;
 
 export const Hero: React.FC = () => {
   const reducedMotion = useReducedMotion();
@@ -14,8 +19,8 @@ export const Hero: React.FC = () => {
   const SLIDE_INTERVAL_MS = Math.max(1, Number(hero.interval) || 3) * 1000;
   const [currentIndex, setCurrentIndex] = useState(0);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
-  // The slide timer writes the bar width straight to the DOM. Holding it in
-  // state re-rendered the whole hero 60x a second, stealing frames from scroll.
+  // The slide timer is a browser animation on this bar (see useTimerBar): it
+  // costs the page nothing while it runs.
   const progressBarRef = useRef<HTMLDivElement | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
   // Off screen (or in a background tab) the slideshow, its timer and the video
@@ -41,34 +46,18 @@ export const Hero: React.FC = () => {
     };
   }, []);
 
-  // Hero media drifts down and settles as the page scrolls past it.
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
-  });
-  const mediaY = useTransform(scrollYProgress, [0, 1], ["0%", "16%"]);
-  const mediaScale = useTransform(scrollYProgress, [0, 1], [1, 1.12]);
-  const contentY = useTransform(scrollYProgress, [0, 1], [0, 60]);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0]);
-
   const totalSlides = Math.max(1, HERO_SLIDES.length);
-
-  const setProgress = useCallback((pct: number) => {
-    if (progressBarRef.current) {
-      // A transform, not width: a width write forced a full layout every frame.
-      progressBarRef.current.style.transform = `scaleX(${pct / 100})`;
-    }
-  }, []);
+  const [round, setRound] = useState(0);
 
   const goToNext = useCallback(() => {
     setCurrentIndex((prev) => (prev + 1) % totalSlides);
-    setProgress(0);
-  }, [totalSlides, setProgress]);
+    setRound((r) => r + 1);
+  }, [totalSlides]);
 
   const goToPrev = useCallback(() => {
     setCurrentIndex((prev) => (prev - 1 + totalSlides) % totalSlides);
-    setProgress(0);
-  }, [totalSlides, setProgress]);
+    setRound((r) => r + 1);
+  }, [totalSlides]);
 
   // Sync active video playback cleanly
   useEffect(() => {
@@ -90,32 +79,10 @@ export const Hero: React.FC = () => {
     if (vid) vid.currentTime = 0;
   }, [currentIndex]);
 
-  // 3-second interval + smooth progress bar
-  useEffect(() => {
-    if (reducedMotion) {
-      setProgress(100);
-      return;
-    }
-    if (!onScreen || !preloaded) return;
+  // Time on each slide, shown by the hairline in the corner.
+  useTimerBar(progressBarRef, SLIDE_INTERVAL_MS, !reducedMotion && onScreen && preloaded, round, goToNext);
 
-    let rafId = 0;
-    const startTime = performance.now();
-
-    const tick = (now: number) => {
-      const elapsed = now - startTime;
-      const pct = Math.min(100, (elapsed / SLIDE_INTERVAL_MS) * 100);
-      setProgress(pct);
-
-      if (elapsed >= SLIDE_INTERVAL_MS) {
-        goToNext();
-      } else {
-        rafId = window.requestAnimationFrame(tick);
-      }
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [currentIndex, reducedMotion, onScreen, preloaded, goToNext, setProgress, SLIDE_INTERVAL_MS]);
+  const swipe = useSwipe((dir) => (dir > 0 ? goToNext() : goToPrev()));
 
   const onSectionKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
     if (e.key === "ArrowRight") {
@@ -137,20 +104,28 @@ export const Hero: React.FC = () => {
       // Arrow keys work from the Prev / Next controls inside; the section
       // itself isn't a tab stop (it had no visible focus).
       onKeyDown={onSectionKeyDown}
+      {...swipe}
       className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#1C1B19] text-[#F5F3EF] outline-none"
     >
       {/* Media Sequence */}
-      <motion.div
+      <ScrubLayer
+        target={sectionRef}
+        offset={LEAVING}
+        spring={false}
+        y={[0, 16]}
+        unit="%"
+        scale={[1, 1.12]}
         className="parallax-layer absolute inset-0"
-        style={reducedMotion ? undefined : { y: mediaY, scale: mediaScale }}
       >
         {HERO_SLIDES.map((slide, idx) => {
           const isActive = idx === currentIndex;
+          // Only the slide on screen and the one after it hold a layer.
+          const upNext = idx === (currentIndex + 1) % totalSlides;
           return (
             <div
               key={idx + slide.src}
               aria-hidden={!isActive}
-              className="absolute inset-0 h-full w-full will-change-[opacity,transform]"
+              className={`absolute inset-0 h-full w-full ${onScreen && (isActive || upNext) ? "will-change-[opacity,transform]" : ""}`}
               style={{
                 opacity: isActive ? 1 : 0,
                 transform:
@@ -193,7 +168,7 @@ export const Hero: React.FC = () => {
             </div>
           );
         })}
-      </motion.div>
+      </ScrubLayer>
 
       {/* Subtle Bottom Vignette (never an opaque card) */}
       <div
@@ -202,6 +177,16 @@ export const Hero: React.FC = () => {
         style={{
           background:
             "linear-gradient(to top, rgba(13, 13, 12, 0.52) 0%, rgba(13, 13, 12, 0.16) 52%, rgba(13, 13, 12, 0) 100%)",
+        }}
+      />
+
+      {/* A breath of shade behind the header, so it reads on a pale photograph. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-[140px]"
+        style={{
+          background:
+            "linear-gradient(to bottom, rgba(13, 13, 12, 0.46) 0%, rgba(13, 13, 12, 0.18) 55%, rgba(13, 13, 12, 0) 100%)",
         }}
       />
 
@@ -227,8 +212,13 @@ export const Hero: React.FC = () => {
       </div>
 
       {/* Lower Cover Content, Brand Treatment & Discreet Slideshow Bar */}
-      <motion.div
-        style={reducedMotion ? undefined : { y: contentY, opacity: contentOpacity }}
+      <ScrubLayer
+        target={sectionRef}
+        offset={LEAVING}
+        spring={false}
+        y={[0, 60]}
+        opacity={[1, 0]}
+        at={[0.24, 1]}
         className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] flex flex-col gap-4 min-[810px]:gap-5 editorial-gutter pb-4 min-[810px]:pb-5"
       >
         {/* One line of words, and the way down */}
@@ -269,7 +259,7 @@ export const Hero: React.FC = () => {
               <div
                 ref={progressBarRef}
                 className="h-full w-full origin-left bg-[#8E9A8B]"
-                style={{ transform: "scaleX(0)" }}
+                style={{ transform: reducedMotion ? undefined : "scaleX(0)" }}
               />
             </div>
           </div>
@@ -296,7 +286,7 @@ export const Hero: React.FC = () => {
             </button>
           </div>
         </div>
-      </motion.div>
+      </ScrubLayer>
     </section>
   );
 };

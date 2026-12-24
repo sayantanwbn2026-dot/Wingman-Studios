@@ -30,11 +30,18 @@ export function CountUp({
       node.textContent = `${prefix}${value}${suffix}`;
       return;
     }
+    // Only when the figure itself changes, and in place: swapping the text on
+    // every frame made the browser lay the block out again each time.
+    let shown = "";
     const controls = animate(from, value, {
       duration,
       ease: [0.16, 1, 0.3, 1],
       onUpdate: (v) => {
-        node.textContent = `${prefix}${Math.round(v)}${suffix}`;
+        const next = `${prefix}${Math.round(v)}${suffix}`;
+        if (next === shown) return;
+        shown = next;
+        if (node.firstChild) node.firstChild.nodeValue = next;
+        else node.textContent = next;
       },
     });
     return () => controls.stop();

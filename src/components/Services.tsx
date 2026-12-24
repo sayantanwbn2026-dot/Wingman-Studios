@@ -2,7 +2,6 @@ import {
   AnimatePresence,
   motion,
   useMotionValue,
-  useScroll,
   useSpring,
   useTransform,
 } from "framer-motion";
@@ -13,9 +12,10 @@ import { CmsLink } from "./CmsLink";
 
 type ServiceItem = Docs["services"]["items"][number];
 const useServices = () => useContent().services.items;
+import { srcSetFor } from "../cms/images";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
-import { EASE_EDITORIAL, ParallaxMedia, Reveal } from "../motion/primitives";
+import { EASE_EDITORIAL, ParallaxMedia, Reveal, ScrubLayer, useReveal } from "../motion/primitives";
 import { linkProps } from "../router";
 import { RollingText } from "./RollingText";
 import { paren } from "../cms/text";
@@ -167,6 +167,8 @@ const ServiceStage: React.FC<{ active: number }> = ({ active }) => {
           >
             <motion.img
               src={service.previewImage}
+              srcSet={srcSetFor(service.previewImage)}
+              sizes="86vw" /* a tall frame cut from a 16:9 photo */
               alt={service.previewAlt}
               decoding="async"
               draggable={false}
@@ -273,6 +275,7 @@ const ServiceBlock = React.forwardRef<
   const reducedMotion = useReducedMotion();
   const moreLabel = useContent().home.services.moreLabel;
   const words = service.title.split(" ");
+  const titleRef = useReveal<HTMLHeadingElement>(!reducedMotion);
 
   return (
     <article
@@ -300,32 +303,23 @@ const ServiceBlock = React.forwardRef<
         {/* The heading (never clipped) watches the viewport and drives the
             words; a word sitting below its own overflow mask would never count
             as visible to IntersectionObserver, so it can't trigger itself. */}
-        <motion.h3
+        <h3
+          ref={titleRef}
           id={`service-title-${service.number}`}
-          className="text-[clamp(44px,5.4vw,92px)] leading-[0.92] tracking-[-0.045em] text-[#2A2926]"
-          initial={reducedMotion ? false : "hidden"}
-          whileInView="shown"
-          viewport={{ once: true, amount: 0.3 }}
-          variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.07 } } }}
+          className={`${reducedMotion ? "" : "wm-words"} text-[clamp(44px,5.4vw,92px)] leading-[0.92] tracking-[-0.045em] text-[#2A2926]`}
         >
           {words.map((w, i) => (
             <React.Fragment key={`${w}-${i}`}>
               <span className="inline-block overflow-hidden pb-[0.06em] align-bottom">
-                <motion.span
-                  className="inline-block"
-                  variants={{
-                    hidden: { y: "105%" },
-                    shown: { y: "0%", transition: { duration: 0.9, ease: EASE_EDITORIAL } },
-                  }}
-                >
+                <span className="wm-word" style={{ "--i": i } as React.CSSProperties}>
                   {w}
-                </motion.span>
+                </span>
               </span>
               {/* A real space, so screen readers and copy-paste get separate words. */}
               {i < words.length - 1 ? " " : null}
             </React.Fragment>
           ))}
-        </motion.h3>
+        </h3>
 
         <p className="type-body max-w-[46ch] text-[#6E6B64]">{service.description}</p>
 
@@ -349,17 +343,21 @@ const StackedCards: React.FC = () => {
   const SERVICES = useServices();
   const moreLabel = useContent().home.services.moreLabel;
   const listRef = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 0.8", "end 0.5"] });
-  const rail = useSpring(scrollYProgress, { stiffness: 200, damping: 36 });
 
   return (
     <div ref={listRef} className="editorial-gutter relative flex flex-col gap-16">
       <div aria-hidden="true" className="absolute right-0 top-0 h-full w-px bg-[#DEDAD3]">
-        <motion.div className="h-full w-full origin-top bg-[#8E9A8B]" style={{ scaleY: rail }} />
+        <ScrubLayer
+          target={listRef}
+          offset={["start 0.8", "end 0.5"]}
+          spring={{ stiffness: 200, damping: 36 }}
+          scaleY={[0, 1]}
+          className="h-full w-full origin-top bg-[#8E9A8B]"
+        />
       </div>
 
       {SERVICES.map((service) => (
-        <article key={service.number} className="flex flex-col gap-5 pr-4">
+        <article key={service.number} className="flex flex-col gap-5">
           <ParallaxMedia distance={50} className="aspect-[16/11] w-full bg-[#1C1B19]">
             <img
               src={service.previewImage}

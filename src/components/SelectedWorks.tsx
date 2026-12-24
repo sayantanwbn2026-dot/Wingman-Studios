@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { linkProps, warmRoute } from "../router";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useContent } from "../cms/content";
-import { smallImage, srcSetFor } from "../cms/images";
+import { srcSetFor } from "../cms/images";
 
 interface ProjectItem {
   id: string;
@@ -18,10 +18,10 @@ import {
   useInViewReveal,
   useReducedMotion,
 } from "../hooks/useStudioUtils";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
-import { ParallaxMedia } from "../motion/primitives";
+import { PASSING, ParallaxMedia, ScrubLayer } from "../motion/primitives";
 import { RollingText } from "./RollingText";
 import { Showreel } from "./Showreel";
+import { SoftBackdrop } from "./SoftBackdrop";
 
 interface ProjectPlateProps {
   project: ProjectItem;
@@ -40,22 +40,10 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
 
   // The sharp plate rises a little faster than the page, the blurred backdrop
   // behind it lags — that difference is what reads as depth.
-  const { scrollYProgress } = useScroll({
-    target: articleRef,
-    offset: ["start end", "end start"],
-  });
-  const smooth = useSpring(scrollYProgress, {
-    stiffness: 260,
-    damping: 42,
-    mass: 0.35,
-    restDelta: 0.001,
-  });
   // Phones get a shorter travel: the plate shares the card with the text
   // below it and must never ride over it.
   const phone = useMediaQuery("(max-width: 809px)");
-  const travel = useRef(56);
-  travel.current = phone ? 22 : 56;
-  const plateY = useTransform(smooth, (v) => travel.current * (1 - 2 * v));
+  const travel = phone ? 22 : 56;
 
   const setRefs = (node: HTMLElement | null) => {
     ref.current = node;
@@ -82,10 +70,6 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
     writeOffset(nx * 10, ny * 10);
   };
 
-  // The backdrop is blurred by 56px, so full resolution is wasted decode time
-  // and makes the blur far more expensive to rasterise.
-  const backdropSrc = smallImage(project.image);
-
   const handlePointerLeave = () => {
     setHovered(false);
     rectRef.current = null;
@@ -95,7 +79,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
   return (
     <article
       ref={setRefs}
-      className="relative w-full [--plate-w:min(34vw,340px)] min-[1200px]:[--plate-w:min(28vw,410px)] h-[78svh] min-h-[540px] max-h-[760px] min-[810px]:max-h-none min-[810px]:h-[100svh] min-[810px]:min-h-[680px] overflow-hidden bg-[#1C1B19] text-[#F5F3EF]"
+      className="relative w-full [--plate-w:min(34vw,50svh)] min-[1200px]:[--plate-w:min(31vw,50svh,520px)] min-[810px]:h-[100svh] min-[810px]:min-h-[680px] overflow-hidden bg-[#1C1B19] text-[#F5F3EF]"
     >
       <a
         {...linkProps(project.slug)}
@@ -112,45 +96,31 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         {/* Diffuse Blurred Photographic Atmosphere (enlarged so soft edges stay outside frame) */}
         <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
           <ParallaxMedia distance={90} className="absolute inset-0">
-            {/* Blurred at a quarter of the size and scaled back up: the same
-                soft field for a sixteenth of the filter cost, which is what
-                kept scrolling smooth on phones. */}
-            <div className="absolute left-0 top-0 h-1/4 w-1/4 origin-top-left" style={{ transform: "scale(4)" }}>
-              <img
-                src={backdropSrc}
-                alt=""
-                loading={index === 0 ? "eager" : "lazy"}
-                decoding="async"
-                draggable={false}
-                className="h-full w-full select-none object-cover"
-                style={{
-                  transform: "scale(1.3)",
-                  filter: "blur(14px) brightness(0.68) saturate(1.08)",
-                }}
-              />
-            </div>
+            <SoftBackdrop src={project.image} className="scale-[1.3]" />
           </ParallaxMedia>
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(to bottom, rgba(13,13,12,0.12) 0%, rgba(13,13,12,0.06) 55%, rgba(13,13,12,0.38) 100%)",
+                "linear-gradient(to bottom, rgba(20,19,18,0.5) 0%, rgba(20,19,18,0.46) 50%, rgba(20,19,18,0.72) 100%)",
             }}
           />
         </div>
 
         {/* Central Sharp Portrait Editorial Plate (zero border radius, no shadow, warm placeholder surface) */}
-        <motion.div
-          className="parallax-layer relative z-10 flex min-h-0 w-full flex-1 items-center justify-center pt-14 min-[810px]:w-auto min-[810px]:flex-none min-[810px]:pt-0"
-          style={reducedMotion ? undefined : { y: plateY }}
+        <ScrubLayer
+          target={articleRef}
+          offset={PASSING}
+          y={[travel, -travel]}
+          className="parallax-layer relative z-10 flex w-full items-center justify-center pt-16 min-[810px]:w-auto min-[810px]:pt-0"
         >
         <div
           ref={plateRef}
           data-project-index={index}
-          className="relative z-10 aspect-[3/4] h-auto max-h-full w-[66vw] max-w-[300px] overflow-hidden bg-[#ECE9E3] min-[810px]:max-h-none min-[810px]:w-[var(--plate-w)] min-[810px]:max-w-none"
+          className="relative z-10 aspect-[3/4] h-auto w-[80vw] max-w-[380px] overflow-hidden bg-[#ECE9E3] min-[810px]:w-[var(--plate-w)] min-[810px]:max-w-none"
           style={{
             opacity: 1,
-            transform: visible ? undefined : "translate3d(0, 14px, 0)",
+            transform: visible ? undefined : "translateY(14px)",
             transition: reducedMotion
               ? "none"
               : hovered
@@ -163,7 +133,7 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
             srcSet={srcSetFor(project.image)}
             /* The 3:4 plate crops a 16:9 frame, so the source must be ~1.8x
                wider than the plate itself to stay sharp. */
-            sizes="(min-width: 1200px) 740px, (min-width: 810px) 610px, 560px"
+            sizes="(min-width: 1200px) 860px, (min-width: 810px) 650px, 680px"
             alt={project.alt}
             loading={index === 0 ? "eager" : "lazy"}
             fetchPriority={index === 0 ? "high" : "low"}
@@ -181,11 +151,11 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
             }}
           />
         </div>
-        </motion.div>
+        </ScrubLayer>
 
         {/* Flanking Title (Left) & Year (Right) */}
-        <div className="pointer-events-none relative z-20 flex w-full items-baseline justify-between gap-4 editorial-gutter pt-6 min-[810px]:absolute min-[810px]:inset-0 min-[810px]:items-center min-[810px]:pt-0">
-          <h3 className="font-normal text-[20px] min-[810px]:text-[24px] min-[1200px]:text-[28px] leading-[1.15] tracking-[-0.02em] text-[#F5F3EF]">
+        <div className="pointer-events-none relative z-20 flex w-full items-baseline justify-between gap-4 editorial-gutter pt-10 min-[810px]:absolute min-[810px]:inset-0 min-[810px]:items-center min-[810px]:pt-0">
+          <h3 className="text-balance text-[40px] leading-[0.95] tracking-[-0.04em] text-[#F5F3EF] min-[810px]:max-w-[calc(50vw-var(--plate-w)/2-44px)] min-[810px]:text-[clamp(36px,4.9vw,84px)]">
             {project.title}
           </h3>
           <p className="type-micro tabular-nums text-[#F5F3EF]">
@@ -196,22 +166,28 @@ const ProjectPresentation: React.FC<ProjectPlateProps> = ({
         {/* Discipline and summary. Desktop: a narrow column under the title
             whose last line sits 32px above the plate's bottom edge, riding the same
             parallax so the two stay level. Phones: below the title. */}
-        <motion.div
+        <ScrubLayer
+          target={articleRef}
+          offset={PASSING}
+          y={[travel, -travel]}
           className="pointer-events-none absolute left-0 z-20 hidden editorial-gutter min-[810px]:block"
-          style={{ top: "calc(50% + var(--plate-w) * 2 / 3)", ...(reducedMotion ? {} : { y: plateY }) }}
+          style={{ top: "calc(50% + var(--plate-w) * 2 / 3)" }}
         >
           <div
             className="flex translate-y-[calc(-100%-32px)] flex-col gap-2.5"
             style={{ width: "min(300px, calc(50vw - var(--plate-w) / 2 - 20px - 40px))" }}
           >
             <span className="type-micro text-[#F5F3EF]">{project.category}</span>
-            <p className="type-small leading-[1.5] text-[#F5F3EF]/70 text-pretty">{project.description}</p>
+            <p className="type-small leading-[1.5] text-[#F5F3EF]/80 text-pretty">{project.description}</p>
           </div>
-        </motion.div>
+        </ScrubLayer>
 
-        <div className="pointer-events-none relative z-20 flex w-full flex-col gap-1.5 editorial-gutter pb-6 pt-2.5 min-[810px]:hidden">
-          <span className="type-micro text-[#F5F3EF]">{project.category}</span>
-          <p className="type-small max-w-[42ch] leading-[1.45] text-[#F5F3EF]/70 line-clamp-2">{project.description}</p>
+        <div className="pointer-events-none relative z-20 flex w-full flex-col gap-2.5 editorial-gutter pb-16 pt-4 min-[810px]:hidden">
+          <span className="flex items-baseline justify-between gap-4">
+            <span className="type-micro text-[#F5F3EF]">{project.category}</span>
+            <span aria-hidden="true" className="type-micro text-[#F5F3EF]">{viewLabel}</span>
+          </span>
+          <p className="type-small max-w-[42ch] leading-[1.45] text-pretty text-[#F5F3EF]/80">{project.description}</p>
         </div>
       </a>
     </article>

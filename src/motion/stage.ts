@@ -17,6 +17,12 @@ export function markPreloaded() {
 
 export const isPreloaded = () => preloaded;
 
+/** Runs once the preloader has lifted (straight away if it already has). */
+export function onPreloaded(cb: () => void) {
+  if (preloaded) cb();
+  else listeners.add(cb);
+}
+
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);

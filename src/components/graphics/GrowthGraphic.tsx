@@ -1,5 +1,6 @@
 import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
 import React, { useEffect, useId, useRef } from "react";
+import { fontsReady } from "../../motion/fonts";
 import { Canvas, LiveText, Micro, PALETTES, Panel, useSeg, type GraphicProps, type GraphicStep, type Palette } from "./shared";
 
 /* Marketing, as Lett Health happened: the positioning line types itself
@@ -73,7 +74,7 @@ export const GrowthGraphic: React.FC<GraphicProps> = ({ progress: p, tone = "lig
       if (r2.current) w2.set(r2.current.getComputedTextLength());
     };
     measure();
-    document.fonts?.ready.then(measure).catch(() => {});
+    void fontsReady().then(measure);
   }, [w1, w2]);
   const SPLIT = 0.56;
   const step = (f: number, n: number) => Math.floor(Math.min(Math.max(f, 0), 1) * n) / n;

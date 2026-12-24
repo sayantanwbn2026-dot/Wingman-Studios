@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { useContent } from "../cms/content";
+import { fontsReady } from "../motion/fonts";
 import { markPreloaded } from "../motion/stage";
 import { outputDelay, scheduleOpening } from "../motion/openingSound";
 
@@ -156,7 +157,7 @@ function run(node: HTMLElement) {
   void Promise.race([
     (async () => {
       await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-      await Promise.all([document.fonts?.ready.catch(() => undefined), ...firstScreenMedia().map(mediaReady)]);
+      await Promise.all([fontsReady(), ...firstScreenMedia().map(mediaReady)]);
     })(),
     wait(Math.max(0, MAX_MS - (performance.now() - t0))),
   ]).then(() => {

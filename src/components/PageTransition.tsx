@@ -14,32 +14,29 @@ export const PageTransition: React.FC = () => {
   const content = useContent();
   const dest = routeMeta(to, content);
 
-  const clipPath =
-    phase === "cover"
-      ? "inset(0% 0 0 0)"
-      : phase === "reveal"
-      ? "inset(0 0 100% 0)"
-      : "inset(100% 0 0 0)";
-
+  // A sheet sliding up while what's on it slides down by the same amount: it
+  // looks like a clean wipe with still contents, and the graphics chip can run
+  // it alone while the next page is being put together underneath.
+  const at = phase === "cover" ? 0 : phase === "reveal" ? -100 : 100;
   const transition =
-    phase === "cover"
-      ? `clip-path ${COVER_MS}ms cubic-bezier(0.76, 0, 0.24, 1)`
-      : phase === "reveal"
-      ? `clip-path ${REVEAL_MS}ms cubic-bezier(0.76, 0, 0.24, 1)`
-      : "none";
+    phase === "idle" ? "none" : `transform ${phase === "cover" ? COVER_MS : REVEAL_MS}ms cubic-bezier(0.76, 0, 0.24, 1)`;
 
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[9300] flex flex-col justify-between bg-[#0D0D0C] py-5 text-[#F5F3EF] editorial-gutter"
+      className="fixed inset-0 z-[9300] overflow-hidden bg-[#0D0D0C] text-[#F5F3EF]"
       style={{
-        clipPath,
+        transform: `translateY(${at}%)`,
         transition,
         visibility: phase === "idle" ? "hidden" : "visible",
         // Only blocks clicks while covering; as it lifts, the page is live.
         pointerEvents: phase === "cover" ? "auto" : "none",
       }}
     >
+      <div
+        className="editorial-gutter flex h-full flex-col justify-between py-5"
+        style={{ transform: `translateY(${-at}%)`, transition }}
+      >
       <div className="flex items-center justify-between">
         <span className="type-micro">{content.settings.wordmarkSmall}</span>
         <span className="type-micro text-[#A9A59D]">{content.ui.transition.corner}</span>
@@ -52,7 +49,7 @@ export const PageTransition: React.FC = () => {
             <span
               className="block"
               style={{
-                transform: phase === "cover" ? "translate3d(0,0,0)" : "translate3d(0,105%,0)",
+                transform: phase === "cover" ? "none" : "translateY(105%)",
                 transition:
                   phase === "cover" ? "transform 420ms cubic-bezier(0.22, 1, 0.36, 1) 60ms" : "none",
               }}
@@ -62,6 +59,7 @@ export const PageTransition: React.FC = () => {
           </span>
         </div>
         <WingMark className="mb-2 w-[72px] text-[#8E9A8B] min-[810px]:w-[112px]" />
+      </div>
       </div>
     </div>
   );

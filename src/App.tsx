@@ -1,34 +1,21 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React, { useEffect, useState } from "react";
 import { CustomCursor } from "./components/CustomCursor";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { BackToTop } from "./components/BackToTop";
-import { CommandPalette } from "./components/CommandPalette";
+import { CommandPalette, loadSearch } from "./components/CommandPalette";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { MenuOverlay } from "./components/MenuOverlay";
 import { PageTransition } from "./components/PageTransition";
 import { Preloader } from "./components/Preloader";
-import { AboutPage } from "./pages/AboutPage";
-import { CaseStudyPage } from "./pages/CaseStudyPage";
-import { ContactPage } from "./pages/ContactPage";
-import { HomePage } from "./pages/HomePage";
-import { LegalPage } from "./pages/LegalPage";
-import { NotFoundPage } from "./pages/NotFoundPage";
-import { ServicesPage } from "./pages/ServicesPage";
-import { WorkPage } from "./pages/WorkPage";
+import { loadRestWhenIdle, usePage } from "./pages";
 import { setRouteWarmer, usePath } from "./router";
 import { srcSetFor } from "./cms/images";
 import { resolve, routeMeta, type Route } from "./routes";
 import { useContent } from "./cms/content";
 import { ScrollProgressBar } from "./motion/primitives";
+import { onPreloaded } from "./motion/stage";
 import { useSmoothScroll } from "./motion/useSmoothScroll";
-
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 60_000, refetchOnWindowFocus: false },
-  },
-});
 
 export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,6 +66,9 @@ export function App() {
     return () => setRouteWarmer(null);
   }, [content]);
 
+  // Everything else the visitor might open next, once this page has settled.
+  useEffect(() => onPreloaded(() => void window.setTimeout(() => loadRestWhenIdle([loadSearch]), 2500)), []);
+
   // Land on a section when the page is opened with one in the URL (/#faq).
   useEffect(() => {
     const id = window.location.hash.slice(1);
@@ -91,7 +81,6 @@ export function App() {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
     <div className="min-h-screen w-full bg-[#F5F3EF] text-[#2A2926]">
       {/* Accessible Skip Link */}
       <a
@@ -121,36 +110,21 @@ export function App() {
       {/* The page itself. Keyed by path so each page mounts fresh (its own
           scroll-linked measurements, reveals and timers) under the curtain. */}
       <React.Fragment key={path}>
-        <ErrorBoundary>{renderPage(resolve(path, content.projects.map((p) => p.slug)))}</ErrorBoundary>
+        <ErrorBoundary><Page route={resolve(path, content.projects.map((p) => p.slug))} /></ErrorBoundary>
       </React.Fragment>
 
       {/* 9. Shared Contact Footer */}
       <ErrorBoundary><Footer /></ErrorBoundary>
       <BackToTop hidden={menuOpen} />
     </div>
-    </QueryClientProvider>
   );
 }
 
-function renderPage(r: Route) {
-  switch (r.kind) {
-    case "home":
-      return <HomePage />;
-    case "work":
-      return <WorkPage />;
-    case "case":
-      return <CaseStudyPage slug={r.slug} />;
-    case "services":
-      return <ServicesPage />;
-    case "about":
-      return <AboutPage />;
-    case "contact":
-      return <ContactPage />;
-    case "legal":
-      return <LegalPage doc={r.doc} />;
-    default:
-      return <NotFoundPage />;
-  }
-}
+const Page: React.FC<{ route: Route }> = ({ route }) => {
+  const View = usePage(route.kind);
+  // Holds the page's place for the moment its file takes to arrive.
+  if (!View) return <main id="main-content" className="min-h-[100svh] w-full" />;
+  return <View slug={route.kind === "case" ? route.slug : ""} doc={route.kind === "legal" ? route.doc : "privacy"} />;
+};
 
 export default App;

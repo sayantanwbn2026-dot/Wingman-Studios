@@ -1,4 +1,4 @@
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import React, { useRef } from "react";
 import { CountUp } from "@/components/ui/count-up";
@@ -25,7 +25,7 @@ import { ExpandingPlate, MaskedTitle, ScrubText, SectionHead, StickyChapters, TY
 import { Plate } from "../components/Plate";
 import { RollingText } from "../components/RollingText";
 import { useReducedMotion } from "../hooks/useStudioUtils";
-import { EASE_EDITORIAL, ParallaxMedia, Reveal } from "../motion/primitives";
+import { EASE_EDITORIAL, ParallaxMedia, Reveal, ScrubLayer } from "../motion/primitives";
 import { linkProps } from "../router";
 import { paren } from "../cms/text";
 
@@ -106,7 +106,7 @@ const Cover: React.FC<{ c: Project; index: number; total: number }> = ({ c, inde
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-12 pt-20 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16 min-[810px]:pt-32">
         <div className="hidden min-[810px]:col-span-4 min-[810px]:block" />
         <div className="flex flex-col gap-8 min-[810px]:col-span-8">
-          <MaskedTitle id="page-heading" text={c.title} onMount delay={0.1} className="text-[#2A2926]" />
+          <MaskedTitle id="page-heading" text={c.title} delay={0.1} className="text-[#2A2926]" />
           {c.headline ? (
             <Reveal delay={0.3}>
               <p className="type-lead max-w-[46ch] text-[#6E6B64]">{c.headline}</p>
@@ -208,7 +208,7 @@ const Gallery: React.FC<{ b: GalleryBlock; title: string }> = ({ b, title }) => 
           {b.pair.slice(0, 2).map((g, i) => (
             <figure key={i + g.image} className={i === 0 ? "min-[810px]:col-span-7" : "min-[810px]:col-span-5 min-[810px]:mt-[18vh]"}>
               <ParallaxMedia distance={i === 0 ? 60 : 110} className={`w-full bg-[#ECE9E3] ${i === 0 ? "aspect-[4/5]" : "aspect-[3/4]"}`}>
-                <Plate src={g.image} alt={g.alt} sizes="(min-width: 810px) 58vw, 100vw" className="h-full w-full" />
+                <Plate src={g.image} alt={g.alt} sizes={`(min-width: 810px) ${i === 0 ? 129 : 97}vw, 100vw`} className="h-full w-full" />
               </ParallaxMedia>
               {b.captions ? (
                 <figcaption className="flex items-baseline gap-3 pt-3">
@@ -257,7 +257,7 @@ const ImagePair: React.FC<{ b: ImagePairBlock }> = ({ b }) => {
       {b.items.map((g, i) => (
         <figure key={i + g.image}>
           <ParallaxMedia distance={i % 2 ? 90 : 50} className="aspect-[4/5] w-full bg-[#ECE9E3]">
-            <Plate src={g.image} alt={g.alt} sizes="(min-width: 810px) 50vw, 100vw" className="h-full w-full" />
+            <Plate src={g.image} alt={g.alt} sizes="(min-width: 810px) 111vw, 100vw" className="h-full w-full" />
           </ParallaxMedia>
           {g.caption ? (
             <figcaption className="flex items-baseline gap-3 pt-3">
@@ -308,17 +308,12 @@ const Results: React.FC<{ b: ResultsBlock }> = ({ b }) => (
 
 /* The same cell as the home page's Results: count, rule, label. */
 const ResultCell: React.FC<{ r: ResultItem; i: number }> = ({ r, i }) => {
-  const reduced = useReducedMotion();
   return (
-    <motion.div
-      className="group relative flex min-h-[220px] flex-col justify-between border-b border-[#DEDAD3] p-5 transition-colors duration-500 hover:bg-[#ECE9E3] min-[810px]:min-h-[280px] min-[810px]:p-7 min-[810px]:[&:not(:last-child)]:border-r"
-      initial={reduced ? false : "hidden"}
-      whileInView="shown"
-      viewport={{ once: true, amount: 0.4 }}
-      variants={{
-        hidden: { opacity: 0, y: 18 },
-        shown: { opacity: 1, y: 0, transition: { duration: 0.8, delay: i * 0.08, ease: EASE_EDITORIAL } },
-      }}
+    <Reveal
+      y={18}
+      duration={0.8}
+      delay={i * 0.08}
+      className="group relative flex min-h-[188px] flex-col justify-between border-b border-[#DEDAD3] px-0 py-5 transition-colors duration-500 hover:bg-[#ECE9E3] min-[810px]:min-h-[280px] min-[810px]:p-7 min-[810px]:[&:not(:last-child)]:border-r"
     >
       <div className="flex items-baseline justify-between">
         <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
@@ -333,14 +328,11 @@ const ResultCell: React.FC<{ r: ResultItem; i: number }> = ({ r, i }) => {
           className={`block ${TYPE.number} text-[#2A2926]`}
         />
         <div className="relative h-px w-full overflow-hidden bg-[#DEDAD3]">
-          <motion.div
-            className="absolute inset-0 origin-left bg-[#2A2926]"
-            variants={{ hidden: { scaleX: 0 }, shown: { scaleX: 1, transition: { duration: 1.4, delay: 0.2 + i * 0.1, ease: EASE_EDITORIAL } } }}
-          />
+          <div className="wm-draw absolute inset-0 bg-[#2A2926]" />
         </div>
         <span className="type-small text-[#2A2926]">{r.label}</span>
       </div>
-    </motion.div>
+    </Reveal>
   );
 };
 
@@ -385,17 +377,18 @@ const VideoSection: React.FC<{ b: VideoBlock }> = ({ b }) =>
     </figure>
   ) : null;
 
+const ARRIVING = ["start end", "end end"] as const;
+
 /* Next project: the plate opens and the title rises as you reach the end of
    the page, and a rule fills to show you've arrived. One click carries on. */
 const NextProject: React.FC<{ next: Project; index: number; total: number }> = ({ next, index, total }) => {
   const reduced = useReducedMotion();
   const L = useContent().work.caseStudy;
   const ref = useRef<HTMLElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const p = useSpring(scrollYProgress, { stiffness: 180, damping: 36, mass: 0.4 });
-  const clip = useTransform(p, [0, 1], ["inset(22% 18% 22% 18%)", "inset(0% 0% 0% 0%)"]);
-  const imgScale = useTransform(p, [0, 1], [1.3, 1]);
-  const titleY = useTransform(p, [0, 1], [80, 0]);
+  const arriving = { target: ref, offset: ARRIVING, spring: { stiffness: 180, damping: 36, mass: 0.4 } };
+  // Four panels in the page's own colour draw back from the edges. Resizing a
+  // clip would repaint the whole photograph on every step.
+  const panel = "pointer-events-none absolute z-[1] bg-[#1C1B19]";
 
   return (
     <section ref={ref} aria-label={L.nextLabel} className="w-full bg-[#1C1B19] text-[#F5F3EF]">
@@ -407,20 +400,29 @@ const NextProject: React.FC<{ next: Project; index: number; total: number }> = (
           </span>
         </div>
         <div className="relative mt-8 h-[78svh] w-full overflow-hidden min-[810px]:h-[92svh]">
-          <motion.div className="absolute inset-0" style={reduced ? undefined : { clipPath: clip }}>
+          <div className="absolute inset-0">
             <Plate
               src={next.cover}
               alt={next.coverAlt}
               tone="dark"
               sizes="100vw"
               className="h-full w-full"
-              imgStyle={reduced ? undefined : { scale: imgScale }}
+              move={{ ...arriving, scale: [1.3, 1] }}
             />
             <span aria-hidden="true" className="absolute inset-0 bg-[#0D0D0C]/35 transition-colors duration-700 group-hover:bg-[#0D0D0C]/20" />
-          </motion.div>
-          <motion.div
-            className="editorial-gutter absolute inset-x-0 bottom-0 flex flex-col gap-4 pb-8 min-[810px]:pb-12"
-            style={reduced ? undefined : { y: titleY }}
+            {!reduced ? (
+              <>
+                <ScrubLayer {...arriving} scaleY={[1, 0]} aria-hidden="true" className={`${panel} inset-x-0 -top-px h-[22%] origin-top`} />
+                <ScrubLayer {...arriving} scaleY={[1, 0]} aria-hidden="true" className={`${panel} inset-x-0 -bottom-px h-[22%] origin-bottom`} />
+                <ScrubLayer {...arriving} scaleX={[1, 0]} aria-hidden="true" className={`${panel} inset-y-0 -left-px w-[18%] origin-left`} />
+                <ScrubLayer {...arriving} scaleX={[1, 0]} aria-hidden="true" className={`${panel} inset-y-0 -right-px w-[18%] origin-right`} />
+              </>
+            ) : null}
+          </div>
+          <ScrubLayer
+            {...arriving}
+            y={[80, 0]}
+            className="editorial-gutter absolute inset-x-0 bottom-0 z-[2] flex flex-col gap-4 pb-8 min-[810px]:pb-12"
           >
             <span className="type-micro text-[#F5F3EF]/80">{next.discipline}</span>
             <span className={`${TYPE.title} flex items-end justify-between gap-6`}>
@@ -431,11 +433,11 @@ const NextProject: React.FC<{ next: Project; index: number; total: number }> = (
               />
             </span>
             <span className="type-small max-w-[52ch] text-[#F5F3EF]/75">{next.outcome}</span>
-          </motion.div>
+          </ScrubLayer>
         </div>
         <div className="editorial-gutter pb-6 pt-5">
           <div className="relative h-px w-full overflow-hidden bg-[#F5F3EF]/15">
-            <motion.div className="absolute inset-0 origin-left bg-[#8E9A8B]" style={{ scaleX: reduced ? 1 : p }} />
+            <ScrubLayer {...arriving} scaleX={[0, 1]} className="absolute inset-0 origin-left bg-[#8E9A8B]" />
           </div>
         </div>
       </a>

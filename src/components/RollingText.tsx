@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { useInViewReveal, useReducedMotion } from "../hooks/useStudioUtils";
+import { fontsReady } from "../motion/fonts";
 import { usePreloaded } from "../motion/stage";
 
 interface RollingTextProps {
@@ -64,7 +65,7 @@ export const BrandWordmark: React.FC<BrandWordmarkProps> = ({
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(box);
-    document.fonts?.ready.then(measure).catch(() => undefined);
+    void fontsReady().then(() => box.isConnected && measure());
     return () => ro.disconnect();
   }, [fit, text, ref]);
 
@@ -82,7 +83,7 @@ export const BrandWordmark: React.FC<BrandWordmarkProps> = ({
             className="char-reveal"
             style={{
               transitionDelay: reducedMotion ? "0ms" : `${idx * 28}ms`,
-              transform: isShown ? "translate3d(0, 0%, 0)" : "translate3d(0, 104%, 0)",
+              transform: isShown ? "translateY(0%)" : "translateY(104%)",
             }}
           >
             {char === " " ? "\u00A0" : char}

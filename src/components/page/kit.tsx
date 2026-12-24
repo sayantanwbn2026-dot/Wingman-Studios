@@ -1,9 +1,10 @@
-import { motion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { motion, useTransform, type MotionValue } from "framer-motion";
 import React, { useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { PINNED_TOP, PINNED_WIDTH, usePinnedTail } from "../../hooks/usePinnedTail";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
-import { EASE_EDITORIAL, Reveal } from "../../motion/primitives";
+import { EASE_EDITORIAL, Reveal, ScrubLayer, useReveal } from "../../motion/primitives";
+import { useScrollProgress } from "../../motion/scroll";
 import { Plate } from "../Plate";
 import { paren } from "../../cms/text";
 
@@ -25,43 +26,34 @@ export const TYPE = {
 export const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /* Words rise out of their own masks, one after another — the same reveal the
-   home Services titles use. `onMount` plays it straight away (page covers);
-   otherwise it waits for the heading to come into view. */
+   home Services titles use. Plays the first time the heading is in view. */
 export const MaskedTitle: React.FC<{
   text: string;
   muted?: string;
   as?: "h1" | "h2" | "h3";
   id?: string;
   className?: string;
-  onMount?: boolean;
   delay?: number;
   /** Type size classes; defaults to TYPE.title. */
   size?: string;
-}> = ({ text, muted, as = "h1", id, className = "", onMount = false, delay = 0, size = TYPE.title }) => {
+}> = ({ text, muted, as = "h1", id, className = "", delay = 0, size = TYPE.title }) => {
   const reduced = useReducedMotion();
-  const Tag = motion[as];
+  const ref = useReveal<HTMLHeadingElement>(!reduced);
+  const Tag = as;
   const words = [
     ...text.split(" ").map((w) => ({ w, muted: false })),
     ...(muted ? muted.split(" ").map((w) => ({ w, muted: true })) : []),
   ];
-  const trigger = onMount ? { animate: "shown" } : { whileInView: "shown", viewport: { once: true, amount: 0.3 } };
+  const vars = { "--rd": `${delay}s` } as React.CSSProperties;
   return (
-    <Tag
-      id={id}
-      className={`${size} ${className}`}
-      initial={reduced ? false : "hidden"}
-      {...trigger}
-      variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.06, delayChildren: delay } } }}
-    >
+    <Tag ref={ref} id={id} className={`${reduced ? "" : "wm-words"} ${size} ${className}`} style={vars}>
       {words.map(({ w, muted: m }, i) => (
         <span key={i} className="inline-block overflow-hidden pb-[0.08em] align-top">
-          <motion.span
-            className={`inline-block ${m ? "opacity-45" : ""}`}
-            variants={{ hidden: { y: "105%" }, shown: { y: "0%", transition: { duration: 0.9, ease: EASE_EDITORIAL } } }}
-          >
+          <span className={`wm-word ${m ? "opacity-45" : ""}`} style={{ "--i": i } as React.CSSProperties}>
             {w}
-            {i < words.length - 1 ? " " : ""}
-          </motion.span>
+            {/* Non-breaking: an ordinary space at the end of a box collapses. */}
+            {i < words.length - 1 ? "\u00a0" : ""}
+          </span>
         </span>
       ))}
     </Tag>
@@ -161,6 +153,9 @@ export const SectionHead: React.FC<{
   </div>
 );
 
+/* From its top edge entering the screen to reaching the top of it. */
+const FILLING = ["start end", "start start"] as const;
+
 /* A plate that opens from inset to full bleed as it rises into view, while
    the photograph settles inside it. Scale only, so it stays on the GPU. */
 export const ExpandingPlate: React.FC<{
@@ -172,26 +167,22 @@ export const ExpandingPlate: React.FC<{
   caption?: { label: string; text: string; aside?: string };
   eager?: boolean;
 }> = ({ src, alt, caption, eager }) => {
-  const reduced = useReducedMotion();
   const ref = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start start"] });
-  const p = useSpring(scrollYProgress, { stiffness: 200, damping: 40, mass: 0.4 });
-  const frameScale = useTransform(p, [0, 1], [0.84, 1]);
-  const imageScale = useTransform(p, [0, 1], [1.28, 1.02]);
+  const arriving = { target: ref, offset: FILLING, spring: { stiffness: 200, damping: 40, mass: 0.4 } };
 
   return (
     <div ref={ref} className="w-full overflow-hidden">
       <figure>
-        <motion.div className="relative h-[72svh] w-full min-[810px]:h-[92svh]" style={reduced ? undefined : { scale: frameScale }}>
+        <ScrubLayer {...arriving} scale={[0.84, 1]} className="relative h-[72svh] w-full min-[810px]:h-[92svh]">
           <Plate
             src={src}
             alt={alt}
             sizes="100vw"
             eager={eager}
             className="h-full w-full"
-            imgStyle={reduced ? undefined : { scale: imageScale }}
+            move={{ ...arriving, scale: [1.28, 1.02] }}
           />
-        </motion.div>
+        </ScrubLayer>
         {caption ? (
           <figcaption className="editorial-gutter grid grid-cols-1 gap-3 pt-5 min-[810px]:grid-cols-12">
             <Reveal className="type-micro text-[#6E6B64] min-[810px]:col-span-4">{caption.label}</Reveal>
@@ -215,13 +206,13 @@ export const ExpandingPlate: React.FC<{
 export const ScrubText: React.FC<{ text: string; className?: string; dim?: number }> = ({ text, className = "", dim = 0.18 }) => {
   const reduced = useReducedMotion();
   const ref = useRef<HTMLParagraphElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.45"] });
+  const passed = useScrollProgress(ref, ["start 0.85", "end 0.45"]);
   const words = text.split(" ");
   if (reduced) return <p className={className}>{text}</p>;
   return (
     <p ref={ref} className={className}>
       {words.map((w, i) => (
-        <ScrubWord key={i} progress={scrollYProgress} range={[i / words.length, (i + 1) / words.length]} dim={dim}>
+        <ScrubWord key={i} progress={passed} range={[i / words.length, (i + 1) / words.length]} dim={dim}>
           {w}
           {i < words.length - 1 ? " " : ""}
         </ScrubWord>
@@ -298,7 +289,7 @@ export const StickyChapters: React.FC<{ chapters: Chapter[]; dark?: boolean }> =
                     src={x.image}
                     alt=""
                     tone={dark ? "dark" : "light"}
-                    sizes="40vw"
+                    sizes="89vw" /* 4:5 cut from a 16:9 photo */
                     className="h-full w-full"
                     imgClassName={`transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                       i === active || reduced ? "scale-100" : "scale-[1.12]"

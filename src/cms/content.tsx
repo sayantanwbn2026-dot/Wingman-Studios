@@ -80,7 +80,9 @@ export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const ctl = new AbortController();
     fetchRemote(ctl.signal)
       .then((r) => {
-        setRemote(r);
+        // Usually what this browser already has: then there is nothing to
+        // redraw. (Swapping in an equal copy rebuilt the whole page.)
+        setRemote((was) => (was && JSON.stringify(was) === JSON.stringify(r) ? was : r));
         writeCache(r);
       })
       .catch(() => undefined);

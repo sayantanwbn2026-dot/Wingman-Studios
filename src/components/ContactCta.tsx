@@ -1,4 +1,3 @@
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import React, { useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -6,23 +5,19 @@ import { Magnetic } from "@/components/ui/magnetic";
 import { VelocityMarquee } from "@/components/ui/velocity-marquee";
 import { useContent } from "../cms/content";
 import { isExternal, paren } from "../cms/text";
-import { useReducedMotion } from "../hooks/useStudioUtils";
-import { Reveal } from "../motion/primitives";
+import { Reveal, ScrubLayer } from "../motion/primitives";
 import { navigate } from "../router";
 
+const ARRIVING = ["start end", "end end"] as const;
 
 /* Closing chapter before the footer: a marquee of what we do that runs with the
    reader's scroll (faster as they scroll, reversing when they scroll back), then
    the one question the whole page has been building to. */
 export const ContactCta: React.FC = () => {
-  const reducedMotion = useReducedMotion();
   const { cta, settings, ui } = useContent();
   const DISCIPLINES = cta.marquee;
   const STUDIO_EMAIL = settings.email;
   const ref = useRef<HTMLElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end end"] });
-  const p = useSpring(scrollYProgress, { stiffness: 200, damping: 36 });
-  const headingY = useTransform(p, [0, 1], [60, 0]);
 
   return (
     <section
@@ -50,14 +45,15 @@ export const ContactCta: React.FC = () => {
         </Reveal>
 
         <div className="min-[810px]:col-span-8 flex flex-col items-start gap-10">
-          <motion.h2
+          <ScrubLayer target={ref} offset={ARRIVING} spring={{ stiffness: 200, damping: 36 }} y={[60, 0]}>
+          <h2
             id="cta-heading"
             className="max-w-[18ch] text-balance text-[clamp(40px,6vw,96px)] leading-[0.95] tracking-[-0.045em]"
-            style={reducedMotion ? undefined : { y: headingY }}
           >
             {/* The answer on its own line, never split after its first word. */}
             {cta.title} <span className="block text-[#8E9A8B]">{cta.muted}</span>
-          </motion.h2>
+          </h2>
+          </ScrubLayer>
 
           <Reveal delay={0.1} className="flex flex-wrap items-center gap-4">
             <Magnetic>

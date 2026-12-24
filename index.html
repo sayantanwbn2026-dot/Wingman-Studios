@@ -105,10 +105,27 @@
     <link rel="preconnect" href="https://framerusercontent.com" />
     <link rel="preconnect" href="https://api.fontshare.com" />
     <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+    <!-- The typeface arrives without holding up the first frame. Until then a
+         local face stands in, scaled to Switzer's own measurements, so nothing
+         moves when it takes over. -->
+    <script>
+      window.__wmFonts = new Promise(function (r) { window.__wmFontsIn = r; });
+    </script>
     <link
       href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'; __wmFontsIn()"
+      onerror="__wmFontsIn()"
     />
+    <noscript>
+      <link href="https://api.fontshare.com/v2/css?f[]=switzer@300,400,500&display=swap" rel="stylesheet" />
+    </noscript>
+    <style>
+      @font-face { font-family: "Switzer Fallback"; font-weight: 300; src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans"), local("Roboto"); size-adjust: 99.9%; ascent-override: 98.1%; descent-override: 25%; line-gap-override: 9%; }
+      @font-face { font-family: "Switzer Fallback"; font-weight: 400; src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans"), local("Roboto"); size-adjust: 101.2%; ascent-override: 96.9%; descent-override: 24.7%; line-gap-override: 8.9%; }
+      @font-face { font-family: "Switzer Fallback"; font-weight: 500; src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans"), local("Roboto"); size-adjust: 102.4%; ascent-override: 95.7%; descent-override: 24.4%; line-gap-override: 8.8%; }
+    </style>
   </head>
   <body class="bg-[#F5F3EF] text-[#2A2926] antialiased selection:bg-[#8E9A8B] selection:text-[#0D0D0C]">
     <div id="wm-boot" role="status" aria-label="%WM_BOOT_TITLE%" style="--wmb-fill: %WM_BOOT_FILL%">
@@ -135,7 +152,7 @@
         var b = document.getElementById("wm-boot");
         var typed = false;
         function type() { if (!typed) { typed = true; b.classList.add("wm-type"); } }
-        try { document.fonts.load('500 11px "Switzer"').then(type, type); } catch (e) { type(); }
+        try { window.__wmFonts.then(function () { return document.fonts.load('500 11px "Switzer"'); }).then(type, type); } catch (e) { type(); }
         setTimeout(type, 900);
 
         // Browsers let a page make sound only after a tap, click or key. If

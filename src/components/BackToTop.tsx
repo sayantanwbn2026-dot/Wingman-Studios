@@ -1,8 +1,9 @@
-import { useMotionValueEvent, useScroll } from "framer-motion";
 import { ArrowUp } from "lucide-react";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useReducedMotion } from "../hooks/useStudioUtils";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useContent } from "../cms/content";
+import { onPageScroll, pageMetrics } from "../motion/scroll";
 
 /* A small way home from deep in a long page. Appears after about two
    screens, steps aside near the footer (which has its own "Back to top"),
@@ -12,22 +13,27 @@ import { useContent } from "../cms/content";
 export const BackToTop: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
   const reduced = useReducedMotion();
   const { ui } = useContent();
-  const { scrollY } = useScroll();
+  const small = useMediaQuery("(max-width: 1023px)");
   const [show, setShow] = useState(false);
-  const last = useRef(0);
-  const goingUp = useRef(false);
-  useMotionValueEvent(scrollY, "change", (y) => {
-    const doc = document.documentElement;
-    const d = y - last.current;
-    if (Math.abs(d) > 6) goingUp.current = d < 0;
-    last.current = y;
-    const nearEnd = y + window.innerHeight > doc.scrollHeight - window.innerHeight * 0.9;
-    const small = window.matchMedia("(max-width: 1023px)").matches;
-    // Steps aside for bars that ride along the bottom (the estimate total).
-    const bar = small ? document.querySelector("[data-bottom-bar]")?.getBoundingClientRect() : null;
-    const barUp = !!bar && bar.top < window.innerHeight && bar.bottom > window.innerHeight - 90;
-    setShow(y > window.innerHeight * 2 && !nearEnd && !barUp && (!small || goingUp.current));
-  });
+
+  useEffect(() => {
+    let last = window.scrollY;
+    let goingUp = false;
+    return onPageScroll((y) => {
+      const d = y - last;
+      if (Math.abs(d) > 6) goingUp = d < 0;
+      last = y;
+      const { vh, max } = pageMetrics();
+      let on = y > vh * 2 && y < max - vh * 0.9 && (!small || goingUp);
+      // Steps aside for bars that ride along the bottom (the estimate total).
+      if (on && small) {
+        const bar = document.querySelector("[data-bottom-bar]")?.getBoundingClientRect();
+        if (bar && bar.top < vh && bar.bottom > vh - 90) on = false;
+      }
+      setShow(on);
+    });
+  }, [small]);
+
   const on = show && !hidden;
   return (
     <button

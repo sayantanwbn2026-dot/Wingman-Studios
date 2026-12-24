@@ -1,9 +1,8 @@
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Magnetic } from "@/components/ui/magnetic";
 import { useReducedMotion } from "../hooks/useStudioUtils";
-import { Reveal } from "../motion/primitives";
+import { Reveal, ScrubLayer } from "../motion/primitives";
 import { useContent } from "../cms/content";
 import { paren } from "../cms/text";
 
@@ -21,12 +20,16 @@ const fsElement = () => {
 const wantsLight = () =>
   typeof window !== "undefined" && window.matchMedia("(max-width: 1199px), (pointer: coarse)").matches;
 
+const OPENING = ["start end", "start 0.3"] as const;
+const OPENING_SPRING = { stiffness: 220, damping: 40, mass: 0.4 };
+
 /* Showreel: the 15-second "One Line." reel, between the selected works and the
    archive link. The frame opens from a narrow slot as it scrolls in; the video
    only plays while it's on screen, muted until the visitor asks for sound. */
 export const Showreel: React.FC = () => {
   const reducedMotion = useReducedMotion();
   const frameRef = useRef<HTMLDivElement | null>(null);
+  const slotRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   /* Sound is on by default. Browsers refuse to start a video with sound
@@ -52,10 +55,7 @@ export const Showreel: React.FC = () => {
   /* The frame opens from a narrow slot as it scrolls in. Two paper-coloured
      side panels slide away (transforms only) instead of animating a
      clip-path on the video, which forced a repaint of every frame. */
-  const { scrollYProgress } = useScroll({ target: frameRef, offset: ["start end", "start 0.3"] });
-  const p = useSpring(scrollYProgress, { stiffness: 220, damping: 40, mass: 0.4 });
-  const curtain = useTransform(p, [0, 1], [1, 0]);
-  const scale = useTransform(p, [0, 1], [0.97, 1]);
+  const opening = { target: slotRef, offset: OPENING, spring: OPENING_SPRING };
 
   useEffect(() => {
     const frame = frameRef.current;
@@ -129,19 +129,32 @@ export const Showreel: React.FC = () => {
     };
   }, []);
 
-  /* Progress hairline follows the video clock; written to the DOM, not state. */
+  /* The progress hairline is a browser animation as long as the video, set to
+     the video's clock whenever that starts, stops or jumps, so it runs in step
+     without any script per frame. */
   useEffect(() => {
-    let raf = 0;
-    const tick = () => {
-      const v = videoRef.current;
-      if (v && barRef.current && v.duration) {
-        barRef.current.style.transform = `scaleX(${(v.currentTime / v.duration).toFixed(4)})`;
-      }
-      raf = requestAnimationFrame(tick);
+    const v = videoRef.current;
+    const bar = barRef.current;
+    if (!v || !bar || !near) return;
+    let line: Animation | null = null;
+    const sync = () => {
+      if (!Number.isFinite(v.duration) || v.duration <= 0) return;
+      line ??= bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], {
+        duration: v.duration * 1000,
+        iterations: Infinity,
+      });
+      line.currentTime = v.currentTime * 1000;
+      if (v.paused || v.readyState < 3) line.pause();
+      else line.play();
     };
-    if (playing) raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [playing]);
+    const events = ["loadedmetadata", "playing", "pause", "waiting", "seeked"] as const;
+    events.forEach((e) => v.addEventListener(e, sync));
+    sync();
+    return () => {
+      events.forEach((e) => v.removeEventListener(e, sync));
+      line?.cancel();
+    };
+  }, [near, reel.src]);
 
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
@@ -211,14 +224,25 @@ export const Showreel: React.FC = () => {
       </div>
 
       <div className="editorial-gutter flex justify-center">
-        <motion.div
-          ref={frameRef}
-          className="parallax-layer group relative aspect-[16/9] overflow-hidden bg-[#1C1B19]"
-          style={{
-            /* fit the viewport: as wide as the gutter allows, but never taller than the screen */
-            width: "min(100%, calc((100svh - 2 * var(--fit-pad, 40px)) * 16 / 9))",
-            ...(reducedMotion ? {} : { scale }),
-          }}
+        <div
+          ref={slotRef}
+          /* fit the viewport: as wide as the gutter allows, but never taller than the screen */
+          className="relative"
+          style={{ width: "min(100%, calc((100svh - 2 * var(--fit-pad, 40px)) * 16 / 9))" }}
+        >
+        {/* Opening curtains: in front of the frame, not on it, so its edge
+            never shows past them while it grows. */}
+        {!reducedMotion && !isFull ? (
+          <>
+            <ScrubLayer {...opening} scaleX={[1, 0]} aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-px z-10 w-[10%] origin-left bg-[#F5F3EF]" />
+            <ScrubLayer {...opening} scaleX={[1, 0]} aria-hidden="true" className="pointer-events-none absolute inset-y-0 -right-px z-10 w-[10%] origin-right bg-[#F5F3EF]" />
+          </>
+        ) : null}
+        <ScrubLayer
+          {...opening}
+          layerRef={frameRef}
+          scale={[0.97, 1]}
+          className="parallax-layer group relative aspect-[16/9] w-full overflow-hidden bg-[#1C1B19]"
         >
           <video
             ref={videoRef}
@@ -277,19 +301,12 @@ export const Showreel: React.FC = () => {
             </div>
           </div>
 
-          {/* Opening panels */}
-          {!reducedMotion && !isFull ? (
-            <>
-              <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 w-[8.5%] origin-left bg-[#F5F3EF]" style={{ scaleX: curtain }} />
-              <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-[8.5%] origin-right bg-[#F5F3EF]" style={{ scaleX: curtain }} />
-            </>
-          ) : null}
-
           {/* Progress hairline */}
           <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px] bg-[#F5F3EF]/15">
             <div ref={barRef} className="h-full w-full origin-left bg-[#F5F3EF]" style={{ transform: "scaleX(0)" }} />
           </div>
-        </motion.div>
+        </ScrubLayer>
+        </div>
       </div>
     </section>
   );

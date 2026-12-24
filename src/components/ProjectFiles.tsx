@@ -1,17 +1,20 @@
-import { AnimatePresence, motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { FrostedFolderLookbook } from "@/components/ui/frosted-folder-lookbook";
 import { useContent } from "../cms/content";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
-import { EASE_EDITORIAL, Reveal } from "../motion/primitives";
+import { EASE_EDITORIAL, Reveal, ScrubLayer } from "../motion/primitives";
 import { paren } from "../cms/text";
 
 /* Project Files: one folder per discipline on a dark table. The tabs swap which
    folder is out; the folder itself is the frosted-folder component, re-toned to
    the studio palette (see .wm-files overrides in index.css). As the section
    scrolls in, the table opens from a narrow slot to full bleed. */
+const OPENING = ["start end", "start 0.25"] as const;
+const OPENING_SPRING = { stiffness: 220, damping: 40, mass: 0.4 };
+
 /* Nothing to show until the CMS has at least one file. */
 export const ProjectFiles: React.FC = () => (useContent().projectFiles.items.length ? <ProjectFilesInner /> : null);
 
@@ -27,18 +30,11 @@ const ProjectFilesInner: React.FC = () => {
   const activeIndex = PROJECT_FILES.findIndex((f) => f.id === active.id);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress } = useScroll({
-    target: stageRef,
-    offset: ["start end", "start 0.25"],
-  });
-  const p = useSpring(scrollYProgress, { stiffness: 220, damping: 40, mass: 0.4 });
   // The table opens out from the middle. Two page-coloured curtains scale
   // away at the edges: transform only, so it stays cheap on phones (an
-  // animated clip-path repaints the whole frosted stage every frame).
-  const curtain = useTransform(p, [0, 1], [1, 0]);
-  const stageScale = useTransform(p, [0, 1], [0.96, 1]);
-  // The corner label waits for the curtains, so it is never half covered.
-  const labelOpacity = useTransform(p, [0.72, 1], [0, 1]);
+  // animated clip-path repaints the whole frosted stage every frame). The
+  // corner label waits for the curtains, so it is never half covered.
+  const opening = { target: stageRef, offset: OPENING, spring: OPENING_SPRING };
 
   // Direction of travel (1 = next, -1 = previous) so the incoming folder
   // slides in from the side it was asked for.
@@ -173,14 +169,23 @@ const ProjectFilesInner: React.FC = () => {
       </div>
 
       {/* The table */}
-      <motion.div
-        ref={stageRef}
+      <div ref={stageRef} className="relative">
+      {/* The curtains stand in front of the stage rather than on it, so no
+          hairline of the dark shows past them while it grows. */}
+      {reducedMotion ? null : (
+        <>
+          <ScrubLayer {...opening} scaleX={[1, 0]} aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-30 w-[11%] origin-left bg-[#F5F3EF]" />
+          <ScrubLayer {...opening} scaleX={[1, 0]} aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-30 w-[11%] origin-right bg-[#F5F3EF]" />
+        </>
+      )}
+      <ScrubLayer
+        {...opening}
+        scale={[0.96, 1]}
         id="project-files-stage"
         role="tabpanel"
         aria-label={`${active.label} project file`}
         data-cursor-label={isOpen ? pf.closeLabel : pf.openLabel}
         className="parallax-layer relative w-full overflow-hidden bg-[#1C1B19]"
-        style={reducedMotion ? undefined : { scale: stageScale }}
         onPointerEnter={() => {
           overStage.current = true;
         }}
@@ -188,16 +193,12 @@ const ProjectFilesInner: React.FC = () => {
           overStage.current = false;
         }}
       >
-        {reducedMotion ? null : (
-          <>
-            <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-20 w-[9%] origin-left bg-[#F5F3EF]" style={{ scaleX: curtain }} />
-            <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-20 w-[9%] origin-right bg-[#F5F3EF]" style={{ scaleX: curtain }} />
-          </>
-        )}
         {/* File label pinned to the table corner */}
-        <motion.div
+        <ScrubLayer
+          {...opening}
+          opacity={[0, 1]}
+          at={[0.72, 1]}
           className="pointer-events-none absolute left-0 right-0 top-0 z-10 editorial-gutter flex flex-col items-start gap-1.5 pt-5 min-[810px]:flex-row min-[810px]:items-center min-[810px]:justify-between"
-          style={reducedMotion ? undefined : { opacity: labelOpacity }}
         >
           <AnimatePresence mode="wait">
             <motion.span
@@ -214,7 +215,7 @@ const ProjectFilesInner: React.FC = () => {
           <span className="type-micro text-[#F5F3EF]/60">
             {touch ? (isOpen ? pf.hintSwipeClose : pf.hintSwipeOpen) : isOpen ? pf.hintEsc : pf.hintClick}
           </span>
-        </motion.div>
+        </ScrubLayer>
 
         {/* Carousel: previous / next, each named for the file it leads to */}
         {[-1, 1].map((d) => {
@@ -307,7 +308,8 @@ const ProjectFilesInner: React.FC = () => {
             />
           </motion.div>
         </AnimatePresence>
-      </motion.div>
+      </ScrubLayer>
+      </div>
     </section>
   );
 };

@@ -28,7 +28,7 @@ export const Statement: React.FC = () => {
           className="flex flex-col gap-3"
           style={{
             opacity: visible ? 1 : 0.96,
-            transform: visible ? "translate3d(0,0,0)" : "translate3d(0,10px,0)",
+            transform: visible ? "none" : "translateY(10px)",
             transition: reducedMotion
               ? "none"
               : "opacity 650ms linear, transform 750ms cubic-bezier(0.22, 1, 0.36, 1)",
@@ -43,7 +43,7 @@ export const Statement: React.FC = () => {
           className="min-[810px]:col-span-8 flex flex-col items-start gap-8"
           style={{
             opacity: visible ? 1 : 0.96,
-            transform: visible ? "translate3d(0,0,0)" : "translate3d(0,12px,0)",
+            transform: visible ? "none" : "translateY(12px)",
             transition: reducedMotion
               ? "none"
               : "opacity 700ms linear 80ms, transform 820ms cubic-bezier(0.22, 1, 0.36, 1) 80ms",

@@ -1,9 +1,10 @@
-import { motion, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useMotionValueEvent, useSpring, useTransform } from "framer-motion";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useContent } from "../cms/content";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
-import { Reveal } from "../motion/primitives";
+import { Reveal, ScrubLayer } from "../motion/primitives";
+import { useScrollProgress } from "../motion/scroll";
 import { paren } from "../cms/text";
 
 /* Process: on wide screens the chapter pins and locks — each scroll gesture
@@ -39,11 +40,8 @@ const HorizontalTrack: React.FC = () => {
     };
   }, []);
 
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end end"],
-  });
-  const smooth = useSpring(scrollYProgress, { stiffness: 200, damping: 36, mass: 0.35 });
+  const passed = useScrollProgress(sectionRef, ["start start", "end end"]);
+  const smooth = useSpring(passed, { stiffness: 200, damping: 36, mass: 0.35 });
   const x = useTransform(smooth, [0, 1], [0, -distance]);
   const fill = useTransform(smooth, [0.08, 0.96], [0, 1]);
 
@@ -350,11 +348,6 @@ const VerticalTimeline: React.FC = () => {
   const ph = home.process;
   const PROCESS_STEPS = process.items;
   const listRef = useRef<HTMLOListElement | null>(null);
-  const { scrollYProgress } = useScroll({
-    target: listRef,
-    offset: ["start 0.75", "end 0.6"],
-  });
-  const spine = useSpring(scrollYProgress, { stiffness: 200, damping: 36 });
 
   return (
     <section
@@ -372,10 +365,13 @@ const VerticalTimeline: React.FC = () => {
 
       <ol ref={listRef} className="relative flex flex-col gap-12 pl-8">
         <span aria-hidden="true" className="absolute bottom-0 left-[3px] top-0 w-px bg-[#F5F3EF]/15" />
-        <motion.span
+        <ScrubLayer
+          target={listRef}
+          offset={["start 0.75", "end 0.6"]}
+          spring={{ stiffness: 200, damping: 36 }}
+          scaleY={[0, 1]}
           aria-hidden="true"
           className="absolute bottom-0 left-[3px] top-0 w-px origin-top bg-[#F5F3EF]"
-          style={{ scaleY: spine }}
         />
         {PROCESS_STEPS.map((step) => (
           <Reveal as="li" key={step.number} className="relative flex flex-col gap-3">

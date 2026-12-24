@@ -250,13 +250,14 @@ export const ServicesPage: React.FC = () => {
           {MODELS.map((m, i) => (
             <StaggerItem
               key={i + m.title}
-              className="group flex flex-col justify-between gap-8 min-[810px]:min-h-[260px] min-[810px]:gap-10 border-b border-[#DEDAD3] p-5 transition-colors duration-500 hover:bg-[#ECE9E3] min-[810px]:p-7 min-[810px]:[&:not(:last-child)]:border-r"
+              className="group flex flex-col gap-8 min-[810px]:min-h-[280px] min-[810px]:gap-16 border-b border-[#DEDAD3] p-5 transition-colors duration-500 hover:bg-[#ECE9E3] min-[810px]:p-7 min-[810px]:[&:not(:last-child)]:border-r"
             >
               <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
-              <div className="flex flex-col gap-3">
+              {/* Titles share a line across the row, and so do the "best for" notes. */}
+              <div className="flex flex-1 flex-col gap-3">
                 <span className={`${TYPE.item} text-[#2A2926]`}>{m.title}</span>
                 <span className="type-body max-w-[40ch] text-[#6E6B64]">{m.text}</span>
-                <span className="type-micro pt-2 text-[#6E6B64] transition-colors duration-300 group-hover:text-[#2A2926]">
+                <span className="type-micro mt-auto pt-3 text-[#6E6B64] transition-colors duration-300 group-hover:text-[#2A2926]">
                   {sp.models.bestForLabel} · {m.best}
                 </span>
               </div>
@@ -322,7 +323,7 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
             {Graphic ? (
               <Graphic progress={progress} tone={dark ? "dark" : "light"} />
             ) : (
-              <Plate src={s.previewImage} alt={s.previewAlt} tone={dark ? "dark" : "light"} sizes="(min-width: 1024px) 40vw, 100vw" className="aspect-[4/5] w-full" />
+              <Plate src={s.previewImage} alt={s.previewAlt} tone={dark ? "dark" : "light"} sizes="(min-width: 1024px) 89vw, 100vw" className="aspect-[4/5] w-full" />
             )}
           </div>
         </div>

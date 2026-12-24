@@ -76,7 +76,7 @@ const StoryInner: React.FC = () => {
                       src={x.image}
                       alt=""
                       tone="dark"
-                      sizes="34vw"
+                      sizes="76vw" /* 4:5 cut from a 16:9 photo */
                       className="h-full w-full"
                       imgClassName={`transition-transform duration-[1.4s] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         i === active || reduced ? "scale-100" : "scale-[1.12]"
