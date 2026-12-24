@@ -170,23 +170,26 @@ export const Hero: React.FC = () => {
         })}
       </ScrubLayer>
 
-      {/* Subtle Bottom Vignette (never an opaque card) */}
+      {/* Shade under the words, never an opaque card. The small type is 4.5:1 or
+          better on a near-white photograph, so any picture set in the CMS holds.
+          Its height follows the words, not the window: the wordmark grows with
+          the width, and the line above it has to stay in the deep half. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[54%]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-[calc(200px+25vw)] max-h-full"
         style={{
           background:
-            "linear-gradient(to top, rgba(13, 13, 12, 0.52) 0%, rgba(13, 13, 12, 0.16) 52%, rgba(13, 13, 12, 0) 100%)",
+            "linear-gradient(to top, rgba(13, 13, 12, 0.7) 0%, rgba(13, 13, 12, 0.62) 26%, rgba(13, 13, 12, 0.585) 53%, rgba(13, 13, 12, 0.37) 67%, rgba(13, 13, 12, 0.15) 82%, rgba(13, 13, 12, 0.04) 93%, rgba(13, 13, 12, 0) 100%)",
         }}
       />
 
-      {/* A breath of shade behind the header, so it reads on a pale photograph. */}
+      {/* The same behind the header. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-[140px]"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-[150px]"
         style={{
           background:
-            "linear-gradient(to bottom, rgba(13, 13, 12, 0.46) 0%, rgba(13, 13, 12, 0.18) 55%, rgba(13, 13, 12, 0) 100%)",
+            "linear-gradient(to bottom, rgba(13, 13, 12, 0.62) 0%, rgba(13, 13, 12, 0.55) 30%, rgba(13, 13, 12, 0.36) 48%, rgba(13, 13, 12, 0.14) 70%, rgba(13, 13, 12, 0.04) 87%, rgba(13, 13, 12, 0) 100%)",
         }}
       />
 
@@ -269,7 +272,7 @@ export const Hero: React.FC = () => {
               type="button"
               onClick={goToPrev}
               aria-label={hero.prevLabel}
-              className="type-micro min-h-[40px] min-w-[40px] cursor-pointer px-1 text-[#F5F3EF]/75 hover:text-[#F5F3EF] transition-colors"
+              className="type-micro min-h-[40px] min-w-[40px] cursor-pointer px-1 text-[#F5F3EF]/88 hover:text-[#F5F3EF] transition-colors"
             >
               {hero.prevLabel}
             </button>
@@ -280,7 +283,7 @@ export const Hero: React.FC = () => {
               type="button"
               onClick={goToNext}
               aria-label={hero.nextLabel}
-              className="type-micro min-h-[40px] min-w-[40px] cursor-pointer px-1 text-[#F5F3EF]/75 hover:text-[#F5F3EF] transition-colors"
+              className="type-micro min-h-[40px] min-w-[40px] cursor-pointer px-1 text-[#F5F3EF]/88 hover:text-[#F5F3EF] transition-colors"
             >
               {hero.nextLabel}
             </button>

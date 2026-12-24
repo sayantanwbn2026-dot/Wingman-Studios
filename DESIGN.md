@@ -296,6 +296,7 @@ The rule: **while a thumb is scrolling, the page runs as little script as possib
 - **Cursor labels** on things you can open: `data-cursor-label="Read"`, `"Open file"`, `"Let's talk"`.
 - **Pointer previews** only with a fine pointer at ≥1024px (`(hover: hover) and (pointer: fine)`). Touch devices get a version that doesn't depend on hover (Work opens on Grid on every device; List is a toggle away).
 - **Swipe on touch:** where a click opens and closes something, touch adds a horizontal swipe for the same action — Project Files opens on swipe left and closes on swipe right. The element sets `touch-action: pan-y` so vertical scrolling stays native, needs ~56px of mostly horizontal travel (less for a quick flick), and swallows the tap that ends a swipe. Hints change to match the device ("Swipe left to open" vs. "Click the folder").
+- **Words on the hero photographs** sit on two shades (`Hero.tsx`), sized to the words, that hold small type at 4.5:1 on a near-white picture. Check any change against a pale slide, not only a dark one.
 - **Swipe** also turns the hero's slides and the client quotes (`hooks/useSwipe.ts`).
 - **Press:** on touch, whatever is pressed dims at once (`index.css`, TOUCH). `data-press="none"` opts out.
 - **Hover:** text links roll; rows fill with `#ECE9E3` and nudge their title 8px right; arrows slide in.
