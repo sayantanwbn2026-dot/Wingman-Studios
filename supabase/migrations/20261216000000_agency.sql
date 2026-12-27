@@ -103,6 +103,9 @@ begin
   if public.is_cms_admin() then
     return new;
   end if;
+  -- Dated here, or a back-dated brief would slip past the hourly limits.
+  new.created_at := now();
+  new.updated_at := now();
   new.status := 'new';
   new.value := null;
   new.next_action := null;
@@ -145,5 +148,6 @@ revoke all on public.leads, public.lead_activity, public.client_projects from an
 grant insert (name, email, company, needs, budget, timeline, message, source, page, referrer, utm) on public.leads to anon;
 grant select, insert, update, delete on public.leads, public.client_projects to authenticated;
 grant select, insert, delete on public.lead_activity to authenticated;
-revoke all on function public.guard_public_lead() from public;
-revoke all on function public.log_lead_status() from public;
+-- Triggers still run; they just can't be called through the API.
+revoke all on function public.guard_public_lead() from public, anon, authenticated;
+revoke all on function public.log_lead_status() from public, anon, authenticated;
