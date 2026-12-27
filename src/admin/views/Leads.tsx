@@ -29,11 +29,11 @@ const label = (s: LeadStatus) => LEAD_STATUSES.find((x) => x.id === s)?.label ??
 const today = () => new Date().toISOString().slice(0, 10);
 const OPEN: LeadStatus[] = ["new", "contacted", "call", "proposal"];
 
-export const SetupNote: React.FC<{ what: string }> = ({ what }) => (
+export const SetupNote: React.FC<{ what: string; file?: string; adds?: string }> = ({ what, file = "20261216000000_agency.sql", adds = "the leads and client-project tables" }) => (
   <div className="mt-8 border border-[#DEDAD3] bg-[#FBFAF7] p-5">
     <p className="text-[17px] tracking-[-0.01em] text-[#2A2926]">{what} need one more step in Supabase</p>
     <p className="type-small pt-2 text-[#6E6B64]">
-      Run <code className="bg-[#ECE9E3] px-1">supabase/migrations/20261216000000_agency.sql</code> once in the Supabase SQL editor (or <code className="bg-[#ECE9E3] px-1">supabase db push</code>). It adds the leads and client-project tables, open to editors only. Then reload this page.
+      Run <code className="bg-[#ECE9E3] px-1">supabase/migrations/{file}</code> once in the Supabase SQL editor (or <code className="bg-[#ECE9E3] px-1">supabase db push</code>). It adds {adds}, open to editors only. Then reload this page.
     </p>
   </div>
 );

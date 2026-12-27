@@ -401,4 +401,4 @@ All content lives in the CMS (`/admin`, see `CMS.md`). Components never hold cop
 - Add a hint in `src/admin/schema.ts` if the field needs a friendly label, help text or a special editor (image, video, link, project picker, select).
 - New project-page layouts are new block types: add the type in `src/cms/types.ts`, a renderer in `CaseStudyPage.tsx`, and a template and description in `schema.ts`.
 
-The CMS follows this design system: Switzer only, the same palette and type classes, hairlines, square corners, sage only for live/saved states.
+The CMS follows this design system: Switzer only, the same palette and type classes, hairlines, square corners, sage only for live/saved states. One exception: documents that leave the studio (invoices, and the agreement set in Figma) are set in Geist, because Switzer has no ₹ and no even-width figures.

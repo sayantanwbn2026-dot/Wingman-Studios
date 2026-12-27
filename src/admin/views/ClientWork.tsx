@@ -14,7 +14,9 @@ import {
   type ClientProject,
   type Stage,
 } from "../agency";
+import { createInvoice, loadInvoices, useInvoices, useProjectInvoices } from "../invoices";
 import { Button, FieldShell, IconButton, Modal, Select, TextArea, TextInput, confirmDialog, cx, errorText, timeAgo, toast } from "../ui";
+import { InvoiceRow } from "./Invoices";
 import { SetupNote } from "./Leads";
 import { go } from "./router";
 
@@ -191,8 +193,11 @@ const NewProject: React.FC<{ open: boolean; onClose: () => void }> = ({ open, on
 const ProjectDetail: React.FC<{ p: ClientProject }> = ({ p }) => {
   const [d, setD] = useState(p);
   const [busy, setBusy] = useState(false);
-  useEffect(() => setD(p), [p]);
-  const dirty = JSON.stringify(d) !== JSON.stringify(p);
+  // Only when it really changed: the regular refresh must not undo typing.
+  const stored = JSON.stringify(p);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => setD(p), [stored]);
+  const dirty = JSON.stringify(d) !== stored;
   const set = <K extends keyof ClientProject>(k: K, v: ClientProject[K]) => setD({ ...d, [k]: v });
   const save = async () => {
     setBusy(true);
@@ -203,8 +208,10 @@ const ProjectDetail: React.FC<{ p: ClientProject }> = ({ p }) => {
       void updated_at;
       await updateClientProject(p.id, { ...rest, fee: rest.fee === null || (rest.fee as unknown) === "" ? null : Number(rest.fee) });
       toast("Project saved");
+      return true;
     } catch (e) {
       toast(errorText(e), "error");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -219,6 +226,24 @@ const ProjectDetail: React.FC<{ p: ClientProject }> = ({ p }) => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+  /* Invoices for this project, and new ones from its payments. */
+  const invoices = useProjectInvoices(p.id);
+  const loaded = useInvoices((s) => s.invoices !== null);
+  const noInvoices = useInvoices((s) => s.missing);
+  useEffect(() => {
+    if (!loaded) loadInvoices().catch(() => undefined);
+  }, [loaded]);
+  const bill = async (milestone?: number) => {
+    if (dirty && !(await save())) return;
+    setBusy(true);
+    try {
+      const inv = await createInvoice(d, milestone);
+      go(`/invoices/${inv.id}`);
+    } catch (e) {
+      toast(errorText(e), "error");
+      setBusy(false);
+    }
+  };
   const paid = d.milestones.filter((m) => m.paid_on).reduce((n, m) => n + (Number(m.amount) || 0), 0);
   const total = d.milestones.reduce((n, m) => n + (Number(m.amount) || 0), 0);
 
@@ -340,21 +365,32 @@ const ProjectDetail: React.FC<{ p: ClientProject }> = ({ p }) => {
             </Button>
           </div>
           <div className="flex flex-col">
-            <div className="type-micro hidden grid-cols-[1fr_60px_120px_140px_140px_32px] gap-2 border-b border-[#DEDAD3] pb-2 text-[#6E6B64] min-[800px]:grid">
+            <div className="type-micro hidden grid-cols-[1fr_60px_120px_128px_140px_140px_32px] gap-2 border-b border-[#DEDAD3] pb-2 text-[#6E6B64] min-[800px]:grid">
               <span>Milestone</span>
               <span>Share</span>
               <span>Amount</span>
+              <span>Invoice</span>
               <span>Invoiced</span>
               <span>Paid</span>
               <span />
             </div>
             {d.milestones.map((m, i) => {
+              const made = m.invoice_id ? invoices.find((x) => x.id === m.invoice_id) : undefined;
               const up = (patch: Partial<typeof m>) => set("milestones", d.milestones.map((y, j) => (j === i ? { ...y, ...patch } : y)));
               return (
-                <div key={i} className="grid grid-cols-2 items-center gap-2 border-b border-[#DEDAD3] py-2 min-[800px]:grid-cols-[1fr_60px_120px_140px_140px_32px]">
+                <div key={i} className="grid grid-cols-2 items-center gap-2 border-b border-[#DEDAD3] py-2 min-[800px]:grid-cols-[1fr_60px_120px_128px_140px_140px_32px]">
                   <TextInput value={m.label} onChange={(e) => up({ label: e.target.value })} aria-label="Milestone" className="col-span-2 min-[800px]:col-span-1" />
                   <TextInput type="number" value={m.share} onChange={(e) => up({ share: Number(e.target.value), amount: d.fee ? Math.round((Number(d.fee) * Number(e.target.value)) / 100) : m.amount })} aria-label="Share %" />
                   <TextInput type="number" value={m.amount} onChange={(e) => up({ amount: Number(e.target.value) })} aria-label="Amount" />
+                  {made ? (
+                    <Button size="sm" variant="ghost" className="justify-start !px-2 !text-[#52694F] underline underline-offset-4" onClick={() => go(`/invoices/${made.id}`)}>
+                      {made.number}
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant={m.invoiced_on || m.paid_on ? "ghost" : "primary"} disabled={busy || noInvoices || !m.amount} onClick={() => bill(i)}>
+                      Make invoice
+                    </Button>
+                  )}
                   {m.invoiced_on ? (
                     <TextInput type="date" value={m.invoiced_on} onChange={(e) => up({ invoiced_on: e.target.value })} aria-label="Invoiced on" />
                   ) : (
@@ -380,6 +416,26 @@ const ProjectDetail: React.FC<{ p: ClientProject }> = ({ p }) => {
               Add milestone
             </Button>
           </div>
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#2A2926] pb-2">
+            <h2 className="text-[18px] tracking-[-0.01em] text-[#2A2926]">Invoices</h2>
+            <button type="button" disabled={busy || noInvoices} onClick={() => bill()} className="type-micro cursor-pointer text-[#52694F] underline underline-offset-4 disabled:opacity-40">
+              Invoice something else
+            </button>
+          </div>
+          {invoices.length ? (
+            <ul className="-mt-3">
+              {invoices.map((x) => (
+                <li key={x.id}>
+                  <InvoiceRow x={x} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="type-small text-[#6E6B64]">{noInvoices ? "Invoices need one more step in Supabase — see Invoices in the menu." : "None yet. “Make invoice” beside a payment fills one in for you."}</p>
+          )}
         </section>
 
         <section className="flex flex-col gap-3">

@@ -92,9 +92,20 @@ New projects start as **drafts** (not on the site). Switch to **Published** when
 - **links** (Figma, Drive, repository, staging) and notes.
 The overview shows active projects, what's next to invoice, what's invoiced but unpaid, and deliverables due this week.
 
+**Invoices** (sidebar → Back office → Invoices).
+- **First time:** open **Billing details** and fill in the studio's address, GSTIN and PAN (if you have them), bank account or UPI, SWIFT for clients abroad, usual payment days and terms. They go on every invoice; only editors can see them.
+- **Make one:** press **Make invoice** beside a payment in a client project (the client, amount and next number are filled in), or **New invoice** for anything else.
+- **Fill it in** on the left and watch the page on the right. Drafts save themselves. A short list says what's still missing.
+- **PDF** or **Word** downloads it. The PDF is exactly what the preview shows; the Word file can be edited, but edits made there don't come back to the CMS.
+- **GST** is suggested from the two states: CGST + SGST in your own state, IGST elsewhere, 0% for exports, or none. Check it with your accountant. The heading says "Tax invoice" only when GST applies and your GSTIN is filled in.
+- **Mark as sent** locks the invoice and keeps the details it was sent with; **Mark as paid** records the date. Both update the payment in the client project. The CMS doesn't email the invoice: download it and send it yourself.
+- Only drafts can be deleted. A sent invoice is **cancelled** instead, so the numbering has no unexplained gaps. **Duplicate** starts a new draft from any invoice.
+- Numbers run per financial year (April to March), like `WS/26-27/001`. Change the prefix in Billing details, or any draft's number by hand.
+
 ### Turning it on (once)
 
 1. **Database:** in Supabase → SQL editor, run `supabase/migrations/20261216000000_agency.sql` (or `supabase db push`). It adds the `leads`, `lead_activity` and `client_projects` tables. Visitors can only *add* a lead — never read one; everything else is for CMS editors. It also limits briefs to 3 an hour per email address and 60 an hour overall.
+   Then run `supabase/migrations/20261227000000_invoices.sql` the same way. It adds the `invoices` and `billing_profile` tables, open to CMS editors only.
 2. **Notifications (optional, recommended):** in Vercel → Project → Settings → Environment Variables, add:
    - `RESEND_API_KEY` — from resend.com (free tier is plenty), after verifying your domain there;
    - `LEAD_NOTIFY_TO` — where new briefs go, e.g. `hello@wingman.studio` (comma-separate several);
@@ -136,7 +147,8 @@ Still worth doing in the Supabase dashboard:
 ## How it works (for developers)
 
 - `src/cms/` — the content model. `seed/` holds every document as the site launched; `content.tsx` serves content to the site (browser cache → live fetch from Supabase → seed fallback) and accepts drafts from the CMS preview (`?cms-preview`).
-- `src/admin/` — the CMS app, built separately (`vite.admin.config.ts`) to `dist/admin/index.html`, so visitors never download it.
+- `src/admin/` — the CMS app, built separately (`vite.admin.config.ts`) to `dist/admin/` (a page plus hashed files in `dist/admin/assets/`), so visitors never download it. The PDF and Word writers load only when an invoice is exported.
+- `src/admin/invoice/` — the invoice itself: `model.ts` (sums, GST, numbering), `layout.ts` (the A4 page), which both the preview (`Sheets.tsx`) and `pdf.ts` draw from, and `docx.ts` (the Word version; change it together with `layout.ts`).
 - `supabase/migrations/` — tables (`site_documents`, `projects`, `content_versions`, `cms_admins`), row-level security, history triggers and the `media` bucket.
 - At build time, page titles and descriptions (and the list of project pages) come from the live CMS when it's reachable, so search engines see current text after each deploy. The build also writes `robots.txt`, `sitemap.xml` (when the site address is known), canonical links, the share image, `llms.txt` (a plain-text map of the site for AI tools) and the studio's structured data on the home page (name, address, email, logo, and any social links that point at a real profile).
 - The opening preloader is part of `index.html`, so it paints before any script runs; `src/components/Preloader.tsx` takes it over and opens it once the set time has passed (3 seconds by default) and the fonts and first image on screen have loaded; it never waits longer than 6 seconds.

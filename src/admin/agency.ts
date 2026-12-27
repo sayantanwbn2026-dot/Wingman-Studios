@@ -70,6 +70,8 @@ export interface Milestone {
   amount: number;
   invoiced_on: string;
   paid_on: string;
+  /** The invoice made for this payment, once there is one. */
+  invoice_id?: string;
 }
 export interface ClientProject {
   id: string;
