@@ -197,22 +197,24 @@ const Chapters: React.FC<{ b: ChaptersBlock }> = ({ b }) => {
    off against each other, each drifting at its own speed. */
 const Gallery: React.FC<{ b: GalleryBlock; title: string }> = ({ b, title }) => {
   return (
-    <section aria-label={`${title} — selected images`} className="w-full bg-[#F5F3EF] pb-3">
+    <section aria-label={`${title} — selected images`} className="w-full bg-[#F5F3EF] pb-2">
       {b.wide?.image ? (
-        <ParallaxMedia distance={90} className="h-[70svh] w-full bg-[#ECE9E3] min-[810px]:h-[100svh]">
-          <Plate src={b.wide.image} alt={b.wide.alt} sizes="100vw" className="h-full w-full" />
-        </ParallaxMedia>
+        <MediaFrame src={b.wide.image} alt={b.wide.alt} sizes="100vw" distance={90} className="h-[70svh] w-full min-[810px]:h-[100svh]" />
       ) : null}
       {b.pair.length ? (
-        <div className="editorial-gutter grid grid-cols-1 gap-3 pt-3 min-[810px]:grid-cols-12">
+        <div className="editorial-gutter grid grid-cols-1 gap-2 pt-2 min-[810px]:grid-cols-12">
           {b.pair.slice(0, 2).map((g, i) => (
-            <figure key={i + g.image} className={i === 0 ? "min-[810px]:col-span-7" : "min-[810px]:col-span-5 min-[810px]:mt-[18vh]"}>
-              <ParallaxMedia distance={i === 0 ? 60 : 110} className={`w-full bg-[#ECE9E3] ${i === 0 ? "aspect-[4/5]" : "aspect-[3/4]"}`}>
-                <Plate src={g.image} alt={g.alt} sizes={`(min-width: 810px) ${i === 0 ? 129 : 97}vw, 100vw`} className="h-full w-full" />
-              </ParallaxMedia>
+            <figure key={i + g.image} className={i === 0 ? "min-[810px]:col-span-7" : "min-[810px]:col-span-5 min-[810px]:mt-[14vh]"}>
+              <MediaFrame
+                src={g.image}
+                alt={g.alt}
+                sizes={`(min-width: 810px) ${i === 0 ? 129 : 97}vw, 100vw`}
+                distance={i === 0 ? 60 : 110}
+                className={`w-full ${i === 0 ? "aspect-[4/5]" : "aspect-[3/4]"}`}
+              />
               {b.captions ? (
-                <figcaption className="flex items-baseline gap-3 pt-3">
-                  <span className="type-small text-[#6E6B64]">{g.alt}</span>
+                <figcaption className="flex items-baseline gap-3 pt-2">
+                  <span className="type-micro text-[#6E6B64]">{g.alt}</span>
                 </figcaption>
               ) : null}
             </figure>
@@ -226,24 +228,56 @@ const Gallery: React.FC<{ b: GalleryBlock; title: string }> = ({ b, title }) => 
 const Caption: React.FC<{ text: string }> = ({ text }) => {
   if (!text) return null;
   return (
-    <figcaption className="editorial-gutter flex items-baseline gap-3 pt-3">
-      <span className="type-small text-[#6E6B64]">{text}</span>
+    <figcaption className="editorial-gutter flex items-baseline gap-3 pt-2">
+      <span className="type-micro text-[#6E6B64]">{text}</span>
     </figcaption>
   );
 };
 
+/* Every picture on a project page arrives the same way: it is held behind a
+   paper curtain that wipes up as the frame reaches the screen, while the
+   picture itself settles from a little over size. Nothing is clipped per
+   frame — the curtain is a block in front of it (see DESIGN.md). */
+const WIPING = ["start 0.95", "start 0.45"] as const;
+const WIPING_SPRING = { stiffness: 210, damping: 42, mass: 0.4 };
+
+const MediaFrame: React.FC<{
+  src: string;
+  alt: string;
+  sizes: string;
+  className: string;
+  distance?: number;
+  eager?: boolean;
+}> = ({ src, alt, sizes, className, distance = 60, eager }) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const reduced = useReducedMotion();
+  const arriving = { target: ref, offset: WIPING, spring: WIPING_SPRING };
+  return (
+    <div ref={ref} className={`relative overflow-hidden bg-[#ECE9E3] ${className}`}>
+      <ParallaxMedia distance={distance} className="absolute inset-0">
+        <Plate src={src} alt={alt} sizes={sizes} eager={eager} className="h-full w-full" />
+      </ParallaxMedia>
+      {reduced ? null : (
+        <ScrubLayer
+          {...arriving}
+          scaleY={[1, 0]}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 -bottom-px top-0 z-[2] origin-bottom bg-[#F5F3EF]"
+        />
+      )}
+    </div>
+  );
+};
+
+/* The line under a picture. */
 const SingleImage: React.FC<{ b: ImageBlock }> = ({ b }) =>
   b.image ? (
-    <figure className="w-full bg-[#F5F3EF] pb-3">
+    <figure className="w-full bg-[#F5F3EF] pb-2">
       {b.size === "full" ? (
-        <ParallaxMedia distance={90} className="h-[70svh] w-full bg-[#ECE9E3] min-[810px]:h-[100svh]">
-          <Plate src={b.image} alt={b.alt} sizes="100vw" className="h-full w-full" />
-        </ParallaxMedia>
+        <MediaFrame src={b.image} alt={b.alt} sizes="100vw" distance={90} className="h-[70svh] w-full min-[810px]:h-[100svh]" />
       ) : (
         <div className="editorial-gutter">
-          <ParallaxMedia distance={60} className="aspect-[16/10] w-full bg-[#ECE9E3]">
-            <Plate src={b.image} alt={b.alt} sizes="100vw" className="h-full w-full" />
-          </ParallaxMedia>
+          <MediaFrame src={b.image} alt={b.alt} sizes="100vw" className="aspect-[16/10] w-full" />
         </div>
       )}
       <Caption text={b.caption} />
@@ -253,15 +287,19 @@ const SingleImage: React.FC<{ b: ImageBlock }> = ({ b }) =>
 const ImagePair: React.FC<{ b: ImagePairBlock }> = ({ b }) => {
   if (!b.items.length) return null;
   return (
-    <section aria-label="Images" className="editorial-gutter grid w-full grid-cols-1 gap-3 bg-[#F5F3EF] pb-3 pt-3 min-[810px]:grid-cols-2">
+    <section aria-label="Images" className="editorial-gutter grid w-full grid-cols-1 gap-2 bg-[#F5F3EF] pb-2 pt-2 min-[810px]:grid-cols-2">
       {b.items.map((g, i) => (
         <figure key={i + g.image}>
-          <ParallaxMedia distance={i % 2 ? 90 : 50} className="aspect-[4/5] w-full bg-[#ECE9E3]">
-            <Plate src={g.image} alt={g.alt} sizes="(min-width: 810px) 111vw, 100vw" className="h-full w-full" />
-          </ParallaxMedia>
+          <MediaFrame
+            src={g.image}
+            alt={g.alt}
+            sizes="(min-width: 810px) 111vw, 100vw"
+            distance={i % 2 ? 90 : 50}
+            className="aspect-[4/5] w-full"
+          />
           {g.caption ? (
-            <figcaption className="flex items-baseline gap-3 pt-3">
-              <span className="type-small text-[#6E6B64]">{g.caption}</span>
+            <figcaption className="flex items-baseline gap-3 pt-2">
+              <span className="type-micro text-[#6E6B64]">{g.caption}</span>
             </figcaption>
           ) : null}
         </figure>
