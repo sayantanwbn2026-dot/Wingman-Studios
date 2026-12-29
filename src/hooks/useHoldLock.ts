@@ -37,6 +37,14 @@ export function useHoldLock(ref: React.RefObject<HTMLElement | null>, enabled: b
       return Math.round(r.top + window.scrollY - Math.max(0, (window.innerHeight - r.height) / 2));
     };
 
+    /* Only a scroll the visitor made themselves is held; a jump made by the
+       page (a link, back to top, the palette) passes straight through. */
+    let lastGesture = -1e9;
+    const theirs = () => performance.now() - lastGesture < 1200;
+    const noted = () => {
+      lastGesture = performance.now();
+    };
+
     let state: "idle" | "holding" | "spent" = "idle";
     let settledAt = -1e9;
     let used = false; // this gesture has already been spent
@@ -68,7 +76,7 @@ export function useHoldLock(ref: React.RefObject<HTMLElement | null>, enabled: b
       const y = window.scrollY;
       const a = anchor();
       const away = Math.abs(y - a);
-      if (state === "idle" && away < window.innerHeight * CATCH) hold();
+      if (state === "idle" && away < window.innerHeight * CATCH && theirs()) hold();
       else if (state === "spent" && away > window.innerHeight * FREE) state = "idle";
       else if (state === "holding" && performance.now() - settledAt > SETTLE_MS && away > window.innerHeight * 0.5) {
         /* Carried away some other way (a link, the keyboard, a jump). */
@@ -107,11 +115,20 @@ export function useHoldLock(ref: React.RefObject<HTMLElement | null>, enabled: b
       release(fwd ? 1 : -1);
     };
 
+    const quiet = { capture: true, passive: true } as const;
+    window.addEventListener("wheel", noted, quiet);
+    window.addEventListener("touchstart", noted, quiet);
+    window.addEventListener("touchmove", noted, quiet);
+    window.addEventListener("keydown", noted, quiet);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: false, capture: true });
     window.addEventListener("keydown", onKey);
     onScroll();
     return () => {
+      window.removeEventListener("wheel", noted, quiet);
+      window.removeEventListener("touchstart", noted, quiet);
+      window.removeEventListener("touchmove", noted, quiet);
+      window.removeEventListener("keydown", noted, quiet);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", onWheel, { capture: true } as EventListenerOptions);
       window.removeEventListener("keydown", onKey);

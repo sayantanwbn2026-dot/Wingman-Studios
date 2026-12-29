@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { CountUp } from "@/components/ui/count-up";
 import { useContent } from "../cms/content";
 import type {
@@ -25,7 +25,7 @@ import { ExpandingPlate, MaskedTitle, ScrubText, SectionHead, StickyChapters, TY
 import { Plate } from "../components/Plate";
 import { RollingText } from "../components/RollingText";
 import { useReducedMotion } from "../hooks/useStudioUtils";
-import { EASE_EDITORIAL, ParallaxMedia, Reveal, ScrubLayer } from "../motion/primitives";
+import { EASE_EDITORIAL, ParallaxMedia, Reveal, ScrubLayer, useReveal } from "../motion/primitives";
 import { linkProps } from "../router";
 import { paren } from "../cms/text";
 
@@ -45,11 +45,17 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
   return (
     <main id="main-content" className="w-full">
       <Cover c={c} index={index} total={projects.length} />
-      {blocks.map((b, i) => (
-        <ErrorBoundary key={b.id || i}>
-          <BlockView b={b} project={c} />
-        </ErrorBoundary>
-      ))}
+      {runs(blocks).map((r, i) =>
+        r.kind === "screens" ? (
+          <ErrorBoundary key={`screens-${i}`}>
+            <Screens items={r.items} project={c} />
+          </ErrorBoundary>
+        ) : (
+          <ErrorBoundary key={r.block.id || i}>
+            <BlockView b={r.block} project={c} />
+          </ErrorBoundary>
+        )
+      )}
       {next ? (
         <ErrorBoundary>
           <NextProject next={next} index={(index + 1) % projects.length} total={projects.length} />
@@ -247,13 +253,132 @@ const Caption: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
-/* Every picture on a project page arrives the same way: it is held behind a
-   paper curtain that wipes up as the frame reaches the screen, while the
-   picture itself settles from a little over size. Nothing is clipped per
-   frame — the curtain is a block in front of it (see DESIGN.md). */
-const WIPING = ["start 0.95", "start 0.45"] as const;
-const WIPING_SPRING = { stiffness: 210, damping: 42, mass: 0.4 };
+/* Pictures that follow one another are one chapter, not three blocks in a
+   row: they are gathered up and composed together (see Screens). */
+type Screen = { image: string; alt: string; caption: string };
+type Run = { kind: "screens"; items: Screen[] } | { kind: "block"; block: Block };
 
+const picturesIn = (b: Block): Screen[] => {
+  if (b.type === "image" && b.image) return [{ image: b.image, alt: b.alt ?? "", caption: b.caption ?? "" }];
+  if (b.type === "imagePair") return b.items.filter((g) => g.image).map((g) => ({ image: g.image, alt: g.alt ?? "", caption: g.caption ?? "" }));
+  return [];
+};
+
+function runs(blocks: Block[]): Run[] {
+  const out: Run[] = [];
+  for (const b of blocks) {
+    const pics = picturesIn(b);
+    if (!pics.length) {
+      out.push({ kind: "block", block: b });
+      continue;
+    }
+    const last = out[out.length - 1];
+    if (last && last.kind === "screens") last.items.push(...pics);
+    else out.push({ kind: "screens", items: pics });
+  }
+  return out;
+}
+
+/* A chapter of pictures: a quiet head, then a rhythm of one wide screen and
+   a pair beside each other, each numbered. Beats the same big block over and
+   over, and gives the page somewhere to breathe between them. */
+const Screens: React.FC<{ items: Screen[]; project: Project }> = ({ items, project }) => {
+  const L = useContent().work.caseStudy;
+  if (!items.length) return null;
+
+  /* one wide, then two side by side, and round again */
+  const rows: Screen[][] = [];
+  for (let i = 0; i < items.length; ) {
+    if (rows.length % 2 === 0) {
+      rows.push([items[i]]);
+      i += 1;
+    } else {
+      rows.push(items.slice(i, i + 2));
+      i += 2;
+    }
+  }
+
+  let n = 0;
+  return (
+    <section aria-label={L.screensLabel} className="w-full bg-[#ECE9E3] py-12 min-[810px]:py-20">
+      <div className="editorial-gutter flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-7">
+        <p className="type-micro text-[#52694F]">{paren(L.screensLabel)}</p>
+        {project.liveUrl ? (
+          <a
+            href={project.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="type-micro inline-flex items-center gap-1.5 text-[#6E6B64] hover:text-[#2A2926]"
+          >
+            {project.liveUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
+            <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
+          </a>
+        ) : (
+          <p className="type-micro tabular-nums text-[#6E6B64]">
+            {pad2(items.length)} {items.length === 1 ? L.screenNoun : L.screensNoun}
+          </p>
+        )}
+      </div>
+
+      <div className="editorial-gutter flex flex-col gap-10 min-[810px]:gap-16">
+        {rows.map((row, r) =>
+          row.length === 1 ? (
+            <ScreenFigure key={r} s={row[0]} n={++n} wide />
+          ) : (
+            <div key={r} className="grid grid-cols-1 gap-10 min-[810px]:grid-cols-12 min-[810px]:gap-3">
+              {row.map((s, i) => (
+                <div key={i + s.image} className={i === 0 ? "min-[810px]:col-span-7" : "min-[810px]:col-span-5 min-[810px]:pt-[7vh]"}>
+                  <ScreenFigure s={s} n={++n} />
+                </div>
+              ))}
+            </div>
+          )
+        )}
+      </div>
+    </section>
+  );
+};
+
+const ScreenFigure: React.FC<{ s: Screen; n: number; wide?: boolean }> = ({ s, n, wide }) => (
+  <figure className="flex flex-col">
+    <MediaFrame
+      src={s.image}
+      alt={s.alt}
+      sizes={wide ? "100vw" : "(min-width: 810px) 60vw, 100vw"}
+      distance={wide ? 70 : 100}
+      shape={wide ? [1.5, 1.9] : [0.95, 1.6]}
+      className={`w-full bg-[#E4E0D9] ${wide ? "aspect-[16/9]" : "aspect-[3/2]"}`}
+    />
+    <figcaption className="flex items-baseline gap-3 border-t border-[#DEDAD3] pt-2.5">
+      <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(n)}</span>
+      <span className="type-micro text-[#6E6B64]">{s.caption || s.alt}</span>
+    </figcaption>
+  </figure>
+);
+
+/** The picture's own width-to-height, held between the given bounds. */
+function usePictureShape(src: string, shape?: [number, number]) {
+  const [ar, setAr] = useState<number | null>(null);
+  useEffect(() => {
+    if (!shape || !src) return;
+    let live = true;
+    const img = new Image();
+    img.onload = () => {
+      if (live && img.naturalWidth && img.naturalHeight) setAr(img.naturalWidth / img.naturalHeight);
+    };
+    img.src = src;
+    return () => {
+      live = false;
+    };
+  }, [src, shape]);
+  if (!shape || !ar) return null;
+  return Math.min(shape[1], Math.max(shape[0], ar));
+}
+
+/* Every picture on a project page arrives the same way: a paper curtain in
+   front of it wipes up the first time it reaches the screen, and the picture
+   settles back from a little over size. It plays once — scrolling back up
+   doesn't close it again — and nothing is clipped per frame (see DESIGN.md). */
 const MediaFrame: React.FC<{
   src: string;
   alt: string;
@@ -261,22 +386,20 @@ const MediaFrame: React.FC<{
   className: string;
   distance?: number;
   eager?: boolean;
-}> = ({ src, alt, sizes, className, distance = 60, eager }) => {
-  const ref = useRef<HTMLDivElement | null>(null);
+  /** Narrowest and widest the frame may be; it otherwise takes the picture's
+   *  own shape, so nothing is cropped harder than it has to be. */
+  shape?: [number, number];
+}> = ({ src, alt, sizes, className, distance = 60, eager, shape }) => {
   const reduced = useReducedMotion();
-  const arriving = { target: ref, offset: WIPING, spring: WIPING_SPRING };
+  const ref = useReveal<HTMLDivElement>(!reduced);
+  const aspect = usePictureShape(src, shape);
   return (
-    <div ref={ref} className={`relative overflow-hidden bg-[#ECE9E3] ${className}`}>
+    <div ref={ref} className={`wm-shot relative overflow-hidden bg-[#ECE9E3] ${className}`} style={aspect ? { aspectRatio: aspect } : undefined}>
       <ParallaxMedia distance={distance} className="absolute inset-0">
-        <Plate src={src} alt={alt} sizes={sizes} eager={eager} className="h-full w-full" />
+        <Plate src={src} alt={alt} sizes={sizes} eager={eager} className="h-full w-full" imgClassName="wm-shot-img" />
       </ParallaxMedia>
       {reduced ? null : (
-        <ScrubLayer
-          {...arriving}
-          scaleY={[1, 0]}
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -bottom-px top-0 z-[2] origin-bottom bg-[#F5F3EF]"
-        />
+        <div aria-hidden="true" className="wm-shot-curtain pointer-events-none absolute inset-x-0 -bottom-px top-0 z-[2] bg-[#F5F3EF]" />
       )}
     </div>
   );

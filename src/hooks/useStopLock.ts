@@ -30,6 +30,15 @@ export function useStopLock(stops: () => number[], enabled: boolean) {
     measure();
     if (at.length < 2) return;
 
+    /* Only a scroll the visitor made themselves can catch the list. A jump
+       made by the page — a menu link, back to top, the ⌘K palette — passes
+       straight through, instead of being yanked into the nearest point. */
+    let lastGesture = -1e9;
+    const theirs = () => performance.now() - lastGesture < 1200;
+    const noted = () => {
+      lastGesture = performance.now();
+    };
+
     let locked = false;
     let i = 0; // the point being rested on
     let stepAt = -1e9;
@@ -109,7 +118,7 @@ export function useStopLock(stops: () => number[], enabled: boolean) {
     const onScroll = () => {
       const y = window.scrollY;
       const inside = y > first() - 1 && y < last() + 1;
-      if (!locked && !releasing && inside) lock();
+      if (!locked && !releasing && inside && theirs()) lock();
       else if (locked && !busy() && (y < first() - 60 || y > last() + 60)) {
         locked = false;
         lenis.start();
@@ -144,11 +153,20 @@ export function useStopLock(stops: () => number[], enabled: boolean) {
       step(fwd ? 1 : -1);
     };
 
+    const opts = { capture: true, passive: true } as const;
+    window.addEventListener("wheel", noted, opts);
+    window.addEventListener("touchstart", noted, opts);
+    window.addEventListener("touchmove", noted, opts);
+    window.addEventListener("keydown", noted, opts);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: false, capture: true });
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", measure);
     return () => {
+      window.removeEventListener("wheel", noted, opts);
+      window.removeEventListener("touchstart", noted, opts);
+      window.removeEventListener("touchmove", noted, opts);
+      window.removeEventListener("keydown", noted, opts);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", onWheel, { capture: true } as EventListenerOptions);
       window.removeEventListener("keydown", onKey);

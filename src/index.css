@@ -414,6 +414,25 @@ summary {
   }
 }
 
+/* A picture arriving: a paper curtain in front of it wipes up the first time
+   it reaches the screen, and the picture settles back from a little over
+   size. Plays once, on the graphics thread, like every other reveal. */
+.wm-shot > .wm-shot-curtain {
+  transform: scaleY(1);
+  transform-origin: bottom;
+}
+.wm-shot[data-in] > .wm-shot-curtain {
+  transform: scaleY(0);
+  transition: transform 0.95s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.wm-shot .wm-shot-img {
+  transform: scale(1.06);
+}
+.wm-shot[data-in] .wm-shot-img {
+  transform: none;
+  transition: transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Words rising out of their own masks, one after another. The mask reaches
    past the line for the tails of g, p and y (and the last letter's edge) and
    takes that room back, so the setting stays as tight as the type asks. */
