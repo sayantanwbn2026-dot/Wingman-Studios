@@ -98,9 +98,22 @@ const Cover: React.FC<{ c: Project; index: number; total: number }> = ({ c, inde
           <ArrowLeft className="h-3 w-3" strokeWidth={1.5} />
           <RollingText>{L.backLabel}</RollingText>
         </a>
-        <p className="type-micro tabular-nums text-[#2A2926]">
-          {pad2(index + 1)} / {pad2(total)}
-        </p>
+        <div className="flex items-center gap-5">
+          {c.liveUrl ? (
+            <a
+              href={c.liveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="type-micro -my-3 inline-flex min-h-[44px] items-center gap-1.5 text-[#52694F] hover:text-[#2A2926]"
+            >
+              <RollingText>{L.liveLabel}</RollingText>
+              <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
+            </a>
+          ) : null}
+          <p className="type-micro tabular-nums text-[#2A2926]">
+            {pad2(index + 1)} / {pad2(total)}
+          </p>
+        </div>
       </div>
 
       <div className="editorial-gutter grid grid-cols-1 gap-8 pb-12 pt-20 min-[810px]:grid-cols-12 min-[810px]:gap-3 min-[810px]:pb-16 min-[810px]:pt-32">

@@ -156,6 +156,8 @@ export interface Project {
   facts: Fact[];
   /** Label in the cover image's corner. */
   coverCorner: string;
+  /** The live site, if it's online: shown as a link at the top of the page. */
+  liveUrl?: string;
   /** Page sections, top to bottom. */
   blocks: Block[];
   seo: { title: string; description: string };

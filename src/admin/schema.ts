@@ -363,6 +363,10 @@ export const HINTS: Record<string, Hint> = {
   "team.items.*.email": { label: "Email (optional)", help: "Leave empty to use the studio address." },
 
   // Projects
+  "project.liveUrl": {
+    label: "Live site address",
+    help: "If the project is online, paste its address (https://…). A link to it shows at the top of the project page.",
+  },
   "project.facts": { itemTitle: "label", itemNoun: "fact" },
   "project.blocks.*.steps": { itemTitle: "title", itemNoun: "step" },
   "project.blocks.*.steps.*.at": { label: "Starts at (0–1)", help: "How far through the drawing this step begins." },

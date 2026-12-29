@@ -232,6 +232,7 @@ export const work = {
     caseLabel: "Case",
     figLabel: "Fig.",
     nextLabel: "Next case study",
+    liveLabel: "Open the live site",
     allWorkLink: "All work →",
     startLink: { label: "Start a project like this →", href: "/contact" },
   },

@@ -15,6 +15,7 @@ export const SEED_PROJECTS: Project[] = [
     "cover": "https://framerusercontent.com/images/civJJJzJmV1MZqSd3y9nxjXg5c.jpg?width=2752&height=1536",
     "coverAlt": "Cover image for the Northbound commerce platform case file",
     "coverCorner": "Web Development",
+    "liveUrl": "",
     "facts": [
       {
         "label": "Client",
@@ -176,6 +177,7 @@ export const SEED_PROJECTS: Project[] = [
     "cover": "https://framerusercontent.com/images/I1NQ7MhgJZAM7wsCJSvGGj4CFE.jpg?width=2752&height=1536",
     "coverAlt": "Cover image for the Kvartal identity case file",
     "coverCorner": "Branding",
+    "liveUrl": "",
     "facts": [
       {
         "label": "Client",
@@ -337,6 +339,7 @@ export const SEED_PROJECTS: Project[] = [
     "cover": "https://framerusercontent.com/images/iyxHK4kQaDDXe2IkOQ4l8Ht18.jpg?width=2752&height=1536",
     "coverAlt": "Cover image for the Lett Health growth case file",
     "coverCorner": "Marketing",
+    "liveUrl": "",
     "facts": [
       {
         "label": "Client",
@@ -498,6 +501,7 @@ export const SEED_PROJECTS: Project[] = [
     "cover": "https://framerusercontent.com/images/kwFWlnaxm7piVsrjsSS1ywUP7M.jpg?width=2752&height=1536",
     "coverAlt": "Cover image for the Havn design system case file",
     "coverCorner": "Product & Systems",
+    "liveUrl": "",
     "facts": [
       {
         "label": "Client",
