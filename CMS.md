@@ -86,6 +86,8 @@ New projects start as **drafts** (not on the site). Switch to **Published** when
 - **Add a lead** for referrals, calls and WhatsApp enquiries. **Export CSV** for spreadsheets or your accountant.
 - **Start the project** marks the lead Won and creates its client project with the contact, the fee and the brief carried over.
 
+**Showreel** (Home → Showreel). Besides the film itself, the page can pause on the reel once it's centred, so visitors watch it instead of scrolling past; the next scroll carries on. Switch it off with **Pause the page on the reel**. Phones always scroll freely.
+
 **Client work** (sidebar → Back office → Client work). Live projects on a board by stage — Agreement, Kick-off, Design, Build, Launch, Care — with Done and Paused below. Each project has:
 - the **five deliverables** from the project agreement (rename, add, set due dates, tick them off as delivered),
 - **payments** split **40 / 30 / 30** from the fee, with *Invoiced today* and *Paid today* buttons,

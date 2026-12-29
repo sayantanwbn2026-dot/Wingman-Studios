@@ -86,6 +86,9 @@ export const home = {
     soundOn: true,
     soundOnLabel: "Sound on",
     soundOffLabel: "Sound off",
+    /** The page pauses on the reel once it's centred; the next scroll goes on. */
+    hold: true,
+    holdHint: "Scroll on when you're ready",
   },
   projectFiles: {
     label: "Project files",

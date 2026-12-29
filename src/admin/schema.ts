@@ -248,6 +248,12 @@ export const HINTS: Record<string, Hint> = {
   "home.showreel.poster": { kind: "image", label: "Poster (desktop)" },
   "home.showreel.posterMobile": { kind: "image", label: "Poster (phones)" },
   "home.showreel.soundOn": { kind: "toggle", label: "Sound on by default" },
+  "home.showreel.hold": {
+    kind: "toggle",
+    label: "Pause the page on the reel",
+    help: "On a computer, the page stops once the reel is centred so it's watched, and the next scroll carries on. Phones always scroll freely.",
+  },
+  "home.showreel.holdHint": { label: "Line shown while the page is paused" },
   "home.strip.items": { itemTitle: "alt", itemNoun: "image" },
   "home.studio.career": { itemTitle: "role", itemNoun: "row" },
   "home.studio.links": { itemTitle: "label", itemNoun: "link" },

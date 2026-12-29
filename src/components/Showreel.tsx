@@ -1,6 +1,8 @@
 import { Maximize, Minimize, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Magnetic } from "@/components/ui/magnetic";
+import { useHoldLock } from "../hooks/useHoldLock";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { Reveal, ScrubLayer } from "../motion/primitives";
 import { useContent } from "../cms/content";
@@ -51,6 +53,13 @@ export const Showreel: React.FC = () => {
   /* The file is only requested once the frame is close to the screen, so it
      never competes with the page's first load. */
   const [near, setNear] = useState(false);
+
+  /* The page pauses here, so the reel is seen rather than scrolled past, and
+     the next scroll carries on. Only where there's a wheel to scroll with: on
+     a phone a lock fights the thumb. */
+  const wide = useMediaQuery("(min-width: 810px)");
+  const fine = useMediaQuery("(pointer: fine)");
+  const held = useHoldLock(frameRef, sr.hold !== false && wide && fine && !reducedMotion && !isFull);
 
   /* The frame opens from a narrow slot as it scrolls in. Two paper-coloured
      side panels slide away (transforms only) instead of animating a
@@ -299,6 +308,15 @@ export const Showreel: React.FC = () => {
               </button>
             </Magnetic>
             </div>
+          </div>
+
+          {/* While the page is paused on the reel */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 flex justify-center p-6 transition-opacity duration-500"
+            style={{ opacity: held ? 1 : 0 }}
+          >
+            <span className="type-micro bg-[#1C1B19]/70 px-3 py-2 text-[#F5F3EF] backdrop-blur-[2px]">{sr.holdHint}</span>
           </div>
 
           {/* Progress hairline */}

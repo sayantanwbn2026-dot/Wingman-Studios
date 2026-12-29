@@ -120,7 +120,7 @@ These are the home page's own sizes, named so inner pages can't invent new ones.
 
 - **12 columns** from 810px up, single column below.
 - The signature split is **4 / 8**: a label or index on the left four columns, content on the right eight. Page covers, section heads, case-study briefs, the legal pages and the 404 all use it.
-- Feature chapters use **5 / 6** with a one-column gap (`col-span-5` + `col-span-6 col-start-7`), with the visual pinned on the left (Services) or right (In motion).
+- Feature chapters use **6 / 6** (`col-span-6` + `col-span-6 col-start-7`) with the picture filling its half, or, where the visual is a fixed-shape drawing (the services chapters), a flex pair that hugs the drawing so no gap opens between it and the words.
 - Column gap: `gap-3` (12px). Row gaps between blocks: `gap-6` to `gap-16`.
 
 ### Breakpoints
@@ -200,7 +200,7 @@ All three share `ContextRow` (with an optional live sage dot) and `MaskedTitle`.
 | `MaskedTitle` | Words rise out of their own masks in sequence the first time they are seen. |
 | `ExpandingPlate` | Image that grows from 84% to full width as it scrolls in, with figure number, corner tag and caption row. |
 | `ScrubText` | Paragraph whose words light up from 18% to full opacity as you scroll through it. For approaches and quotes. |
-| `StickyChapters` | Three chapters: photo stack pinned on one side and clip-wiping between images, text on the other; the active chapter gets a sage tick. Like the About story, the photo is never taller than the screen below the header (`PINNED_WIDTH`) and the list keeps measured room after its last chapter (`usePinnedTail`), so the photo stays whole while every chapter is read. |
+| `StickyChapters` | Three chapters: photo stack pinned on one side and clip-wiping between images, text on the other; the active chapter gets a sage tick. Like the About story, the photo fills its half and is never taller than the screen below the header (`.fit-pinned`), and the list keeps measured room after its last chapter (`usePinnedTail`), so the photo stays whole while every chapter is read. One chapter per scroll gesture (`useStopLock`). |
 
 ### Scroll graphics (`components/graphics/`)
 
@@ -278,6 +278,12 @@ The rule: **while a thumb is scrolling, the page runs as little script as possib
 - **Pinned sections** must say they're scrollable ("Scroll to play ↓") and show progress (step rails, the figure progress line).
 - **The home Process track locks** (`useStepLock` in `ProcessTrack.tsx`, desktop only): on entering it, Lenis stops and each wheel flick, swipe or arrow key moves exactly one stage, gliding in 560ms. A gesture ends after a 110ms pause in the wheel, or when the wheel surges well above the last flick's dying momentum, so a fresh flick counts at once while one long swipe still moves one stage; a flick made in the first 45% of a step is queued and runs straight after, so quick flicks chain. The flick that carries the page in only lands it on the intro. Past the last stage (or before the first) it lets go and the page scrolls on. `html { scrollbar-gutter: stable }` keeps the layout from shifting while the scroll is stopped. Phones get the stages as a vertical list, no lock.
 - Only animate `transform`, `opacity` and SVG `pathLength` during scroll. Never animate layout properties.
+- **Lists with a picture pinned beside them step one point per gesture** (`useStopLock`, used by the home Services stage, the case-study chapters and the About story; desktop pointer only). Entering the list stops Lenis on the nearest point; each flick, swipe of the wheel or arrow key moves exactly one, gliding in 520ms with the same gesture rules as the process track. One gesture past either end lets the page go. Without it the pinned picture changed two or three times inside a single flick.
+
+- **The showreel holds the page once** (`useHoldLock`, desktop pointer only, switchable in the CMS): as the frame reaches the middle of the screen the page settles on it with a quiet "scroll on when you're ready" line, and the next gesture carries on in the direction it was pushed. It only catches again once the frame is well off the screen.
+
+- **A picture pinned beside a column of text** (`.fit-pinned` / `.fit-shape`) is as wide as its column and as tall as the screen below the header allows, so on a short screen the crop turns squarer instead of the picture shrinking into the corner away from the words.
+
 - `clip-path` is for one-shot transitions (image wipes, page changes, the menu), never for scroll-scrubbed reveals of large surfaces: it repaints the whole element every frame. Scrubbed reveals use **curtains** — page-coloured blocks at the edges that `scaleX` away (Showreel, Project Files, Next project). They stand in front of the frame, not inside it, so its edge never shows past them.
 
 ### Reduced motion

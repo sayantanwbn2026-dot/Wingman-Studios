@@ -1,12 +1,19 @@
 import { motion, useTransform, type MotionValue } from "framer-motion";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { PINNED_TOP, PINNED_WIDTH, usePinnedTail } from "../../hooks/usePinnedTail";
+import { PINNED_TOP, usePinnedTail } from "../../hooks/usePinnedTail";
+import { useStopLock } from "../../hooks/useStopLock";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
 import { EASE_EDITORIAL, Reveal, ScrubLayer, useReveal } from "../../motion/primitives";
 import { useScrollProgress } from "../../motion/scroll";
 import { Plate } from "../Plate";
 import { paren } from "../../cms/text";
+
+/** Where the page rests with an element in the middle of the screen. */
+export const middleOf = (el: HTMLElement) => {
+  const r = el.getBoundingClientRect();
+  return Math.round(r.top + window.scrollY - Math.max(0, (window.innerHeight - r.height) / 2));
+};
 
 /* The inner-page kit. Every size here is lifted from the home page so the
    whole site reads as one system:
@@ -252,6 +259,16 @@ export const StickyChapters: React.FC<{ chapters: Chapter[]; dark?: boolean }> =
   const refs = useRef<(HTMLLIElement | null)[]>([]);
   const stickyRef = useRef<HTMLDivElement>(null);
   const tail = usePinnedTail(stickyRef, refs, wide, chapters.length);
+  const fine = useMediaQuery("(pointer: fine)");
+  /* One chapter per scroll gesture, so the photo never skips ahead. */
+  const stops = useCallback(
+    () =>
+      refs.current
+        .filter(Boolean)
+        .map((el) => middleOf(el as HTMLElement)),
+    []
+  );
+  useStopLock(stops, wide && fine && !reduced && chapters.length > 1);
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -272,11 +289,11 @@ export const StickyChapters: React.FC<{ chapters: Chapter[]; dark?: boolean }> =
   return (
     <div className="grid grid-cols-1 gap-3 min-[1024px]:grid-cols-12">
       {wide ? (
-        <div className="col-span-5">
+        <div className="col-span-6">
           {/* Never taller than the screen below the header; the list keeps
               room after its last chapter so the photo stays whole. */}
-          <div ref={stickyRef} className="sticky" style={{ top: PINNED_TOP, width: PINNED_WIDTH }}>
-            <div className={`relative aspect-[4/5] overflow-hidden ${dark ? "bg-[#2A2926]" : "bg-[#ECE9E3]"}`} aria-hidden="true">
+          <div ref={stickyRef} className="fit-pinned sticky" style={{ top: PINNED_TOP }}>
+            <div className={`fit-shape relative overflow-hidden ${dark ? "bg-[#2A2926]" : "bg-[#ECE9E3]"}`} aria-hidden="true">
               {chapters.map((x, i) => (
                 <motion.div
                   key={x.key}

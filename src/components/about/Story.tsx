@@ -1,8 +1,10 @@
 import { motion } from "framer-motion";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "../../cms/content";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { PINNED_TOP, PINNED_WIDTH, usePinnedTail } from "../../hooks/usePinnedTail";
+import { PINNED_TOP, usePinnedTail } from "../../hooks/usePinnedTail";
+import { useStopLock } from "../../hooks/useStopLock";
+import { middleOf } from "../page/kit";
 import { useReducedMotion } from "../../hooks/useStudioUtils";
 import { Reveal } from "../../motion/primitives";
 import { Plate } from "../Plate";
@@ -28,6 +30,10 @@ const StoryInner: React.FC = () => {
   const refs = useRef<(HTMLLIElement | null)[]>([]);
   const stickyRef = useRef<HTMLDivElement>(null);
   const tail = usePinnedTail(stickyRef, refs, wide, MILESTONES.length);
+  const fine = useMediaQuery("(pointer: fine)");
+  /* One milestone per scroll gesture, so the photograph never skips ahead. */
+  const stops = useCallback(() => refs.current.filter(Boolean).map((el) => middleOf(el as HTMLElement)), []);
+  useStopLock(stops, wide && fine && !reduced && MILESTONES.length > 1);
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -57,13 +63,13 @@ const StoryInner: React.FC = () => {
 
       <div className="editorial-gutter grid grid-cols-1 gap-3 min-[1024px]:grid-cols-12">
         {wide ? (
-          <div className="col-span-4">
+          <div className="col-span-6">
             <div
               ref={stickyRef}
-              className="sticky"
-              style={{ top: PINNED_TOP, width: PINNED_WIDTH }}
+              className="fit-pinned sticky"
+              style={{ top: PINNED_TOP }}
             >
-              <div className="relative aspect-[4/5] overflow-hidden bg-[#2A2926]" aria-hidden="true">
+              <div className="fit-shape relative overflow-hidden bg-[#2A2926]" aria-hidden="true">
                 {MILESTONES.map((x, i) => (
                   <motion.div
                     key={i + x.year}
@@ -90,7 +96,7 @@ const StoryInner: React.FC = () => {
         ) : null}
 
         <ol
-          className="border-t border-[#F5F3EF]/12 min-[1024px]:col-span-7 min-[1024px]:col-start-6"
+          className="border-t border-[#F5F3EF]/12 min-[1024px]:col-span-6 min-[1024px]:col-start-7"
           style={wide ? { paddingBottom: tail } : undefined}
         >
           {MILESTONES.map((x, i) => {

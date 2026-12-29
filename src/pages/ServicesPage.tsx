@@ -317,18 +317,18 @@ const ServiceChapter: React.FC<{ s: ServiceItem; dark: boolean }> = ({ s, dark }
     >
       {/* ≥1024: one screen per chapter — drawing left, sized from the
           viewport height; everything else in a compact column right. */}
-      <div className="grid grid-cols-1 gap-10 min-[1024px]:min-h-[100svh] min-[1024px]:grid-cols-12 min-[1024px]:items-center min-[1024px]:gap-3 min-[1024px]:pb-10 min-[1024px]:pt-[80px]">
-        <div className="min-[1024px]:col-span-5">
-          <div ref={figRef} className="svc-fit mx-auto">
+      <div className="flex flex-col gap-10 min-[1024px]:min-h-[100svh] min-[1024px]:flex-row min-[1024px]:items-center min-[1024px]:gap-12 min-[1024px]:pb-10 min-[1024px]:pt-[80px] min-[1200px]:gap-16">
+        <div className={`mx-auto min-[1024px]:mx-0 min-[1024px]:shrink-0 ${g ? "svc-fit" : "fit-pinned"}`}>
+          <div ref={figRef} className="w-full">
             {Graphic ? (
               <Graphic progress={progress} tone={dark ? "dark" : "light"} />
             ) : (
-              <Plate src={s.previewImage} alt={s.previewAlt} tone={dark ? "dark" : "light"} sizes="(min-width: 1024px) 89vw, 100vw" className="aspect-[4/5] w-full" />
+              <Plate src={s.previewImage} alt={s.previewAlt} tone={dark ? "dark" : "light"} sizes="(min-width: 1024px) 89vw, 100vw" className="fit-shape w-full" />
             )}
           </div>
         </div>
 
-        <div className="flex flex-col gap-8 min-[1024px]:col-span-6 min-[1024px]:col-start-7 min-[1024px]:gap-7 min-[1024px]:[@media(max-height:800px)]:gap-5">
+        <div className="flex flex-col gap-8 min-[1024px]:min-w-0 min-[1024px]:max-w-[54rem] min-[1024px]:flex-1 min-[1024px]:gap-7 min-[1024px]:[@media(max-height:800px)]:gap-5">
           <div className="flex flex-col gap-4 min-[1024px]:[@media(max-height:800px)]:gap-3">
             <MaskedTitle
               as="h2"

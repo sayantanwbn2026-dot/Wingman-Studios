@@ -5,7 +5,7 @@ import {
   useSpring,
   useTransform,
 } from "framer-motion";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "../cms/content";
 import type { Docs } from "../cms/seed";
 import { CmsLink } from "./CmsLink";
@@ -14,6 +14,8 @@ type ServiceItem = Docs["services"]["items"][number];
 const useServices = () => useContent().services.items;
 import { srcSetFor } from "../cms/images";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useStopLock } from "../hooks/useStopLock";
+import { middleOf } from "./page/kit";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { EASE_EDITORIAL, ParallaxMedia, Reveal, ScrubLayer, useReveal } from "../motion/primitives";
 import { linkProps } from "../router";
@@ -75,8 +77,14 @@ const ServicesHeader: React.FC = () => {
 
 const PinnedShowcase: React.FC = () => {
   const SERVICES = useServices();
+  const reducedMotion = useReducedMotion();
+  const fine = useMediaQuery("(pointer: fine)");
   const [active, setActive] = useState(0);
   const blockRefs = useRef<(HTMLElement | null)[]>([]);
+
+  /* One discipline per scroll gesture, so the stage never skips ahead. */
+  const stops = useCallback(() => blockRefs.current.filter(Boolean).map((el) => middleOf(el as HTMLElement)), []);
+  useStopLock(stops, fine && !reducedMotion && SERVICES.length > 1);
 
   // The discipline crossing the middle band of the viewport is the active one.
   useEffect(() => {

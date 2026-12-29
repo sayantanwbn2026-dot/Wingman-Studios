@@ -651,6 +651,30 @@ summary {
   }
 }
 
+/* A photograph pinned beside a column of text. It fills its column and stays
+   on one screen: tall screens get the editorial 4:5 crop, short ones a
+   squarer crop, instead of the picture shrinking into the corner. */
+.fit-pinned {
+  --fit-ratio: 0.8;
+  width: 100%;
+}
+.fit-shape {
+  aspect-ratio: var(--fit-ratio);
+}
+@media (min-width: 1024px) {
+  /* As wide as there is room for, and as tall as the screen below the header
+     allows: on a short screen the crop simply becomes squarer, rather than
+     the picture shrinking away from the words beside it. */
+  .fit-pinned {
+    width: min(100%, calc((100svh - 150px) * 1.35));
+  }
+  .fit-shape {
+    aspect-ratio: auto;
+    width: 100%;
+    height: calc(100svh - 150px);
+  }
+}
+
 /* Perforated paper edge (the estimate slip): a sawtooth cut from the slip's
    own colour, so the page shows through the teeth. */
 .wm-perf {
