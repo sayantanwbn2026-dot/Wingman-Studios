@@ -60,7 +60,7 @@ export const LegalPage: React.FC<{ doc: "privacy" | "terms" }> = ({ doc }) => {
               <Reveal key={i + s.heading}>
                 <article id={`legal-${i}`} data-legal-section data-index={i} className="flex flex-col gap-4 border-b border-[#DEDAD3] py-10 first:pt-0">
                   <h2 className={`${TYPE.item} text-[#2A2926]`}>
-                    <span className="type-micro mr-3 align-middle tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
+                    <span className="type-micro mr-3 align-middle tabular-nums text-[#716D66]">{pad2(i + 1)}</span>
                     {s.heading}
                   </h2>
                   {s.paragraphs.map((t, k) => (

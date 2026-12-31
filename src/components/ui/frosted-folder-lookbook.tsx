@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { sized } from "../../cms/images"
 
 /* Frosted Folder Lookbook: a translucent plastic document folder on a dark table. It turns
    toward the pointer, a sheen crosses the plastic and the clips catch the light. Hovering
@@ -58,7 +59,7 @@ const DEFAULT_SHEETS: FolderSheet[] = [
    pose() turns their state into positions. */
 const ASPECT = 0.75
 const SPINE = 0.07
-const HINT_H = 40
+const HINT_H = 44
 const PRINT_RATIO = 1.36
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
 
@@ -560,7 +561,7 @@ export function FrostedFolderLookbook({
             >
               <div className="ffl-in">
                 <div className="ffl-photo">
-                  <img src={sh.image} alt={sh.alt || sh.title} width={502} height={759} decoding="async" draggable={false} style={{ maxWidth: "none" }} />
+                  <img src={sized(sh.image, 502)} alt={sh.alt || sh.title} width={502} height={759} decoding="async" draggable={false} style={{ maxWidth: "none" }} />
                 </div>
                 <div className="ffl-cap">
                   <span className="ffl-name">{sh.title}</span>

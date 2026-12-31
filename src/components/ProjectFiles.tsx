@@ -128,7 +128,7 @@ const ProjectFilesInner: React.FC = () => {
                   >
                     <span
                       className={`type-micro tabular-nums transition-colors duration-300 ${
-                        selected ? "text-[#2A2926]" : "text-[#A9A59D] group-hover:text-[#6E6B64]"
+                        selected ? "text-[#2A2926]" : "text-[#716D66] group-hover:text-[#2A2926]"
                       }`}
                     >
                       0{i + 1}
@@ -265,7 +265,7 @@ const ProjectFilesInner: React.FC = () => {
                 }}
                 aria-label={`Show ${f.label}`}
                 aria-current={i === activeIndex ? "true" : undefined}
-                className="group grid h-10 min-w-10 cursor-pointer place-items-center"
+                className="group grid h-11 min-w-11 cursor-pointer place-items-center"
               >
                 <span
                   className={`block h-[2px] transition-[width,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${

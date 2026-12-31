@@ -115,5 +115,33 @@
         }
       ]
     }
-  ]
+  ],
+  "images": {
+    "sizes": [
+      480,
+      960,
+      1440,
+      2048
+    ],
+    "qualities": [
+      70
+    ],
+    "formats": [
+      "image/avif",
+      "image/webp"
+    ],
+    "minimumCacheTTL": 2678400,
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "yebllvfefexyorvgqcqj.supabase.co",
+        "pathname": "^/storage/v1/object/public/.*$"
+      },
+      {
+        "protocol": "https",
+        "hostname": "hoirqrkdgbmvpwutwuwj.supabase.co",
+        "pathname": "^/storage/v1/object/public/.*$"
+      }
+    ]
+  }
 }

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useContent } from "../cms/content";
+import { sized } from "../cms/images";
 import { isExternal, paren, profileLinks, safeHref, splitHref } from "../cms/text";
 import {
   useReducedMotion,
@@ -152,7 +153,7 @@ export const MenuOverlay: React.FC<MenuOverlayProps> = ({ open, onClose }) => {
               {MENU_DESTINATIONS.map((dest, idx) => (
                 <img
                   key={dest.number + dest.label}
-                  src={dest.image}
+                  src={sized(dest.image, 380)}
                   alt={dest.alt}
                   className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500"
                   style={{ opacity: hoveredIdx === idx ? 1 : 0 }}

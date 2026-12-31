@@ -19,6 +19,7 @@ reel/intro-30s/audio/*.npz
 reel/intro-30s/audio/events.json
 reel/intro-30s/audio/__pycache__/
 .vite/
+src/cms/snapshot.generated.json
 
 # local noise
 *.log

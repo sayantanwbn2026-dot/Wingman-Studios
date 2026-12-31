@@ -37,7 +37,7 @@ export const Results: React.FC = () => {
             className="group relative flex min-h-[220px] flex-col justify-between border-b border-[#DEDAD3] p-5 transition-colors duration-500 hover:bg-[#ECE9E3] min-[810px]:min-h-[280px] min-[810px]:p-7 [&:not(:last-child)]:border-r max-[1023px]:[&:nth-child(2n)]:border-r-0"
           >
             <div className="flex items-baseline justify-between">
-              <span className="type-micro tabular-nums text-[#A9A59D]">0{i + 1}</span>
+              <span className="type-micro tabular-nums text-[#716D66]">0{i + 1}</span>
               <span className="type-micro text-right text-[#6E6B64] transition-colors duration-300 group-hover:text-[#2A2926]">
                 {stat.note}
               </span>

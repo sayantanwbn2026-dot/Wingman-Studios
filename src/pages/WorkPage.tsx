@@ -7,6 +7,8 @@ import { ContextRow, SectionHead, TYPE, pad2 } from "../components/page/kit";
 import { CountUp } from "../components/ui/count-up";
 import { RollingText } from "../components/RollingText";
 import { Plate } from "../components/Plate";
+import { SiteWindow } from "../components/page/SiteTour";
+import type { Project } from "../cms/types";
 import { useContent } from "../cms/content";
 import { smallImage } from "../cms/images";
 import { fill, paren } from "../cms/text";
@@ -80,7 +82,7 @@ const WorkMasthead: React.FC = () => {
                     transition={{ duration: 1.1, delay: 0.55 + i * 0.1, ease: EASE_EDITORIAL }}
                   />
                   <span className="flex items-baseline justify-between gap-3">
-                    <span className="type-micro tabular-nums text-[#A9A59D]">({pad2(i + 1)})</span>
+                    <span className="type-micro tabular-nums text-[#716D66]">({pad2(i + 1)})</span>
                     <span className="type-micro truncate text-[#6E6B64]">{c.discipline}</span>
                   </span>
                   <span className="flex flex-col gap-2">
@@ -130,6 +132,17 @@ type View = "list" | "grid";
    the direction of travel), and a grid of plates. Filtering dims what
    doesn't match in the list, so nothing jumps; the grid closes up around
    what's left. Below, the archive of smaller projects. */
+/** A website project's home-page screenshot: the first picture on its page. */
+const siteOf = (c: Project): string | null => {
+  if (!/\bweb\b|website/i.test(`${c.discipline} ${c.coverCorner}`)) return null;
+  for (const b of c.blocks) {
+    if (b.hidden) continue;
+    if (b.type === "image" && b.image) return b.image;
+    if (b.type === "imagePair" && b.items[0]?.image) return b.items[0].image;
+  }
+  return null;
+};
+
 export const WorkPage: React.FC = () => {
   const reduced = useReducedMotion();
   const fine = useMediaQuery("(hover: hover) and (pointer: fine) and (min-width: 1024px)");
@@ -255,7 +268,7 @@ export const WorkPage: React.FC = () => {
                       onPointerLeave={() => setHovered(null)}
                       className="group grid grid-cols-12 items-baseline gap-x-3 gap-y-2 py-6 text-[#2A2926] min-[810px]:py-8"
                     >
-                      <span className="type-micro col-span-2 tabular-nums text-[#A9A59D] min-[810px]:col-span-1">{pad2(i + 1)}</span>
+                      <span className="type-micro col-span-2 tabular-nums text-[#716D66] min-[810px]:col-span-1">{pad2(i + 1)}</span>
                       <span className={`${TYPE.item} col-span-10 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-2 min-[810px]:col-span-4`}>
                         {c.title}
                       </span>
@@ -297,15 +310,34 @@ export const WorkPage: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.97 }}
                     transition={{ duration: 0.7, delay: reduced ? 0 : i * 0.06, ease: EASE_EDITORIAL }}
-                    className={`group flex flex-col text-[#2A2926] ${i % 2 === 1 ? "min-[810px]:mt-24" : ""}`}
+                    className={`group flex flex-col text-[#2A2926] ${
+                      i === shown.length - 1 && shown.length % 2 === 1 ? "min-[810px]:col-span-2" : i % 2 === 1 ? "min-[810px]:mt-24" : ""
+                    }`}
                   >
-                    <Plate
-                      src={c.cover}
-                      alt={c.coverAlt}
-                      sizes="(min-width: 810px) 50vw, 100vw"
-                      className="aspect-[4/3] w-full"
-                      imgClassName="transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
-                    />
+                    <div className="relative">
+                      <Plate
+                        src={c.cover}
+                        alt={c.coverAlt}
+                        sizes={i === shown.length - 1 && shown.length % 2 === 1 ? "100vw" : "(min-width: 810px) 50vw, 100vw"}
+                        className={`w-full ${i === shown.length - 1 && shown.length % 2 === 1 ? "aspect-[4/3] min-[810px]:aspect-[21/9]" : "aspect-[4/3]"}`}
+                        imgClassName="transition-transform duration-[1.2s] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                      />
+                      {/* A website shows its own home page when you point at it. */}
+                      {siteOf(c) ? (
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 hidden place-items-center bg-[#ECE9E3] opacity-0 transition-opacity duration-500 [@media(hover:hover)]:grid [@media(hover:hover)]:group-hover:opacity-100"
+                        >
+                          <SiteWindow
+                            src={siteOf(c) as string}
+                            alt=""
+                            address={c.liveUrl ? c.liveUrl.replace(/^https?:\/\//, "").replace(/\/$/, "") : c.title}
+                            sizes="(min-width: 810px) 40vw, 90vw"
+                            className="w-[84%] translate-y-2 transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0"
+                          />
+                        </div>
+                      ) : null}
+                    </div>
                     <div className="flex items-baseline justify-between gap-3 border-b border-[#DEDAD3] py-4">
                       <span className={TYPE.item}>{c.title}</span>
                       <span className="type-micro tabular-nums text-[#6E6B64]">
@@ -345,7 +377,7 @@ export const WorkPage: React.FC = () => {
                 onPointerLeave={() => setHovered(null)}
                 className="group grid grid-cols-12 items-baseline gap-x-3 gap-y-1 border-b border-[#DEDAD3] py-5 transition-colors duration-500 hover:bg-[#ECE9E3]"
               >
-                <span className="type-micro col-span-2 tabular-nums text-[#A9A59D] min-[810px]:col-span-1">{pad2(i + 1)}</span>
+                <span className="type-micro col-span-2 tabular-nums text-[#716D66] min-[810px]:col-span-1">{pad2(i + 1)}</span>
                 <span className="col-span-10 text-[20px] leading-[1.15] tracking-[-0.02em] text-[#2A2926] min-[810px]:col-span-4">
                   {p.title}
                 </span>

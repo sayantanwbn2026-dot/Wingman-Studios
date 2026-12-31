@@ -3,11 +3,14 @@ import { CMS_ENABLED, SUPABASE_ANON_KEY, SUPABASE_URL } from "./config";
 import { SEED_DOCS, type Docs } from "./seed";
 import { SEED_PROJECTS } from "./seed/projects";
 import type { Project } from "./types";
+import { SNAPSHOT } from "./snapshot";
 
 /* Everything the site shows comes through here.
 
-   - First paint uses the last content this browser saw (localStorage), or the
-     built-in seed on a first visit, so pages never wait on the network.
+   - First paint uses the last content this browser saw (localStorage), or on
+     a first visit the live content as it was at build time (snapshot.ts), or
+     failing both the built-in seed — so pages never wait on the network, and
+     a first visit doesn't flash the seed before the real projects.
    - The live content is fetched from Supabase straight away and swapped in.
    - Inside the CMS's preview pane (?cms-preview), the CMS posts its unsaved
      draft here and the page re-renders with it as you type. */
@@ -66,13 +69,15 @@ function writeCache(r: RemoteContent) {
   }
 }
 
-const ContentContext = createContext<SiteContent>(buildContent(null));
+const ContentContext = createContext<SiteContent>(buildContent(SNAPSHOT));
 
 const inPreview = () => typeof window !== "undefined" && new URLSearchParams(window.location.search).has("cms-preview");
 
 export const ContentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const preview = inPreview();
-  const [remote, setRemote] = useState<RemoteContent | null>(() => (typeof window === "undefined" || preview ? null : readCache()));
+  const [remote, setRemote] = useState<RemoteContent | null>(() =>
+    typeof window === "undefined" || preview ? null : (readCache() ?? SNAPSHOT)
+  );
 
   // Live content.
   useEffect(() => {

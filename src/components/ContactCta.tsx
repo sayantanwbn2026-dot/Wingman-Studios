@@ -45,7 +45,9 @@ export const ContactCta: React.FC = () => {
         </Reveal>
 
         <div className="min-[810px]:col-span-8 flex flex-col items-start gap-10">
-          <ScrubLayer target={ref} offset={ARRIVING} spring={{ stiffness: 200, damping: 36 }} y={[60, 0]}>
+          {/* The headline and its buttons travel together, so the buttons
+              never sit over the second line while the section arrives. */}
+          <ScrubLayer target={ref} offset={ARRIVING} spring={{ stiffness: 200, damping: 36 }} y={[60, 0]} className="flex flex-col items-start gap-10">
           <h2
             id="cta-heading"
             className="max-w-[18ch] text-balance text-[clamp(40px,6vw,96px)] leading-[0.95] tracking-[-0.045em]"
@@ -53,7 +55,6 @@ export const ContactCta: React.FC = () => {
             {/* The answer on its own line, never split after its first word. */}
             {cta.title} <span className="block text-[#8E9A8B]">{cta.muted}</span>
           </h2>
-          </ScrubLayer>
 
           <Reveal delay={0.1} className="flex flex-wrap items-center gap-4">
             <Magnetic>
@@ -79,6 +80,7 @@ export const ContactCta: React.FC = () => {
               </a>
             </Magnetic> : null}
           </Reveal>
+          </ScrubLayer>
 
           {cta.note ? (
             <Reveal delay={0.16}>

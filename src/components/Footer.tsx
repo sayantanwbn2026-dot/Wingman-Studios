@@ -37,7 +37,7 @@ export const Footer: React.FC = () => {
                 <li key={dest.label}>
                   <a
                     {...(isExternal(dest.href) ? { href: safeHref(dest.href) } : linkProps(splitHref(dest.href).page, splitHref(dest.href).targetId))}
-                    className="type-small inline-block text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-[11px]"
+                    className="type-small inline-block text-[#2A2926] pointer-fine:py-[5px] pointer-coarse:py-[11px]"
                   >
                     <RollingText>{dest.label}</RollingText>
                   </a>
@@ -57,7 +57,7 @@ export const Footer: React.FC = () => {
                     href={safeHref(soc.href)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="type-small inline-block text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-[11px]"
+                    className="type-small inline-block text-[#2A2926] pointer-fine:py-[5px] pointer-coarse:py-[11px]"
                   >
                     <RollingText>{soc.label}</RollingText>
                   </a>
@@ -75,7 +75,7 @@ export const Footer: React.FC = () => {
                 <li key={leg.label}>
                   <a
                     {...linkProps(leg.href)}
-                    className="type-small inline-block text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-[11px]"
+                    className="type-small inline-block text-[#2A2926] pointer-fine:py-[5px] pointer-coarse:py-[11px]"
                   >
                     <RollingText>{leg.label}</RollingText>
                   </a>

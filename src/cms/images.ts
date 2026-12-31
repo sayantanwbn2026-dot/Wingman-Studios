@@ -1,6 +1,41 @@
 /* Image helpers shared by the site and the CMS. Framer-hosted images can be
-   asked for at several widths; anything else (CMS uploads) is used as is. */
+   asked for at several widths. CMS uploads live full size in Supabase storage
+   (its own resizing isn't on this plan), so on the deployed site they're
+   resized by Vercel's image optimizer instead — the browser fetches only the
+   width its slot needs. Locally there's no optimizer, so the original is used. */
 const FRAMER = "https://framerusercontent.com/images/";
+
+/** Storage hosts the optimizer may fetch from. Keep in step with
+ *  `images.remotePatterns` in vercel.json: a host missing there would make the
+ *  optimizer refuse, and the picture wouldn't show. */
+const OPTIMIZED_HOSTS = ["yebllvfefexyorvgqcqj.supabase.co", "hoirqrkdgbmvpwutwuwj.supabase.co"];
+/** Widths and quality the optimizer is allowed to make (vercel.json `images`). */
+const WIDTHS = [480, 960, 1440, 2048] as const;
+const QUALITY = 70;
+
+const canOptimize = () =>
+  typeof location !== "undefined" && !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname);
+
+const optimizable = (src: string) => {
+  if (!canOptimize()) return false;
+  try {
+    const u = new URL(src);
+    return u.protocol === "https:" && OPTIMIZED_HOSTS.includes(u.hostname) && u.pathname.startsWith("/storage/v1/object/public/");
+  } catch {
+    return false;
+  }
+};
+
+const resized = (src: string, w: (typeof WIDTHS)[number]) => `/_vercel/image?url=${encodeURIComponent(src)}&w=${w}&q=${QUALITY}`;
+
+/** An image at about the given display width (CSS px × 2), or as it is. */
+export function sized(src: string | undefined, cssWidth: number): string {
+  if (!src) return "";
+  if (src.startsWith(FRAMER)) return `${src.split("?")[0]}?scale-down-to=${cssWidth * 2 > 1024 ? 2048 : 1024}&width=2752&height=1536`;
+  if (!optimizable(src)) return src;
+  const want = cssWidth * 2;
+  return resized(src, WIDTHS.find((w) => w >= want) ?? 2048);
+}
 
 /** Full-size Framer image URL by id. */
 export const framerImage = (id: string) => `${FRAMER}${id}.jpg?width=2752&height=1536`;
@@ -10,7 +45,9 @@ export const framerMid = (id: string) => `${FRAMER}${id}.jpg?scale-down-to=1024&
 /** Responsive candidates for a Framer-hosted image, so the browser decodes no
  *  more pixels than the slot needs. Pair with `sizes`. */
 export function srcSetFor(src: string | undefined): string | undefined {
-  if (!src || !src.startsWith(FRAMER)) return undefined;
+  if (!src) return undefined;
+  if (optimizable(src)) return WIDTHS.map((w) => `${resized(src, w)} ${w}w`).join(", ");
+  if (!src.startsWith(FRAMER)) return undefined;
   const base = src.split("?")[0];
   return [
     `${base}?scale-down-to=512&width=2752&height=1536 512w`,
@@ -24,5 +61,6 @@ export function srcSetFor(src: string | undefined): string | undefined {
 export function smallImage(src: string | undefined): string {
   if (!src) return "";
   if (src.startsWith(FRAMER)) return `${src.split("?")[0]}?scale-down-to=512&width=2752&height=1536`;
+  if (optimizable(src)) return resized(src, 480);
   return src;
 }

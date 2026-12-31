@@ -306,7 +306,7 @@ const ServiceBlock = React.forwardRef<
           animate={{ height: active ? 72 : 0 }}
           transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
         />
-        <span className="type-small font-light tabular-nums text-[#8A867E]">{paren(service.number)}</span>
+        <span className="type-small font-light tabular-nums text-[#716D66]">{paren(service.number)}</span>
 
         {/* The heading (never clipped) watches the viewport and drives the
             words; a word sitting below its own overflow mask would never count
@@ -376,7 +376,7 @@ const StackedCards: React.FC = () => {
             />
           </ParallaxMedia>
           <Reveal>
-            <span className="type-small font-light tabular-nums text-[#8A867E]">{paren(service.number)}</span>
+            <span className="type-small font-light tabular-nums text-[#716D66]">{paren(service.number)}</span>
           </Reveal>
           <Reveal delay={0.05}>
             <h3 className="text-[40px] leading-[0.95] tracking-[-0.04em] text-[#2A2926]">{service.title}</h3>

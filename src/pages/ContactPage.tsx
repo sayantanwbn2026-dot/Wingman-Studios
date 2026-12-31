@@ -351,7 +351,7 @@ const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
               </AnimatePresence>
             </span>
           </span>
-          <span className={`type-micro inline-flex min-h-[28px] items-center px-3 transition-colors duration-500 ${ready ? "bg-[#2A2926] text-[#F5F3EF]" : "bg-[#DEDAD3] text-[#A9A59D]"}`}>
+          <span className={`type-micro inline-flex min-h-[28px] items-center px-3 transition-colors duration-500 ${ready ? "bg-[#2A2926] text-[#F5F3EF]" : "bg-[#DEDAD3] text-[#77736B]"}`}>
             {P.send}
           </span>
         </div>
@@ -375,7 +375,7 @@ const Live: React.FC<{ value: string; placeholder?: string; reduced: boolean }> 
         {value}
       </motion.span>
     ) : placeholder ? (
-      <motion.span key="ph" initial={false} animate={{ opacity: 1 }} className="inline-block text-[#A9A59D]">
+      <motion.span key="ph" initial={false} animate={{ opacity: 1 }} className="inline-block text-[#67645D]">
         {placeholder}
       </motion.span>
     ) : (
@@ -657,7 +657,7 @@ const Step: React.FC<{ n: number; title: string; hint?: string; children: React.
   <Reveal>
     <fieldset className="flex flex-col gap-6">
       <legend className="flex w-full items-baseline gap-4 pb-6">
-        <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(n)}</span>
+        <span className="type-micro tabular-nums text-[#716D66]">{pad2(n)}</span>
         <span className="flex flex-col gap-1">
           <span className={`${TYPE.item} text-[#2A2926]`}>{title}</span>
           {hint ? <span className="type-small text-[#6E6B64]">{hint}</span> : null}
@@ -691,7 +691,7 @@ const Field: React.FC<{
     "aria-invalid": error ? true : undefined,
     "aria-describedby": error ? `${id}-error` : undefined,
     className:
-      "w-full resize-none bg-transparent pb-3 pt-1 text-[20px] leading-[1.3] tracking-[-0.02em] text-[#2A2926] outline-none placeholder:text-[#A9A59D] min-[810px]:text-[22px]",
+      "w-full resize-none bg-transparent pb-3 pt-1 text-[20px] leading-[1.3] tracking-[-0.02em] text-[#2A2926] outline-none placeholder:text-[#716D66] min-[810px]:text-[22px]",
   };
   return (
     <div className={`flex flex-col gap-2 ${className}`}>
@@ -784,7 +784,7 @@ const Details: React.FC = () => {
       <Stagger step={0.08} className="flex flex-col">
         {contact.next.items.map((s, i) => (
           <StaggerItem key={i + s.title} y={8} className="flex gap-4 border-b border-[#DEDAD3] py-4 last:border-b-0">
-            <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
+            <span className="type-micro tabular-nums text-[#716D66]">{pad2(i + 1)}</span>
             <span className="flex flex-col gap-1">
               <span className="type-body text-[#2A2926]">{s.title}</span>
               <span className="type-small text-[#6E6B64]">{s.text}</span>

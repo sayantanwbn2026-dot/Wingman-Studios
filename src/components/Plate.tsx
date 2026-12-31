@@ -15,7 +15,9 @@ export const Plate: React.FC<{
   move?: Pick<ScrubLayerProps, "target" | "offset" | "spring" | "scale" | "y">;
   tone?: "light" | "dark";
   eager?: boolean;
-}> = ({ src, alt, sizes, className = "", imgClassName = "", move, tone = "light", eager = false }) => {
+  /** Places the photograph by hand (e.g. trimmed to the window inside a screenshot). */
+  imgStyle?: React.CSSProperties;
+}> = ({ src, alt, sizes, className = "", imgClassName = "", move, tone = "light", eager = false, imgStyle }) => {
   const ref = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);
 
@@ -38,6 +40,7 @@ export const Plate: React.FC<{
       data-critical={eager ? "" : undefined}
       decoding="async"
       onLoad={() => setLoaded(true)}
+      style={imgStyle}
       className={`absolute inset-0 h-full w-full select-none object-cover transition-opacity duration-700 ease-out ${
         loaded ? "opacity-100" : "opacity-0"
       } ${imgClassName}`}

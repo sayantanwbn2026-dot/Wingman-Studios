@@ -34,10 +34,10 @@ const Step: React.FC<{
 }> = ({ step, nextAt, i, active, progress, dark, onPick }) => {
   const fill = useTransform(progress, [step.at, nextAt], [0, 1], { clamp: true });
   const ink = dark ? "text-[#F5F3EF]" : "text-[#2A2926]";
-  const faint = dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]";
+  const faint = dark ? "text-[#F5F3EF]/60" : "text-[#716D66]";
   const soft = dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]";
   const hover = dark ? "group-hover:text-[#F5F3EF]/80" : "group-hover:text-[#2A2926]";
-  const dim = dark ? "text-[#F5F3EF]/55" : "text-[#8A867E]";
+  const dim = dark ? "text-[#F5F3EF]/60" : "text-[#716D66]";
   return (
     <li className={`relative border-b ${dark ? "border-[#F5F3EF]/12" : "border-[#DEDAD3]"}`}>
       <motion.span
@@ -85,7 +85,7 @@ const StripSeg: React.FC<{ step: GraphicStep; nextAt: number; i: number; active:
       aria-label={`Step ${i + 1}: ${step.title}`}
       className="flex cursor-pointer flex-col gap-2 py-3 text-left"
     >
-      <span className={`type-micro tabular-nums transition-colors duration-500 ${active ? (dark ? "text-[#F5F3EF]" : "text-[#2A2926]") : dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]"}`}>
+      <span className={`type-micro tabular-nums transition-colors duration-500 ${active ? (dark ? "text-[#F5F3EF]" : "text-[#2A2926]") : dark ? "text-[#F5F3EF]/60" : "text-[#716D66]"}`}>
         {pad2(i + 1)}
       </span>
       <span className={`relative block h-px w-full ${dark ? "bg-[#F5F3EF]/15" : "bg-[#DEDAD3]"}`}>

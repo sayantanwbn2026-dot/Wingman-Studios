@@ -284,7 +284,7 @@ export const StickyChapters: React.FC<{ chapters: Chapter[]; dark?: boolean }> =
 
   const line = dark ? "border-[#F5F3EF]/12" : "border-[#DEDAD3]";
   const soft = dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]";
-  const faint = dark ? "text-[#F5F3EF]/60" : "text-[#A9A59D]";
+  const faint = dark ? "text-[#F5F3EF]/60" : "text-[#716D66]";
 
   return (
     <div className="grid grid-cols-1 gap-3 min-[1024px]:grid-cols-12">

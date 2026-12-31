@@ -25,6 +25,9 @@ import { ExpandingPlate, MaskedTitle, ScrubText, SectionHead, StickyChapters, TY
 import { Plate } from "../components/Plate";
 import { RollingText } from "../components/RollingText";
 import { useReducedMotion } from "../hooks/useStudioUtils";
+import { useMediaQuery } from "../hooks/useMediaQuery";
+import { trimStyle, useContentBox } from "../hooks/useContentBox";
+import { SiteTour } from "../components/page/SiteTour";
 import { EASE_EDITORIAL, ParallaxMedia, Reveal, ScrubLayer, useReveal } from "../motion/primitives";
 import { linkProps } from "../router";
 import { paren } from "../cms/text";
@@ -48,7 +51,7 @@ export const CaseStudyPage: React.FC<{ slug: string }> = ({ slug }) => {
       {runs(blocks).map((r, i) =>
         r.kind === "screens" ? (
           <ErrorBoundary key={`screens-${i}`}>
-            <Screens items={r.items} project={c} />
+            <ScreensOrTour items={r.items} project={c} />
           </ErrorBoundary>
         ) : (
           <ErrorBoundary key={r.block.id || i}>
@@ -279,11 +282,28 @@ function runs(blocks: Block[]): Run[] {
   return out;
 }
 
+/** A website project: its pictures are screens of a site. */
+const isWebsite = (p: Project) => /\bweb\b|website/i.test(`${p.discipline} ${p.coverCorner}`);
+
+/* Websites get the pinned tour where there's room and a pointer to scroll
+   with; everything else, and every phone, gets the composed chapter. */
+const ScreensOrTour: React.FC<{ items: Screen[]; project: Project }> = ({ items, project }) => {
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const fine = useMediaQuery("(pointer: fine)");
+  const reduced = useReducedMotion();
+  return isWebsite(project) && wide && fine && !reduced && items.length > 1 ? (
+    <SiteTour items={items} project={project} />
+  ) : (
+    <Screens items={items} project={project} />
+  );
+};
+
 /* A chapter of pictures: a quiet head, then a rhythm of one wide screen and
    a pair beside each other, each numbered. Beats the same big block over and
    over, and gives the page somewhere to breathe between them. */
 const Screens: React.FC<{ items: Screen[]; project: Project }> = ({ items, project }) => {
   const L = useContent().work.caseStudy;
+  const web = isWebsite(project);
   if (!items.length) return null;
 
   /* one wide, then two side by side, and round again */
@@ -308,13 +328,13 @@ const Screens: React.FC<{ items: Screen[]; project: Project }> = ({ items, proje
             href={project.liveUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="type-micro inline-flex items-center gap-1.5 text-[#6E6B64] hover:text-[#2A2926]"
+            className="type-micro inline-flex items-center gap-1.5 text-[#64615A] hover:text-[#2A2926]"
           >
             {project.liveUrl.replace(/^https?:\/\//, "").replace(/\/$/, "")}
             <ArrowUpRight className="h-3 w-3" strokeWidth={1.5} />
           </a>
         ) : (
-          <p className="type-micro tabular-nums text-[#6E6B64]">
+          <p className="type-micro tabular-nums text-[#64615A]">
             {pad2(items.length)} {items.length === 1 ? L.screenNoun : L.screensNoun}
           </p>
         )}
@@ -323,12 +343,12 @@ const Screens: React.FC<{ items: Screen[]; project: Project }> = ({ items, proje
       <div className="editorial-gutter flex flex-col gap-10 min-[810px]:gap-16">
         {rows.map((row, r) =>
           row.length === 1 ? (
-            <ScreenFigure key={r} s={row[0]} n={++n} wide />
+            <ScreenFigure key={r} s={row[0]} n={++n} wide trim={web} />
           ) : (
             <div key={r} className="grid grid-cols-1 gap-10 min-[810px]:grid-cols-12 min-[810px]:gap-3">
               {row.map((s, i) => (
                 <div key={i + s.image} className={i === 0 ? "min-[810px]:col-span-7" : "min-[810px]:col-span-5 min-[810px]:pt-[7vh]"}>
-                  <ScreenFigure s={s} n={++n} />
+                  <ScreenFigure s={s} n={++n} trim={web} />
                 </div>
               ))}
             </div>
@@ -339,7 +359,7 @@ const Screens: React.FC<{ items: Screen[]; project: Project }> = ({ items, proje
   );
 };
 
-const ScreenFigure: React.FC<{ s: Screen; n: number; wide?: boolean }> = ({ s, n, wide }) => (
+const ScreenFigure: React.FC<{ s: Screen; n: number; wide?: boolean; trim?: boolean }> = ({ s, n, wide, trim }) => (
   <figure className="flex flex-col">
     <MediaFrame
       src={s.image}
@@ -347,11 +367,12 @@ const ScreenFigure: React.FC<{ s: Screen; n: number; wide?: boolean }> = ({ s, n
       sizes={wide ? "100vw" : "(min-width: 810px) 60vw, 100vw"}
       distance={wide ? 70 : 100}
       shape={wide ? [1.5, 1.9] : [0.95, 1.6]}
+      trim={trim}
       className={`w-full bg-[#E4E0D9] ${wide ? "aspect-[16/9]" : "aspect-[3/2]"}`}
     />
     <figcaption className="flex items-baseline gap-3 border-t border-[#DEDAD3] pt-2.5">
-      <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(n)}</span>
-      <span className="type-micro text-[#6E6B64]">{s.caption || s.alt}</span>
+      <span className="type-micro tabular-nums text-[#67645D]">{pad2(n)}</span>
+      <span className="type-micro text-[#64615A]">{s.caption || s.alt}</span>
     </figcaption>
   </figure>
 );
@@ -389,14 +410,18 @@ const MediaFrame: React.FC<{
   /** Narrowest and widest the frame may be; it otherwise takes the picture's
    *  own shape, so nothing is cropped harder than it has to be. */
   shape?: [number, number];
-}> = ({ src, alt, sizes, className, distance = 60, eager, shape }) => {
+  /** A website screenshot: trim it to the window inside, so the site fills the frame. */
+  trim?: boolean;
+}> = ({ src, alt, sizes, className, distance = 60, eager, shape, trim }) => {
   const reduced = useReducedMotion();
   const ref = useReveal<HTMLDivElement>(!reduced);
-  const aspect = usePictureShape(src, shape);
+  const aspect = usePictureShape(src, trim ? undefined : shape);
+  const box = useContentBox(src, Boolean(trim));
+  const ratio = box ? box.ratio : aspect;
   return (
-    <div ref={ref} className={`wm-shot relative overflow-hidden bg-[#ECE9E3] ${className}`} style={aspect ? { aspectRatio: aspect } : undefined}>
-      <ParallaxMedia distance={distance} className="absolute inset-0">
-        <Plate src={src} alt={alt} sizes={sizes} eager={eager} className="h-full w-full" imgClassName="wm-shot-img" />
+    <div ref={ref} className={`wm-shot relative overflow-hidden bg-[#ECE9E3] ${className}`} style={ratio ? { aspectRatio: ratio } : undefined}>
+      <ParallaxMedia distance={box ? 0 : distance} className="absolute inset-0">
+        <Plate src={src} alt={alt} sizes={sizes} eager={eager} className="h-full w-full" imgClassName="wm-shot-img" imgStyle={box ? trimStyle(box) : undefined} />
       </ParallaxMedia>
       {reduced ? null : (
         <div aria-hidden="true" className="wm-shot-curtain pointer-events-none absolute inset-x-0 -bottom-px top-0 z-[2] bg-[#F5F3EF]" />
@@ -490,7 +515,7 @@ const ResultCell: React.FC<{ r: ResultItem; i: number }> = ({ r, i }) => {
       className="group relative flex min-h-[188px] flex-col justify-between border-b border-[#DEDAD3] px-0 py-5 transition-colors duration-500 hover:bg-[#ECE9E3] min-[810px]:min-h-[280px] min-[810px]:p-7 min-[810px]:[&:not(:last-child)]:border-r"
     >
       <div className="flex items-baseline justify-between">
-        <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(i + 1)}</span>
+        <span className="type-micro tabular-nums text-[#716D66]">{pad2(i + 1)}</span>
         <span className="type-micro text-right text-[#6E6B64] transition-colors duration-300 group-hover:text-[#2A2926]">{r.note}</span>
       </div>
       <div className="flex flex-col gap-3">

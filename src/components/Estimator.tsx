@@ -80,7 +80,7 @@ const SlipLine: React.FC<{ label: React.ReactNode; value: React.ReactNode; dim?:
 const Step: React.FC<{ n: number; label: string; children: React.ReactNode }> = ({ n, label, children }) => (
   <Reveal className="flex flex-col gap-5 border-t border-[#DEDAD3] pt-6">
     <p className="flex items-baseline gap-3">
-      <span className="type-micro tabular-nums text-[#A9A59D]">{pad2(n)}</span>
+      <span className="type-micro tabular-nums text-[#716D66]">{pad2(n)}</span>
       <span className="text-[20px] leading-tight tracking-[-0.02em] text-[#2A2926] min-[810px]:text-[22px]">{label}</span>
     </p>
     {children}
