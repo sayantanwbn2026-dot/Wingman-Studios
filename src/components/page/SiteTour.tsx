@@ -120,7 +120,7 @@ export const SiteTour: React.FC<{ items: TourScreen[]; project: Project }> = ({ 
                 {[0, 1, 2].map((k) => (
                   <span key={k} aria-hidden="true" className="h-2 w-2 rounded-full border border-[#C9C4BB]" />
                 ))}
-                <span className="type-micro mx-auto truncate px-6 text-[#6E6B64]">{address}</span>
+                <span className="type-micro mx-auto truncate px-6 text-[#64615A]">{address}</span>
                 <span aria-hidden="true" className="w-[38px]" />
               </div>
               <div className="relative w-full overflow-hidden bg-[#E4E0D9]" style={{ aspectRatio: ratio }}>
@@ -189,7 +189,7 @@ export const SiteWindow: React.FC<{ src: string; alt: string; address: string; s
         {[0, 1, 2].map((k) => (
           <span key={k} aria-hidden="true" className="h-1.5 w-1.5 rounded-full border border-[#C9C4BB]" />
         ))}
-        <span className="type-micro mx-auto truncate px-4 text-[10px] text-[#6E6B64]">{address}</span>
+        <span className="type-micro mx-auto truncate px-4 text-[10px] text-[#64615A]">{address}</span>
         <span aria-hidden="true" className="w-[26px]" />
       </div>
       <div className="relative w-full overflow-hidden bg-[#E4E0D9]" style={{ aspectRatio: box ? box.ratio : 16 / 10 }}>

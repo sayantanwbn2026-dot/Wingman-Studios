@@ -6,7 +6,7 @@
   --border-subtle: #dedad3;
   --text-primary: #2a2926;
   --text-secondary: #6e6b64;
-  --text-muted: #8a867e;
+  --text-muted: #716d66;
   --text-quiet: #a9a59d;
   --bg-dark: #1c1b19;
   --ink-darkest: #0d0d0c;
@@ -547,7 +547,7 @@ summary {
 
 .wm-files .ffl-code,
 .wm-files .ffl-det {
-  color: #8a867e;
+  color: #716d66;
 }
 
 .wm-files .ffl-name {

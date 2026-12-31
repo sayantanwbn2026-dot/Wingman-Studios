@@ -23,7 +23,7 @@ export const Footer: React.FC = () => {
           {/* Group 1: Studio Identity, Role, Location */}
           <div className="col-span-2 min-[810px]:col-span-6 flex flex-col gap-1.5">
             <p className="type-micro text-[#2A2926]">{settings.wordmarkSmall}</p>
-            <a href={`mailto:${settings.email}`} className="type-small w-fit text-[#2A2926] pointer-coarse:py-2">
+            <a href={`mailto:${settings.email}`} className="type-small w-fit text-[#2A2926] pointer-fine:py-[3px] pointer-coarse:py-2">
               <RollingText>{settings.email}</RollingText>
             </a>
             <p className="type-small text-[#6E6B64]">{settings.location}</p>

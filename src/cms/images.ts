@@ -13,8 +13,46 @@ const OPTIMIZED_HOSTS = ["yebllvfefexyorvgqcqj.supabase.co", "hoirqrkdgbmvpwutwu
 const WIDTHS = [480, 960, 1440, 2048] as const;
 const QUALITY = 70;
 
+/* If the optimizer ever refuses (a misconfiguration, a host it doesn't know,
+   its monthly allowance used up), every image falls back to its original and
+   the rest of the visit skips the optimizer — nothing is ever left blank. */
+let optimizerDown = false;
+
 const canOptimize = () =>
-  typeof location !== "undefined" && !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname);
+  !optimizerDown && typeof location !== "undefined" && !/^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(location.hostname);
+
+const OPTIMIZER = "/_vercel/image?";
+
+/** The original address behind an optimizer address (or the address itself). */
+export function originalOf(src: string): string {
+  const at = src.indexOf(OPTIMIZER);
+  if (at < 0) return src;
+  return new URLSearchParams(src.slice(at + OPTIMIZER.length)).get("url") || src;
+}
+
+/** Retries an image that came through the optimizer with its original. */
+export function fallBack(img: HTMLImageElement): boolean {
+  const through = `${img.currentSrc || ""} ${img.src || ""} ${img.getAttribute("srcset") || ""}`.includes(OPTIMIZER);
+  if (!through) return false;
+  optimizerDown = true;
+  const original = originalOf(img.getAttribute("src") || img.src);
+  img.removeAttribute("srcset");
+  if (img.src !== original) img.src = original;
+  return true;
+}
+
+/** One listener for every image on the page (errors don't bubble, so it
+ *  listens on the way down). */
+export function installImageFallback() {
+  if (typeof window === "undefined") return;
+  window.addEventListener(
+    "error",
+    (e) => {
+      if (e.target instanceof HTMLImageElement) fallBack(e.target);
+    },
+    true
+  );
+}
 
 const optimizable = (src: string) => {
   if (!canOptimize()) return false;

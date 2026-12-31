@@ -3,9 +3,12 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import { ContentProvider } from "./cms/content";
+import { installImageFallback } from "./cms/images";
 import { TOUCH } from "./motion/device";
 import { loadWheelScroll } from "./motion/useSmoothScroll";
 import { kindOf, loadPage } from "./pages";
+
+installImageFallback();
 
 const start = () =>
   createRoot(document.getElementById("root")!).render(

@@ -283,11 +283,11 @@ const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
         </div>
         <div className="flex flex-col border-b border-[#DEDAD3] px-4">
           <div className="type-small flex gap-3 border-b border-[#DEDAD3] py-2.5">
-            <span className="w-14 shrink-0 text-[#6E6B64]">{P.to}</span>
+            <span className="w-14 shrink-0 text-[#64615A]">{P.to}</span>
             <span className="text-[#2A2926]">{STUDIO_EMAIL}</span>
           </div>
           <div className="type-small flex gap-3 py-2.5">
-            <span className="w-14 shrink-0 text-[#6E6B64]">{P.subject}</span>
+            <span className="w-14 shrink-0 text-[#64615A]">{P.subject}</span>
             <span className="min-w-0 truncate text-[#2A2926]">
               {contact.form.subject} — <Live value={b.name.trim()} placeholder={P.subjectPlaceholder} reduced={reduced} />
             </span>
@@ -297,7 +297,7 @@ const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
           {rows.map((r) =>
             r.k === "company" && !r.value ? null : (
               <div key={r.k} className="type-small flex gap-3">
-                <span className="w-20 shrink-0 text-[#6E6B64]">{r.label}</span>
+                <span className="w-20 shrink-0 text-[#64615A]">{r.label}</span>
                 <span className="min-w-0 break-words text-[#2A2926]">
                   <Live value={r.value} reduced={reduced} />
                 </span>
@@ -336,7 +336,7 @@ const BriefPreview: React.FC<{ b: Brief }> = ({ b }) => {
                 transition={{ duration: reduced ? 0 : 0.7, ease: EASE_EDITORIAL }}
               />
             </svg>
-            <span className="type-micro text-[#6E6B64]">
+            <span className="type-micro text-[#64615A]">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span
                   key={ready ? "ready" : "draft"}

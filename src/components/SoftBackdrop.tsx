@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { smallImage } from "../cms/images";
+import { fallBack, smallImage } from "../cms/images";
 
 /* A photograph turned into soft light, for behind a sharp plate.
 
@@ -63,6 +63,9 @@ export const SoftBackdrop: React.FC<{ src: string; className?: string }> = ({ sr
         img.onload = () => {
           if (gone || !img) return;
           if (paint(canvas, img)) canvas.style.opacity = "1";
+        };
+        img.onerror = () => {
+          if (img) fallBack(img);
         };
         img.src = small;
       },

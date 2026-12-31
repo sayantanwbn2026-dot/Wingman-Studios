@@ -35,7 +35,7 @@ Defined as CSS variables in `src/index.css`. In components we use the hex values
 | Rule | `--border-subtle` | `#DEDAD3` | Hairlines, borders, empty progress tracks |
 | Ink | `--text-primary` | `#2A2926` | Headings, body text, filled buttons |
 | Secondary | `--text-secondary` | `#6E6B64` | Lead paragraphs, `(Labels)`, supporting text |
-| Muted | `--text-muted` | `#8A867E` | Muted half of headings, meta |
+| Muted | `--text-muted` | `#716D66` | Small meta, index numbers, captions (4.6:1 on canvas) |
 | Quiet | `--text-quiet` | `#A9A59D` | Index numbers, placeholders, inactive items |
 
 ### Dark (alternating sections, overlays)
@@ -278,6 +278,8 @@ The rule: **while a thumb is scrolling, the page runs as little script as possib
 - **Pinned sections** must say they're scrollable ("Scroll to play ↓") and show progress (step rails, the figure progress line).
 - **The home Process track locks** (`useStepLock` in `ProcessTrack.tsx`, desktop only): on entering it, Lenis stops and each wheel flick, swipe or arrow key moves exactly one stage, gliding in 560ms. A gesture ends after a 110ms pause in the wheel, or when the wheel surges well above the last flick's dying momentum, so a fresh flick counts at once while one long swipe still moves one stage; a flick made in the first 45% of a step is queued and runs straight after, so quick flicks chain. The flick that carries the page in only lands it on the intro. Past the last stage (or before the first) it lets go and the page scrolls on. `html { scrollbar-gutter: stable }` keeps the layout from shifting while the scroll is stopped. Phones get the stages as a vertical list, no lock.
 - Only animate `transform`, `opacity` and SVG `pathLength` during scroll. Never animate layout properties.
+- **Websites are shown the way they're used** (`SiteTour` in `components/page/SiteTour.tsx`): on a website project, wide screens with a pointer get one quiet browser window held still while its screens turn over, one per scroll gesture, with the numbered list of screens beside it (the active one in ink with a sage tick, each one a button that goes to it) and a thin progress rail under the window. Each screenshot is trimmed to the browser window inside it (`useContentBox` reads a small copy back from a canvas and finds where the margin stops), so the site fills the frame edge to edge whatever margin it was exported with. Phones, reduced motion and non-website projects get the composed chapter below. On /work, pointing at a website's card turns its cover into its home page in the same window.
+
 - **Pictures that follow one another on a project page become one chapter** (`Screens` in `CaseStudyPage.tsx`): a tinted band with a quiet head (the live address when the project has one, otherwise the count), then a rhythm of one wide picture and a pair beside it, each numbered, each taking the picture's own shape between set bounds so nothing is cropped harder than it must be. Pictures sit 8px apart, captions tuck under them on a hairline. It replaces page after page of identical full-width blocks.
 
 - **Lists with a picture pinned beside them step one point per gesture** (`useStopLock`, used by the home Services stage, the case-study chapters and the About story; desktop pointer only). Only a scroll the visitor made themselves catches it — a jump made by the page (a menu link, back to top, ⌘K) passes straight through, and the showreel hold works the same way. Entering the list stops Lenis on the nearest point; each flick, swipe of the wheel or arrow key moves exactly one, gliding in 520ms with the same gesture rules as the process track. One gesture past either end lets the page go. Without it the pinned picture changed two or three times inside a single flick.
@@ -327,7 +329,7 @@ The rule: **while a thumb is scrolling, the page runs as little script as possib
 - Focus ring: 1px `currentColor` outline, 4px offset (`:focus-visible`). Never remove it.
 - Every section is labelled (`aria-labelledby` to its heading, or `aria-label`).
 - Graphics are `role="img"` with an `aria-label` describing what they show; decorative motion is `aria-hidden`.
-- Colour contrast: body text uses `#2A2926` or `#6E6B64` on `#F5F3EF` (4.9:1). `#A9A59D` (2.2:1) is only for index numbers and figure marks (`01`, `(02)`); anything a reader needs — labels, hints, "Optional", inactive tabs and links — is `#6E6B64` at small sizes. `#8A867E` (3.3:1) is only for text 20px and up (inactive step titles). On dark, small text is at least `#F5F3EF` at 60%.
+- Colour contrast: every piece of small text on a light ground passes 4.5:1. Body text is `#2A2926` or `#6E6B64` on `#F5F3EF` (4.8:1); index numbers, figure marks, captions and placeholders are `#716D66` (4.6:1); on the tinted ground `#ECE9E3` small text steps up to `#64615A` (5.1:1). `#8A867E` and `#A9A59D` are kept for icons (3:1 is enough for a non-text mark) and for text on the dark ink, where they read well. On dark, small text is at least `#F5F3EF` at 60%. Tap targets are at least 44px on touch screens and 24px with a mouse.
 - Never start a line with an em dash: join it to the word before with `&nbsp;`.
 - Filters hide non-matching items from assistive tech (`aria-hidden`, `tabIndex={-1}`), not just visually.
 

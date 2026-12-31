@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { sized } from "../cms/images";
+import { fallBack, sized } from "../cms/images";
 
 /** Where the picture actually is inside an exported screenshot, as fractions
  *  of its width and height. */
@@ -68,7 +68,10 @@ function measure(src: string): Promise<Box | null> {
         resolve(null);
       }
     };
-    img.onerror = () => resolve(null);
+    img.onerror = () => {
+      // Through the optimizer and refused: try the original once.
+      if (!fallBack(img)) resolve(null);
+    };
     // A small copy is plenty to find the edges, and costs a fraction of the original.
     img.src = sized(src, 240);
   }).then((box) => {

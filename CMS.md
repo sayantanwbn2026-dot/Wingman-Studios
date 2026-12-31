@@ -148,7 +148,9 @@ Still worth doing in the Supabase dashboard:
 
 ## How it works (for developers)
 
-- `src/cms/` — the content model. `seed/` holds every document as the site launched; `content.tsx` serves content to the site (browser cache → live fetch from Supabase → seed fallback) and accepts drafts from the CMS preview (`?cms-preview`).
+- `src/cms/` — the content model. `seed/` holds every document as the site launched; `content.tsx` serves content to the site (browser cache → the build's snapshot of the live content → live fetch from Supabase → seed fallback) and accepts drafts from the CMS preview (`?cms-preview`).
+- `scripts/snapshot-content.mjs` runs before every build and bakes the published content into the site, so a first visit paints your real projects at once instead of the seed followed by a jump. Edits you publish still show straight away (the live fetch replaces the snapshot); the snapshot just catches up on the next deploy. If the database can't be reached during a build, it quietly falls back to the seed.
+- Pictures you upload are kept full size in Supabase storage; on the live site they're resized by Vercel's image optimizer (`images` in `vercel.json`, `src/cms/images.ts`) to the width each spot needs. If the optimizer ever refuses, every picture falls back to its original by itself.
 - `src/admin/` — the CMS app, built separately (`vite.admin.config.ts`) to `dist/admin/` (a page plus hashed files in `dist/admin/assets/`), so visitors never download it. The PDF and Word writers load only when an invoice is exported.
 - `src/admin/invoice/` — the invoice itself: `model.ts` (sums, GST, numbering), `layout.ts` (the A4 page), which both the preview (`Sheets.tsx`) and `pdf.ts` draw from, and `docx.ts` (the Word version; change it together with `layout.ts`).
 - `supabase/migrations/` — tables (`site_documents`, `projects`, `content_versions`, `cms_admins`), row-level security, history triggers and the `media` bucket.
