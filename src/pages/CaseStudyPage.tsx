@@ -27,7 +27,7 @@ import { RollingText } from "../components/RollingText";
 import { useReducedMotion } from "../hooks/useStudioUtils";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { trimStyle, useContentBox } from "../hooks/useContentBox";
-import { SiteTour } from "../components/page/SiteTour";
+import { SiteChapters, SiteTour } from "../components/page/SiteTour";
 import { EASE_EDITORIAL, ParallaxMedia, Reveal, ScrubLayer, useReveal } from "../motion/primitives";
 import { linkProps } from "../router";
 import { paren } from "../cms/text";
@@ -75,7 +75,7 @@ const BlockView: React.FC<{ b: Block; project: Project }> = ({ b, project }) => 
     case "motion":
       return <MotionStory b={b} />;
     case "chapters":
-      return <Chapters b={b} />;
+      return <Chapters b={b} project={project} />;
     case "gallery":
       return <Gallery b={b} title={project.title} />;
     case "image":
@@ -191,8 +191,16 @@ const MotionStory: React.FC<{ b: MotionBlock }> = ({ b }) =>
     />
   ) : null;
 
-const Chapters: React.FC<{ b: ChaptersBlock }> = ({ b }) => {
+const Chapters: React.FC<{ b: ChaptersBlock; project: Project }> = ({ b, project }) => {
   const dark = b.tone === "dark";
+  const items = b.items.map((ch, i) => ({
+    key: `${i}-${ch.title}`,
+    image: ch.image,
+    alt: ch.alt,
+    kicker: ch.kicker,
+    title: ch.title,
+    text: ch.text,
+  }));
   return (
     <section
       id={b.id}
@@ -200,17 +208,8 @@ const Chapters: React.FC<{ b: ChaptersBlock }> = ({ b }) => {
       className={`section-py editorial-gutter w-full ${dark ? "bg-[#1C1B19] text-[#F5F3EF]" : "bg-[#F5F3EF] text-[#2A2926]"}`}
     >
       <SectionHead id={`${b.id}-heading`} label={b.label ?? ""} title={b.title} muted={b.muted} dark={dark} />
-      <StickyChapters
-        dark={dark}
-        chapters={b.items.map((ch, i) => ({
-          key: `${i}-${ch.title}`,
-          image: ch.image,
-          alt: ch.alt,
-          kicker: ch.kicker,
-          title: ch.title,
-          text: ch.text,
-        }))}
-      />
+      {/* A website is told beside the site itself; anything else keeps its photographs. */}
+      {isWebsite(project) ? <SiteChapters chapters={items} project={project} dark={dark} /> : <StickyChapters dark={dark} chapters={items} />}
     </section>
   );
 };

@@ -1,14 +1,17 @@
 import { useMotionValueEvent } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useContent } from "../../cms/content";
 import { srcSetFor } from "../../cms/images";
 import { paren } from "../../cms/text";
 import type { Project } from "../../cms/types";
-import { trimStyle, useContentBox } from "../../hooks/useContentBox";
+import { measureBox, trimStyle, useContentBox } from "../../hooks/useContentBox";
 import { useStopLock } from "../../hooks/useStopLock";
 import { useScrollProgress } from "../../motion/scroll";
-import { pad2 } from "./kit";
+import { middleOf, pad2 } from "./kit";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { usePinnedTail } from "../../hooks/usePinnedTail";
+import { useReducedMotion } from "../../hooks/useStudioUtils";
 
 export type TourScreen = { image: string; alt: string; caption: string };
 
@@ -205,6 +208,223 @@ export const SiteWindow: React.FC<{ src: string; alt: string; address: string; s
           style={box ? trimStyle(box) : undefined}
         />
       </div>
+    </div>
+  );
+};
+
+/* ---------------------------------------------------------------------------
+   Inside a website: the chapters of a website project, told beside the site.
+   One wide browser window is held on the left while the points pass on the
+   right; each point turns the window to its own screen, trimmed to the site
+   inside the exported picture. One point per scroll gesture, like every
+   pinned list on the site. Phones put each screen in a small window above
+   its point.
+   ------------------------------------------------------------------------- */
+
+export type SiteChapter = { key: string; image: string; alt: string; kicker: string; title: string; text: string };
+
+/** The shape (width ÷ height) of the site inside each screenshot, once known. */
+function useShapes(srcs: string[]): (number | undefined)[] {
+  const [shapes, setShapes] = useState<(number | undefined)[]>(() => srcs.map(() => undefined));
+  const key = srcs.join("|");
+  useEffect(() => {
+    let live = true;
+    srcs.forEach((src, i) => {
+      measureBox(src).then((b) => {
+        if (!live || !b) return;
+        setShapes((was) => {
+          const next = was.slice(0, srcs.length);
+          next[i] = b.ratio;
+          return next;
+        });
+      });
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  return shapes;
+}
+
+/** A trimmed screenshot that covers a frame of any shape. */
+const CoverShot: React.FC<{ src: string; alt: string; frameRatio: number; sizes: string; eager?: boolean }> = ({
+  src,
+  alt,
+  frameRatio,
+  sizes,
+  eager,
+}) => {
+  const box = useContentBox(src);
+  if (!box) {
+    return (
+      <img
+        src={src}
+        srcSet={srcSetFor(src)}
+        sizes={sizes}
+        alt={alt}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        draggable={false}
+        className="absolute inset-0 h-full w-full select-none object-cover"
+      />
+    );
+  }
+  // Fit the site's own shape over the frame, cropping only what overflows.
+  const wide = box.ratio >= frameRatio;
+  const inner: React.CSSProperties = wide
+    ? { height: "100%", width: `${(box.ratio / frameRatio) * 100}%`, left: `${-((box.ratio / frameRatio) * 100 - 100) / 2}%`, top: 0 }
+    : { width: "100%", height: `${(frameRatio / box.ratio) * 100}%`, top: `${-((frameRatio / box.ratio) * 100 - 100) / 2}%`, left: 0 };
+  return (
+    <div className="absolute overflow-hidden" style={inner}>
+      <img
+        src={src}
+        srcSet={srcSetFor(src)}
+        sizes={sizes}
+        alt={alt}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        draggable={false}
+        className="select-none"
+        style={trimStyle(box)}
+      />
+    </div>
+  );
+};
+
+const Chrome: React.FC<{ address: string; dark: boolean; right?: React.ReactNode; small?: boolean }> = ({ address, dark, right, small }) => (
+  <div
+    className={`flex items-center gap-1.5 border-b px-3.5 ${small ? "h-7" : "h-10"} ${
+      dark ? "border-[#F5F3EF]/10 bg-[#242320]" : "border-[#DEDAD3] bg-[#ECE9E3]"
+    }`}
+  >
+    {[0, 1, 2].map((k) => (
+      <span key={k} aria-hidden="true" className={`h-2 w-2 rounded-full border ${dark ? "border-[#F5F3EF]/25" : "border-[#C9C4BB]"}`} />
+    ))}
+    <span className={`type-micro mx-auto truncate px-6 ${dark ? "text-[#F5F3EF]/60" : "text-[#64615A]"}`}>{address}</span>
+    <span className={`type-micro min-w-[38px] text-right tabular-nums ${dark ? "text-[#F5F3EF]/60" : "text-[#64615A]"}`}>{right}</span>
+  </div>
+);
+
+export const SiteChapters: React.FC<{ chapters: SiteChapter[]; project: Project; dark?: boolean }> = ({ chapters, project, dark = false }) => {
+  const reduced = useReducedMotion();
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const fine = useMediaQuery("(pointer: fine)");
+  const [active, setActive] = useState(0);
+  const refs = useRef<(HTMLLIElement | null)[]>([]);
+  const stickyRef = useRef<HTMLDivElement | null>(null);
+  const tail = usePinnedTail(stickyRef, refs, wide, chapters.length);
+  const address = project.liveUrl ? host(project.liveUrl) : project.title;
+
+  const stops = useCallback(() => refs.current.filter(Boolean).map((el) => middleOf(el as HTMLElement)), []);
+  useStopLock(stops, wide && fine && !reduced && chapters.length > 1);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((e) => {
+          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.index));
+        }),
+      { rootMargin: "-48% 0px -48% 0px" }
+    );
+    refs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, [wide]);
+
+  // Each screen keeps its own shape: the window eases to it as the points
+  // change, so no screen is cropped or letterboxed.
+  const shapes = useShapes(chapters.map((c) => c.image));
+  const ratio = Math.min(2.4, Math.max(1.3, shapes[active] ?? shapes.find(Boolean) ?? 16 / 9));
+  const widest = Math.min(2.4, Math.max(1.3, Math.max(...shapes.map((r) => r ?? 0), 16 / 10)));
+  const screenRef = useRef<HTMLDivElement | null>(null);
+  const [screenW, setScreenW] = useState(0);
+  useEffect(() => {
+    const el = screenRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setScreenW(e.contentRect.width));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [wide]);
+
+  const line = dark ? "border-[#F5F3EF]/12" : "border-[#DEDAD3]";
+  const soft = dark ? "text-[#F5F3EF]/60" : "text-[#6E6B64]";
+  const faint = dark ? "text-[#F5F3EF]/60" : "text-[#716D66]";
+  const frame = dark ? "border-[#F5F3EF]/12 bg-[#2A2926]" : "border-[#DEDAD3] bg-[#E4E0D9]";
+
+  return (
+    <div className="grid grid-cols-1 gap-3 min-[1024px]:grid-cols-12">
+      {wide ? (
+        <div className="col-span-7">
+          <div ref={stickyRef} className="sticky" style={{ top: "max(96px, calc(50svh - 24vw))" }}>
+            <div className={`border ${frame}`} style={{ maxWidth: `calc((100svh - 230px) * ${widest.toFixed(4)})` }}>
+              <Chrome address={address} dark={dark} right={`${pad2(active + 1)} / ${pad2(chapters.length)}`} />
+              <div
+                ref={screenRef}
+                className="relative w-full overflow-hidden transition-[height] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                style={screenW ? { height: Math.round(screenW / ratio) } : { aspectRatio: ratio }}
+                aria-hidden="true"
+              >
+                {chapters.map((x, i) => {
+                  const on = i === active;
+                  return (
+                    <div
+                      key={x.key}
+                      className="absolute inset-0 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style={{
+                        opacity: on ? 1 : 0,
+                        transform: on || reduced ? "none" : i < active ? "translateY(-2.5%) scale(1.01)" : "translateY(2.5%) scale(1.01)",
+                      }}
+                    >
+                      <CoverShot src={x.image} alt="" frameRatio={shapes[i] ?? ratio} sizes="60vw" eager={i === 0} />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <ol className={`border-t ${line} min-[1024px]:col-span-4 min-[1024px]:col-start-9`} style={wide ? { paddingBottom: tail } : undefined}>
+        {chapters.map((x, i) => {
+          const on = !wide || i === active;
+          return (
+            <li
+              key={x.key}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              data-index={i}
+              onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
+              className={`relative border-b ${line} py-8 transition-opacity duration-500 min-[1024px]:flex min-[1024px]:min-h-[52svh] min-[1024px]:flex-col min-[1024px]:justify-center min-[1024px]:py-14`}
+              style={{ opacity: on ? 1 : 0.32 }}
+            >
+              {!wide ? (
+                <div className={`mb-6 border ${frame}`}>
+                  <Chrome address={address} dark={dark} small />
+                  <div className="relative w-full overflow-hidden" style={{ aspectRatio: shapes[i] ?? 16 / 10 }}>
+                    <CoverShot src={x.image} alt={x.alt} frameRatio={shapes[i] ?? 16 / 10} sizes="100vw" />
+                  </div>
+                </div>
+              ) : (
+                <span className="sr-only">{x.alt}</span>
+              )}
+              <div className="flex flex-col gap-3">
+                <span className={`type-micro tabular-nums ${faint}`}>
+                  {pad2(i + 1)} — {x.kicker}
+                </span>
+                <h3 className="text-[24px] leading-[1.15] tracking-[-0.025em] min-[1200px]:text-[30px]">{x.title}</h3>
+                <p className={`type-body max-w-[40ch] ${soft}`}>{x.text}</p>
+              </div>
+              <span
+                aria-hidden="true"
+                className="absolute left-0 top-0 hidden h-[2px] w-full origin-left bg-[#8E9A8B] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] min-[1024px]:block"
+                style={{ transform: `scaleX(${i === active ? 1 : 0})` }}
+              />
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 };
